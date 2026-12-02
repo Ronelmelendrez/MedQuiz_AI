@@ -56,28 +56,58 @@ export async function insertValidatedQuestionsRepository(
   sourceMode: string,
 ) {
   const supabase = await createClient();
-  const rows = questions.map((question) => ({
-    job_id: jobId,
-    type: question.type,
-    stem: question.stem,
-    choices: question.choices,
-    correct: question.correct,
-    explanation: question.explanation,
-    distractor_notes: question.distractorNotes,
-    subject: question.subject ?? null,
-    topic: question.topic ?? null,
-    difficulty: null,
-    cognitive_level: null,
-    source_chunk_ids: question.sourceChunkIds,
-    source_mode: sourceMode,
-    validation_status: "auto-validated",
-  }));
+  const sourceChunkIds = Array.from(
+    new Set(questions.flatMap((question) => question.sourceChunkIds)),
+  );
+  const { data: sourceChunks } =
+    sourceChunkIds.length > 0
+      ? await supabase
+          .from("material_chunks")
+          .select("id,page,materials(file_name)")
+          .in("id", sourceChunkIds)
+      : { data: [] };
+
+  const sourceMap = new Map(
+    (sourceChunks ?? []).map((chunk) => [
+      chunk.id,
+      {
+        page: chunk.page as number | null,
+        document:
+          (chunk.materials as unknown as { file_name?: string } | null)
+            ?.file_name ?? null,
+      },
+    ]),
+  );
+
+  const rows = questions.map((question) => {
+    const source = question.sourceChunkIds
+      .map((chunkId) => sourceMap.get(chunkId))
+      .find((entry) => entry !== undefined);
+    return {
+      job_id: jobId,
+      type: question.type,
+      stem: question.stem,
+      choices: question.choices,
+      correct: question.correct,
+      explanation: question.explanation,
+      distractor_notes: question.distractorNotes,
+      subject: question.subject ?? null,
+      topic: question.topic ?? null,
+      difficulty: null,
+      cognitive_level: null,
+      source_chunk_ids: question.sourceChunkIds,
+      source_document: source?.document ?? null,
+      source_page: source?.page ?? null,
+      source_mode: sourceMode,
+      validation_status: "auto-validated",
+    };
+  });
 
   const { data, error } = await supabase
     .from("questions")
     .insert(rows)
     .select(
-      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_mode,validation_status",
+      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
     );
 
   if (error) throw error;
@@ -94,6 +124,8 @@ export async function insertValidatedQuestionsRepository(
     subject: row.subject ?? undefined,
     topic: row.topic ?? undefined,
     sourceChunkIds: row.source_chunk_ids,
+    sourceDocument: row.source_document ?? undefined,
+    sourcePage: row.source_page ?? undefined,
     referenceAssisted: row.source_mode === "reference-assisted",
     validationStatus: row.validation_status,
   })) as StoredQuestion[];

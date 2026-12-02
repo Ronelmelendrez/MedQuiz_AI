@@ -52,6 +52,7 @@ describe("question generation validation", () => {
         referenceAssisted: true,
       },
       true,
+      new Set(["6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e"]),
     );
 
     expect(result.valid).toBe(false);

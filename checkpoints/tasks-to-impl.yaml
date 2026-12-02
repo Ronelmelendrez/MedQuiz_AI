@@ -22,3 +22,11 @@ validation:
   lint: passed
   format: passed
   build: passed
+phase4_audit:
+  - "accessible skip link"
+  - "timer uses seconds and auto-submits"
+  - "answer autosave validates session and question ownership"
+  - "review includes every job question"
+  - "generated citations validated against retrieved chunks"
+  - "question reports verify ownership"
+  - "source document and page metadata migration"

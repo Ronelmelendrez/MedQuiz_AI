@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Result } from "@/shared/lib/result";
+import { log } from "@/shared/lib/logger";
 import { createClient } from "@/server/supabase/server";
 import { getPublicEnv } from "@/shared/config/env";
 import { generateQuestionsWithAi } from "@/server/ai/question-generation";
@@ -158,13 +159,16 @@ export async function startQuizGenerationAction(
       throw new Error("The AI provider returned an invalid question batch.");
     }
 
-    const validQuestions = generated.filter(
-      (question) =>
-        validateGeneratedQuestion(
-          question,
-          config.source_mode === "material-only",
-        ).valid,
-    );
+    const validQuestions = generated
+      .filter(
+        (question) =>
+          validateGeneratedQuestion(
+            question,
+            config.source_mode === "material-only",
+            new Set(chunks.map((chunk) => chunk.id)),
+          ).valid,
+      )
+      .slice(0, config.count);
 
     if (validQuestions.length === 0) {
       throw new Error("No questions passed source and schema validation.");
@@ -184,6 +188,11 @@ export async function startQuizGenerationAction(
     });
 
     revalidatePath("/generate");
+    log("info", "generation.completed", {
+      jobId: job.id,
+      userId,
+      produced: validQuestions.length,
+    });
     return {
       ok: true,
       value: {
@@ -203,6 +212,14 @@ export async function startQuizGenerationAction(
           : "Question generation failed.",
     });
     revalidatePath("/generate");
+    log("error", "generation.failed", {
+      jobId: job.id,
+      userId,
+      error:
+        caughtError instanceof Error
+          ? caughtError.message
+          : "Question generation failed",
+    });
     return {
       ok: false,
       error: {

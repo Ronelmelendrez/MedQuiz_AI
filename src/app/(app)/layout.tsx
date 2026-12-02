@@ -30,7 +30,9 @@ async function AuthenticatedApp({
           </div>
         </nav>
       </header>
-      <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>
+      <main id="main-content" className="mx-auto max-w-5xl px-6 py-8">
+        {children}
+      </main>
     </div>
   );
 }

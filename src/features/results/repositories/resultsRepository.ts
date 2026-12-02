@@ -17,7 +17,7 @@ export async function getResultsRepository(userId: string, sessionId: string) {
   const supabase = await createClient();
   const { data: session, error: sessionError } = await supabase
     .from("exam_sessions")
-    .select("id,submitted_at,config_id")
+    .select("id,submitted_at,config_id,job_id")
     .eq("id", sessionId)
     .eq("user_id", userId)
     .single();
@@ -31,15 +31,12 @@ export async function getResultsRepository(userId: string, sessionId: string) {
 
   if (answersError) throw answersError;
 
-  const questionIds = (sessionAnswers ?? []).map(
-    (answer) => answer.question_id,
-  );
   const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select(
       "id,stem,choices,correct,explanation,distractor_notes,topic,source_chunk_ids",
     )
-    .in("id", questionIds);
+    .eq("job_id", session.job_id);
 
   if (questionsError) throw questionsError;
 

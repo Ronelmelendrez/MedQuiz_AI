@@ -10,6 +10,7 @@ export function parseGeneratedQuestions(value: unknown) {
 export function validateGeneratedQuestion(
   question: GeneratedQuestion,
   materialOnly: boolean,
+  allowedSourceChunkIds?: ReadonlySet<string>,
 ) {
   if (materialOnly && question.referenceAssisted) {
     return {
@@ -20,6 +21,18 @@ export function validateGeneratedQuestion(
 
   if (materialOnly && question.sourceChunkIds.length === 0) {
     return { valid: false, reason: "Question has no source citation" };
+  }
+
+  if (
+    allowedSourceChunkIds &&
+    question.sourceChunkIds.some(
+      (chunkId) => !allowedSourceChunkIds.has(chunkId),
+    )
+  ) {
+    return {
+      valid: false,
+      reason: "Question cites a source chunk outside the retrieved material",
+    };
   }
 
   const ids = question.choices.map((choice) => choice.id);

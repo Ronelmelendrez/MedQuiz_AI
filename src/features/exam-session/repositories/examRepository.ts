@@ -22,7 +22,7 @@ export async function createExamSessionRepository(
 
   const { data: config } = await supabase
     .from("quiz_configs")
-    .select("count")
+    .select("count,vignettes")
     .eq("id", configId)
     .eq("user_id", userId)
     .single();
@@ -33,7 +33,9 @@ export async function createExamSessionRepository(
       user_id: userId,
       config_id: configId,
       job_id: jobId,
-      time_limit: config?.count ? config.count * 65 * 60 : null,
+      time_limit: config?.count
+        ? config.count * (config.vignettes ? 105 : 65) * 60
+        : null,
     })
     .select("id")
     .single();
@@ -59,7 +61,7 @@ export async function getExamSessionRepository(
   const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select(
-      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_mode,validation_status",
+      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
     )
     .eq("job_id", session.job_id)
     .eq("validation_status", "auto-validated")
@@ -91,6 +93,8 @@ export async function getExamSessionRepository(
     subject: question.subject ?? undefined,
     topic: question.topic ?? undefined,
     sourceChunkIds: question.source_chunk_ids,
+    sourceDocument: question.source_document ?? undefined,
+    sourcePage: question.source_page ?? undefined,
     referenceAssisted: question.source_mode === "reference-assisted",
     validationStatus: question.validation_status,
   })) as StoredQuestion[];
@@ -107,6 +111,29 @@ export async function autosaveAnswerRepository(input: {
   timeSpent: number;
 }) {
   const supabase = await createClient();
+  const { data: session, error: sessionError } = await supabase
+    .from("exam_sessions")
+    .select("id,job_id,user_id")
+    .eq("id", input.sessionId)
+    .eq("user_id", input.userId)
+    .is("submitted_at", null)
+    .single();
+
+  if (sessionError || !session) {
+    throw new Error("Exam session not found");
+  }
+
+  const { data: question, error: questionError } = await supabase
+    .from("questions")
+    .select("id,job_id")
+    .eq("id", input.questionId)
+    .eq("job_id", session.job_id)
+    .single();
+
+  if (questionError || !question) {
+    throw new Error("Question not found in this exam");
+  }
+
   const { error } = await supabase
     .from("answers")
     .upsert(

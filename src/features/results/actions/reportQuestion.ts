@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Result } from "@/shared/lib/result";
 import { createClient } from "@/server/supabase/server";
 import { revalidatePath } from "next/cache";
+import { log } from "@/shared/lib/logger";
 
 const reportSchema = z.object({
   questionId: z.string().uuid(),
@@ -32,6 +33,20 @@ export async function reportQuestionAction(
     };
   }
 
+  const { data: ownedQuestion } = await supabase
+    .from("questions")
+    .select("id,generation_jobs!inner(user_id)")
+    .eq("id", parsed.data.questionId)
+    .eq("generation_jobs.user_id", userId)
+    .maybeSingle();
+
+  if (!ownedQuestion) {
+    return {
+      ok: false,
+      error: { code: "FORBIDDEN", message: "Question is not in your exam." },
+    };
+  }
+
   const { error } = await supabase.from("question_reports").insert({
     question_id: parsed.data.questionId,
     user_id: userId,
@@ -52,5 +67,10 @@ export async function reportQuestionAction(
   }
 
   revalidatePath("/review");
+  log("info", "question.reported", {
+    questionId: parsed.data.questionId,
+    userId,
+    reason: parsed.data.reason,
+  });
   return { ok: true, value: null };
 }

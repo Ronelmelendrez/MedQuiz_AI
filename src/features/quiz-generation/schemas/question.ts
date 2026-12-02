@@ -21,6 +21,8 @@ export const generatedQuestionSchema = z.object({
   subject: z.string().trim().min(1).optional(),
   topic: z.string().trim().min(1).optional(),
   sourceChunkIds: z.array(z.string().uuid()).min(1),
+  sourceDocument: z.string().trim().min(1).max(255).optional(),
+  sourcePage: z.number().int().positive().nullable().optional(),
   referenceAssisted: z.boolean().optional().default(false),
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Flag, Strikethrough } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -32,6 +32,7 @@ export function ExamView({
   const [remainingSeconds, setRemainingSeconds] = useState(timeLimit);
   const [saveError, setSaveError] = useState<string | null>(null);
   const timeRef = useRef(0);
+  const submittedRef = useRef(false);
 
   const question = questions[currentIndex];
 
@@ -112,14 +113,22 @@ export function ExamView({
     return () => window.removeEventListener("keydown", handleKeyboard);
   });
 
-  async function submit() {
+  const submit = useCallback(async () => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
     const result = await submitExamAction(sessionId);
     if (!result.ok) {
       setSaveError(result.error.message);
       return;
     }
     router.push(`/review/${sessionId}`);
-  }
+  }, [router, sessionId]);
+
+  useEffect(() => {
+    if (remainingSeconds === 0) {
+      void submit();
+    }
+  }, [remainingSeconds, submit]);
 
   if (!question) {
     return (
@@ -149,7 +158,9 @@ export function ExamView({
           <p className="font-mono text-xs uppercase text-muted-foreground">
             Question {currentIndex + 1} of {questions.length}
           </p>
-          <p className="font-mono text-sm">{timer}</p>
+          <p className="font-mono text-sm" aria-live="polite">
+            {timer}
+          </p>
         </div>
 
         <h1 className="max-w-[68ch] font-heading text-xl leading-[30px] sm:text-[22px]">
