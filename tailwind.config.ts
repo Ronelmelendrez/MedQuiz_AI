@@ -45,6 +45,9 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        correct: "hsl(var(--correct))",
+        incorrect: "hsl(var(--incorrect))",
+        flag: "hsl(var(--flag))",
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -57,6 +60,9 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      gridTemplateColumns: {
+        14: "repeat(14, minmax(0, 1fr))",
       },
     },
   },

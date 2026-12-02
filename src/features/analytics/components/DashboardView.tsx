@@ -1,11 +1,27 @@
 import Link from "next/link";
 import {
+  Activity,
+  ArrowRight,
+  Award,
+  BadgeCheck,
+  CalendarDays,
+  Clock,
+  Layers,
+  Sparkles,
+  Target,
+  TrendingDown,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "@/shared/ui/badge";
+import { Button } from "@/shared/ui/button";
+import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
 import type { DashboardData } from "../schemas/dashboard";
 
 function getQuizHref(subjectId?: string, topicId?: string | null) {
@@ -16,25 +32,104 @@ function getQuizHref(subjectId?: string, topicId?: string | null) {
   return query ? `/generate?${query}` : "/generate";
 }
 
-function Metric({
+function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+    >
+      <Icon className="h-4 w-4" />
+    </span>
+  );
+}
+
+function SectionHeading({
+  icon,
+  title,
+  description,
+  trailing,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <CardHeader className="flex-row items-start gap-3 space-y-0">
+      <SectionIcon icon={icon} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">{title}</CardTitle>
+          {trailing}
+        </div>
+        <CardDescription className="mt-1">{description}</CardDescription>
+      </div>
+    </CardHeader>
+  );
+}
+
+function StatCard({
   label,
   value,
   detail,
+  icon: Icon,
 }: {
   label: string;
   value: string;
   detail: string;
+  icon: LucideIcon;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="font-mono text-3xl">{value}</CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm text-muted-foreground">
-        {detail}
+    <Card className="transition-shadow duration-200 hover:shadow-md">
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+          >
+            <Icon className="h-4 w-4" />
+          </span>
+        </div>
+        <p className="mt-3 font-mono text-3xl font-semibold tabular-nums tracking-tight">
+          {value}
+        </p>
+        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+          {detail}
+        </p>
       </CardContent>
     </Card>
+  );
+}
+
+function EmptyState({
+  icon: Icon,
+  message,
+  actionHref,
+  actionLabel,
+}: {
+  icon: LucideIcon;
+  message: string;
+  actionHref?: string;
+  actionLabel?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted px-6 py-10 text-center">
+      <span
+        aria-hidden="true"
+        className="flex h-10 w-10 items-center justify-center rounded-full bg-card text-primary shadow-sm"
+      >
+        <Icon className="h-5 w-5" />
+      </span>
+      <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+        {message}
+      </p>
+      {actionHref && actionLabel ? (
+        <Button asChild size="sm" variant="outline" className="mt-1">
+          <Link href={actionHref}>{actionLabel}</Link>
+        </Button>
+      ) : null}
+    </div>
   );
 }
 
@@ -42,64 +137,76 @@ export function DashboardView({ data }: { data: DashboardData }) {
   const maxActivity = Math.max(1, ...data.activity.map((day) => day.count));
 
   return (
-    <section className="space-y-8">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+    <section className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
             Your study overview
           </p>
-          <h1 className="mt-2 font-heading text-3xl">Dashboard</h1>
-          <p className="mt-2 max-w-2xl text-muted-foreground">
+          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
+            Dashboard
+          </h1>
+          <p className="max-w-lg text-muted-foreground">
             See what you have practiced and which topics may need another pass.
           </p>
         </div>
-        <Link
-          href="/generate"
-          className="inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-        >
-          Start a quiz
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" asChild>
+            <Link href="/library">Browse library</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/generate">
+              Start a quiz
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric
+        <StatCard
           label="Completed quizzes"
           value={String(data.completedQuizCount)}
           detail="Recent completed sessions"
+          icon={BadgeCheck}
         />
-        <Metric
+        <StatCard
           label="Questions scored"
           value={String(data.questionCount)}
           detail="Across your recent completed quizzes"
+          icon={Layers}
         />
-        <Metric
+        <StatCard
           label="Overall accuracy"
           value={
             data.overallAccuracy === null ? "—" : `${data.overallAccuracy}%`
           }
           detail="Unanswered questions count as incorrect"
+          icon={Target}
         />
-        <Metric
+        <StatCard
           label="Practice days"
           value={String(data.activeDays)}
           detail="Days with a completed quiz in the last 14 days"
+          icon={CalendarDays}
         />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>Practice activity</CardTitle>
-            <CardDescription>
-              Completed quizzes over the last 14 days. No streaks, just your
-              recent study rhythm.
-            </CardDescription>
-          </CardHeader>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <Card className="shadow-sm">
+          <SectionHeading
+            icon={Activity}
+            title="Practice activity"
+            description="Completed quizzes over the last 14 days — your recent study rhythm, no streaks to maintain."
+          />
           <CardContent>
             {data.completedQuizCount === 0 ? (
-              <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-                Your activity will show here after your first completed quiz.
-              </p>
+              <EmptyState
+                icon={Sparkles}
+                message="Your activity will show here after your first completed quiz."
+                actionHref="/generate"
+                actionLabel="Generate your first quiz"
+              />
             ) : (
               <ol
                 aria-label="Completed quizzes per day for the last 14 days"
@@ -108,29 +215,30 @@ export function DashboardView({ data }: { data: DashboardData }) {
                 {data.activity.map((day) => (
                   <li
                     key={day.date}
-                    className="flex min-w-0 flex-col items-center gap-2"
+                    className="flex min-w-0 flex-col items-center gap-1.5"
                     title={`${day.date}: ${day.count} completed ${
                       day.count === 1 ? "quiz" : "quizzes"
                     }`}
                   >
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                       {day.weekday}
                     </span>
-                    <div className="flex h-16 w-full items-end justify-center">
+                    <div className="flex h-20 w-full items-end justify-center border-b border-border">
                       <span
                         aria-hidden="true"
-                        className={`w-3 rounded-sm ${
-                          day.count > 0 ? "bg-primary" : "bg-muted"
-                        }`}
+                        className={cn(
+                          "w-2.5 rounded-t-md",
+                          day.count > 0 ? "bg-primary" : "bg-muted",
+                        )}
                         style={{
                           height: `${Math.max(
                             day.count > 0 ? 8 : 3,
-                            (day.count / maxActivity) * 64,
+                            (day.count / maxActivity) * 72,
                           )}px`,
                         }}
                       />
                     </div>
-                    <span className="font-mono text-[10px] text-muted-foreground">
+                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
                       {day.date.slice(-2)}
                     </span>
                   </li>
@@ -140,117 +248,149 @@ export function DashboardView({ data }: { data: DashboardData }) {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Topics to revisit</CardTitle>
-            <CardDescription>
-              Topics below 70% accuracy with at least three question attempts.
-            </CardDescription>
-          </CardHeader>
+        <Card className="shadow-sm">
+          <SectionHeading
+            icon={TrendingDown}
+            title="Topics to revisit"
+            description="Topics below 70% accuracy with at least three question attempts."
+            trailing={
+              data.weakTopics.length > 0 ? (
+                <Badge
+                  variant="secondary"
+                  className="shrink-0 font-mono tabular-nums"
+                >
+                  {data.weakTopics.length}
+                </Badge>
+              ) : null
+            }
+          />
           <CardContent>
             {data.weakTopics.length > 0 ? (
-              <ul className="divide-y">
+              <ul className="-mx-2 divide-y">
                 {data.weakTopics.map((topic) => (
-                  <li key={topic.id} className="py-3 first:pt-0 last:pb-0">
+                  <li key={topic.id}>
                     <Link
                       href={getQuizHref(topic.subjectId, topic.topicId)}
-                      className="group block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <span className="font-medium group-hover:underline">
-                        {topic.name}
-                      </span>
-                      <span className="mt-1 block text-sm text-muted-foreground">
-                        {topic.subjectName} · {topic.accuracy}% accuracy ·{" "}
-                        {topic.questionCount} questions
-                      </span>
-                      <span className="mt-2 block text-sm text-primary">
-                        Build a focused quiz
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold group-hover:text-primary">
+                          {topic.name}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {topic.subjectName} · {topic.questionCount} questions
+                        </p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 font-mono tabular-nums"
+                      >
+                        {topic.accuracy}%
+                      </Badge>
+                      <ArrowRight
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                      />
                     </Link>
                   </li>
                 ))}
               </ul>
             ) : (
-              <div className="space-y-3 rounded-md bg-muted p-4">
-                <p className="text-sm text-muted-foreground">
-                  {data.questionCount === 0
+              <EmptyState
+                icon={data.questionCount === 0 ? Sparkles : Target}
+                message={
+                  data.questionCount === 0
                     ? "Complete a quiz to get topic-level recommendations."
-                    : "No recurring weak topics found in your recent results."}
-                </p>
-                <Link
-                  href="/generate"
-                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  {data.questionCount === 0
+                    : "No recurring weak topics found in your recent results."
+                }
+                actionHref="/generate"
+                actionLabel={
+                  data.questionCount === 0
                     ? "Generate your first quiz"
-                    : "Keep practicing"}
-                </Link>
-              </div>
+                    : "Keep practicing"
+                }
+              />
             )}
           </CardContent>
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Mastery by subject</CardTitle>
-            <CardDescription>
-              Accuracy across questions in your recent completed quizzes.
-            </CardDescription>
-          </CardHeader>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Card className="shadow-sm">
+          <SectionHeading
+            icon={Award}
+            title="Mastery by subject"
+            description="Accuracy across questions in your recent completed quizzes."
+          />
           <CardContent>
             {data.subjects.length > 0 ? (
               <ul className="space-y-5">
-                {data.subjects.map((subject) => (
-                  <li key={subject.id}>
-                    <div className="mb-2 flex items-baseline justify-between gap-4">
-                      <span className="font-medium">{subject.name}</span>
-                      <span className="font-mono text-sm">
-                        {subject.accuracy}%
-                        <span className="ml-2 text-xs text-muted-foreground">
-                          {subject.questionCount} Q
+                {data.subjects.map((subject) => {
+                  const onTrack = subject.accuracy >= 70;
+                  return (
+                    <li key={subject.id} className="space-y-2">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="flex items-center gap-2 text-sm font-medium">
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "h-2 w-2 shrink-0 rounded-full",
+                              onTrack ? "bg-correct" : "bg-flag",
+                            )}
+                          />
+                          {subject.name}
                         </span>
-                      </span>
-                    </div>
-                    <div
-                      role="meter"
-                      aria-label={`${subject.name} accuracy`}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={subject.accuracy}
-                      aria-valuetext={`${subject.accuracy}% accuracy`}
-                      className="h-2 overflow-hidden rounded-sm bg-muted"
-                    >
+                        <span className="flex items-baseline gap-2 font-mono text-sm tabular-nums">
+                          {subject.accuracy}%
+                          <span className="font-sans text-xs text-muted-foreground">
+                            {subject.questionCount} Q
+                          </span>
+                        </span>
+                      </div>
                       <div
-                        aria-hidden="true"
-                        className="h-full bg-primary"
-                        style={{ width: `${subject.accuracy}%` }}
-                      />
-                    </div>
-                  </li>
-                ))}
+                        role="meter"
+                        aria-label={`${subject.name} accuracy`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={subject.accuracy}
+                        aria-valuetext={`${subject.accuracy}% accuracy`}
+                        className="h-2 overflow-hidden rounded-full bg-muted"
+                      >
+                        <div
+                          aria-hidden="true"
+                          className={cn(
+                            "h-full rounded-full",
+                            onTrack ? "bg-correct" : "bg-flag",
+                          )}
+                          style={{ width: `${subject.accuracy}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
-              <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-                Subject mastery will appear after you complete a quiz.
-              </p>
+              <EmptyState
+                icon={Award}
+                message="Subject mastery will appear after you complete a quiz."
+                actionHref="/generate"
+                actionLabel="Start a quiz"
+              />
             )}
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Due reviews</CardTitle>
-            <CardDescription>
-              Spaced review reminders for cards you have saved.
-            </CardDescription>
-          </CardHeader>
+        <Card className="shadow-sm">
+          <SectionHeading
+            icon={Clock}
+            title="Due reviews"
+            description="Spaced review reminders for cards you have saved."
+          />
           <CardContent>
-            <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-              Spaced reviews will appear here when flashcard scheduling is
-              available.
-            </p>
+            <EmptyState
+              icon={Clock}
+              message="Spaced reviews will appear here when flashcard scheduling is available."
+            />
           </CardContent>
         </Card>
       </div>
