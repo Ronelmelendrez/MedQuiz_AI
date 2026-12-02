@@ -1,20 +1,22 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getLibrary, LibraryView } from "@/features/subjects";
 import { getMaterials, getOutlines } from "@/features/materials/server";
 
-export default async function LibraryPage() {
+async function LibraryContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  if (!data?.claims?.sub) {
+  if (!userId) {
     redirect("/auth/login");
   }
 
   const [library, materials, outlines] = await Promise.all([
-    getLibrary(data.claims.sub),
-    getMaterials(data.claims.sub),
-    getOutlines(data.claims.sub),
+    getLibrary(userId),
+    getMaterials(userId),
+    getOutlines(userId),
   ]);
 
   return (
@@ -24,5 +26,19 @@ export default async function LibraryPage() {
       materials={materials}
       outlines={outlines}
     />
+  );
+}
+
+export default function LibraryPage() {
+  return (
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="text-muted-foreground">
+          Loading your library...
+        </p>
+      }
+    >
+      <LibraryContent />
+    </Suspense>
   );
 }

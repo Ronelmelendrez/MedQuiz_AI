@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getExamSessionRepository } from "@/features/exam-session/server";
 import { ExamView } from "@/features/exam-session";
 
-export default async function ExamPage({
+async function ExamPageContent({
   params,
 }: {
   params: Promise<{ sessionId: string }>;
@@ -27,4 +28,22 @@ export default async function ExamPage({
   } catch {
     redirect("/dashboard");
   }
+}
+
+export default function ExamPage({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="text-muted-foreground">
+          Loading your exam...
+        </p>
+      }
+    >
+      <ExamPageContent params={params} />
+    </Suspense>
+  );
 }

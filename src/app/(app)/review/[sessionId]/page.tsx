@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getResultsRepository } from "@/features/results/server";
 import { ResultsView } from "@/features/results";
 
-export default async function ReviewPage({
+async function ReviewPageContent({
   params,
 }: {
   params: Promise<{ sessionId: string }>;
@@ -31,4 +32,22 @@ export default async function ReviewPage({
   } catch {
     redirect("/dashboard");
   }
+}
+
+export default function ReviewPage({
+  params,
+}: {
+  params: Promise<{ sessionId: string }>;
+}) {
+  return (
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="text-muted-foreground">
+          Loading your review...
+        </p>
+      }
+    >
+      <ReviewPageContent params={params} />
+    </Suspense>
+  );
 }
