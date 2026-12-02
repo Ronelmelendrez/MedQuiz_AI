@@ -1,10 +1,11 @@
+import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getLibrary } from "@/features/subjects";
 import { getOutlines, getMaterials } from "@/features/materials/server";
 import { getQuizConfigs, QuizConfigForm } from "@/features/quiz-generation";
 
-export default async function GeneratePage() {
+async function GeneratePageContent() {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -35,5 +36,19 @@ export default async function GeneratePage() {
       }))}
       recentConfigs={recentConfigs}
     />
+  );
+}
+
+export default function GeneratePage() {
+  return (
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="text-muted-foreground">
+          Loading quiz setup...
+        </p>
+      }
+    >
+      <GeneratePageContent />
+    </Suspense>
   );
 }
