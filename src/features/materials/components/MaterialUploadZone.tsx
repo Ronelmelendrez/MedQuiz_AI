@@ -1,9 +1,18 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Upload } from "lucide-react";
+import { FileText, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
 import { deleteMaterialAction } from "../actions/deleteMaterial";
 import { updateMaterialStatusAction } from "../actions/updateMaterialStatus";
@@ -34,6 +43,13 @@ export function MaterialUploadZone({
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+
+  function getStatusClassName(status: Material["status"]) {
+    if (status === "ready") return "bg-correct/10 text-correct";
+    if (status === "failed") return "bg-destructive/10 text-destructive";
+    if (status === "parsing") return "bg-flag/10 text-flag";
+    return "bg-muted text-muted-foreground";
+  }
 
   async function uploadFile(file: File) {
     setError(null);
@@ -102,102 +118,144 @@ export function MaterialUploadZone({
   }
 
   return (
-    <section className="mt-8">
-      <div className="mb-3">
-        <p className="font-mono text-xs uppercase text-muted-foreground">
-          Material
-        </p>
-        <h2 className="mt-1 font-heading text-xl">{topicName}</h2>
-      </div>
-
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label={`Upload material for ${topicName}`}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            inputRef.current?.click();
-          }
-        }}
-        onDragEnter={(event) => {
-          event.preventDefault();
-          setDragging(true);
-        }}
-        onDragOver={(event) => event.preventDefault()}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          handleFiles(event.dataTransfer.files);
-        }}
-        className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-[10px] border border-dashed px-6 text-center transition-colors ${
-          dragging
-            ? "border-primary bg-primary/5"
-            : "border-border bg-card hover:border-primary"
-        }`}
-      >
-        <Upload className="mb-3 h-5 w-5 text-primary" aria-hidden="true" />
-        <p className="font-medium">Drop a PDF, DOCX, or PPTX here</p>
-        <p className="mt-1 text-sm text-muted-foreground">Maximum 50 MB</p>
-        {stage && (
-          <p className="mt-3 font-mono text-xs text-primary" role="status">
-            {stage}
-          </p>
-        )}
-        <input
-          ref={inputRef}
-          type="file"
-          accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-          className="hidden"
-          onChange={(event) => handleFiles(event.target.files)}
-        />
-      </div>
-
-      {error && (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
-
-      {materials.length > 0 && (
-        <div className="mt-4 overflow-hidden rounded-[10px] border">
-          {materials.map((material) => (
-            <div
-              key={material.id}
-              className="border-b px-4 py-3 last:border-b-0"
-            >
-              <div className="flex items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{material.fileName}</p>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    {formatMaterialSize(material.byteSize)} · {material.status}
-                  </p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isPending}
-                  onClick={() => handleDelete(material.id)}
-                >
-                  Remove
-                </Button>
-              </div>
-              <OutlineEditor
-                materialId={material.id}
-                materialName={material.fileName}
-                initialOutline={
-                  outlines.find(
-                    (outline) => outline.materialId === material.id,
-                  ) ?? null
-                }
-              />
+    <section id="topic-materials" className="scroll-mt-24">
+      <Card className="shadow-sm">
+        <CardHeader className="flex-row items-start gap-3 space-y-0">
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+          >
+            <FileText className="h-4 w-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="text-base">{topicName}</CardTitle>
+              <Badge variant="secondary" className="shrink-0 font-mono">
+                {materials.length} {materials.length === 1 ? "file" : "files"}
+              </Badge>
             </div>
-          ))}
-        </div>
-      )}
+            <CardDescription className="mt-1">
+              Upload and organize source material for this topic.
+            </CardDescription>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div
+            role="button"
+            tabIndex={0}
+            aria-label={`Upload material for ${topicName}`}
+            onClick={() => inputRef.current?.click()}
+            onKeyDown={(event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                inputRef.current?.click();
+              }
+            }}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragOver={(event) => event.preventDefault()}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              handleFiles(event.dataTransfer.files);
+            }}
+            className={cn(
+              "flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              dragging
+                ? "border-primary bg-primary/5"
+                : "border-border bg-muted/30 hover:border-primary hover:bg-muted/50",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-card text-primary shadow-sm"
+            >
+              <Upload className="h-4 w-4" />
+            </span>
+            <p className="font-medium">Drop a PDF, DOCX, or PPTX here</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Or select a file · Maximum 50 MB
+            </p>
+            {stage && (
+              <p className="mt-3 font-mono text-xs text-primary" role="status">
+                {stage}
+              </p>
+            )}
+            <input
+              ref={inputRef}
+              type="file"
+              accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+              className="hidden"
+              onChange={(event) => handleFiles(event.target.files)}
+            />
+          </div>
+
+          {error && (
+            <p className="text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          )}
+
+          {materials.length > 0 ? (
+            <ul className="space-y-3">
+              {materials.map((material) => (
+                <li key={material.id} className="rounded-lg border bg-card p-4">
+                  <div className="flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+                    >
+                      <FileText className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">
+                        {material.fileName}
+                      </p>
+                      <p className="mt-1 font-mono text-xs text-muted-foreground">
+                        {formatMaterialSize(material.byteSize)}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className={cn(
+                        "shrink-0 capitalize",
+                        getStatusClassName(material.status),
+                      )}
+                    >
+                      {material.status}
+                    </Badge>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={isPending}
+                      onClick={() => handleDelete(material.id)}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  <OutlineEditor
+                    materialId={material.id}
+                    materialName={material.fileName}
+                    initialOutline={
+                      outlines.find(
+                        (outline) => outline.materialId === material.id,
+                      ) ?? null
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              No source files have been added to this topic.
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }
