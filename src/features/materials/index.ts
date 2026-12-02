@@ -4,3 +4,4 @@ export type {
   MaterialStatus,
   MaterialUploadInput,
 } from "./schemas/material";
+export type { MaterialOutline, OutlineItem } from "./schemas/outline";

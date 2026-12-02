@@ -1,5 +1,6 @@
 import { createClient } from "@/server/supabase/server";
 import type { Material, MaterialStatus } from "../schemas/material";
+import type { MaterialOutline, OutlineItem } from "../schemas/outline";
 
 export async function getMaterialsRepository(
   userId: string,
@@ -93,4 +94,55 @@ export async function deleteMaterialRepository(
     .eq("user_id", userId);
 
   if (deleteError) throw deleteError;
+}
+
+export async function getMaterialOutlinesRepository(
+  userId: string,
+): Promise<MaterialOutline[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("material_outlines")
+    .select("id,material_id,items,status")
+    .eq("user_id", userId);
+
+  if (error) throw error;
+
+  return (data ?? []).map((outline) => ({
+    id: outline.id,
+    materialId: outline.material_id,
+    items: outline.items as OutlineItem[],
+    status: outline.status as MaterialOutline["status"],
+  }));
+}
+
+export async function saveMaterialOutlineRepository(input: {
+  userId: string;
+  materialId: string;
+  items: OutlineItem[];
+  status: MaterialOutline["status"];
+}) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("material_outlines")
+    .upsert(
+      {
+        material_id: input.materialId,
+        user_id: input.userId,
+        items: input.items,
+        status: input.status,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "material_id" },
+    )
+    .select("id,material_id,items,status")
+    .single();
+
+  if (error) throw error;
+
+  return {
+    id: data.id,
+    materialId: data.material_id,
+    items: data.items as OutlineItem[],
+    status: data.status as MaterialOutline["status"],
+  };
 }

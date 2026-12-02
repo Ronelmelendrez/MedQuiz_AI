@@ -13,17 +13,21 @@ import {
   canUploadMaterial,
 } from "../services/material";
 import type { Material } from "../schemas/material";
+import type { MaterialOutline } from "../schemas/outline";
+import { OutlineEditor } from "./OutlineEditor";
 
 type MaterialUploadZoneProps = {
   topicId: string;
   topicName: string;
   materials: Material[];
+  outlines: MaterialOutline[];
 };
 
 export function MaterialUploadZone({
   topicId,
   topicName,
   materials,
+  outlines,
 }: MaterialUploadZoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -162,23 +166,34 @@ export function MaterialUploadZone({
           {materials.map((material) => (
             <div
               key={material.id}
-              className="flex items-center justify-between gap-4 border-b px-4 py-3 last:border-b-0"
+              className="border-b px-4 py-3 last:border-b-0"
             >
-              <div className="min-w-0">
-                <p className="truncate font-medium">{material.fileName}</p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  {formatMaterialSize(material.byteSize)} · {material.status}
-                </p>
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{material.fileName}</p>
+                  <p className="mt-1 font-mono text-xs text-muted-foreground">
+                    {formatMaterialSize(material.byteSize)} · {material.status}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={() => handleDelete(material.id)}
+                >
+                  Remove
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={isPending}
-                onClick={() => handleDelete(material.id)}
-              >
-                Remove
-              </Button>
+              <OutlineEditor
+                materialId={material.id}
+                materialName={material.fileName}
+                initialOutline={
+                  outlines.find(
+                    (outline) => outline.materialId === material.id,
+                  ) ?? null
+                }
+              />
             </div>
           ))}
         </div>

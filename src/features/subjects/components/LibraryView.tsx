@@ -5,7 +5,7 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { MaterialUploadZone } from "@/features/materials";
-import type { Material } from "@/features/materials";
+import type { Material, MaterialOutline } from "@/features/materials";
 import { createTopicAction } from "../actions/createTopic";
 import type { Subject, Topic } from "../schemas/subject";
 
@@ -13,9 +13,15 @@ type LibraryViewProps = {
   subjects: Subject[];
   topics: Topic[];
   materials: Material[];
+  outlines: MaterialOutline[];
 };
 
-export function LibraryView({ subjects, topics, materials }: LibraryViewProps) {
+export function LibraryView({
+  subjects,
+  topics,
+  materials,
+  outlines,
+}: LibraryViewProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState(
     subjects[0]?.id ?? "",
   );
@@ -174,6 +180,7 @@ export function LibraryView({ subjects, topics, materials }: LibraryViewProps) {
             topicId={selectedTopic.id}
             topicName={selectedTopic.name}
             materials={selectedTopicMaterials}
+            outlines={outlines}
           />
         )}
       </section>
