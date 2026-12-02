@@ -40,7 +40,7 @@ export function SignUpForm({
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -48,9 +48,15 @@ export function SignUpForm({
         },
       });
       if (error) throw error;
-      router.push("/auth/sign-up-success");
+      router.replace(data.session ? "/dashboard" : "/auth/login");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+      const message =
+        error instanceof Error ? error.message : "An error occurred";
+      setError(
+        message.toLowerCase().includes("email rate limit exceeded")
+          ? "Sign-up email limit reached. Configure custom SMTP for this hosted Supabase project, or wait for the email limit to reset before trying again."
+          : message,
+      );
     } finally {
       setIsLoading(false);
     }
