@@ -1,10 +1,39 @@
-export default function GeneratePage() {
+import { redirect } from "next/navigation";
+import { createClient } from "@/server/supabase/server";
+import { getLibrary } from "@/features/subjects";
+import { getOutlines, getMaterials } from "@/features/materials/server";
+import { getQuizConfigs, QuizConfigForm } from "@/features/quiz-generation";
+
+export default async function GeneratePage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+
+  if (!userId) {
+    redirect("/auth/login");
+  }
+
+  const [library, materials, outlines, recentConfigs] = await Promise.all([
+    getLibrary(userId),
+    getMaterials(userId),
+    getOutlines(userId),
+    getQuizConfigs(userId),
+  ]);
+
+  const materialNames = new Map(
+    materials.map((material) => [material.id, material.fileName]),
+  );
+
   return (
-    <section>
-      <h1 className="text-2xl font-semibold">Generate a quiz</h1>
-      <p className="mt-2 text-muted-foreground">
-        Quiz generation will be available here.
-      </p>
-    </section>
+    <QuizConfigForm
+      subjects={library.subjects}
+      topics={library.topics}
+      outlines={outlines.map((outline) => ({
+        ...outline,
+        materialName:
+          materialNames.get(outline.materialId) ?? "Source document",
+      }))}
+      recentConfigs={recentConfigs}
+    />
   );
 }
