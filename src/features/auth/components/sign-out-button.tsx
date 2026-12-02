@@ -5,18 +5,16 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { signOutAction } from "../actions/signOut";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   return (
-    <form action={signOutAction}>
+    <form action={signOutAction} className={className}>
       <Button
         type="submit"
         variant="ghost"
-        size="sm"
-        aria-label="Sign out"
-        className="gap-1.5 text-muted-foreground hover:text-foreground"
+        className="w-full justify-start gap-2 px-3 text-muted-foreground hover:text-foreground"
       >
         <LogOut />
-        <span className="hidden sm:inline">Sign out</span>
+        Sign out
       </Button>
     </form>
   );

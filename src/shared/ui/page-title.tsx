@@ -1,0 +1,33 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+const PAGE_TITLES: Record<string, string> = {
+  "/dashboard": "Dashboard",
+  "/library": "Library",
+  "/generate": "Generate quiz",
+};
+
+function titleFromPathname(pathname: string) {
+  const known = PAGE_TITLES[pathname];
+  if (known) return known;
+
+  const segment = pathname.split("/").filter(Boolean).pop();
+  if (!segment) return "";
+  return decodeURIComponent(segment)
+    .replace(/[-_]+/g, " ")
+    .replace(/\b[a-z]/g, (char) => char.toUpperCase());
+}
+
+export function PageTitle() {
+  const pathname = usePathname();
+  const title = titleFromPathname(pathname);
+
+  if (!title) return null;
+
+  return (
+    <p className="hidden min-w-0 truncate text-sm text-muted-foreground lg:block">
+      {title}
+    </p>
+  );
+}

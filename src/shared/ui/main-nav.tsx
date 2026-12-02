@@ -2,16 +2,34 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import {
+  BookOpen,
+  LayoutDashboard,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
-const NAV_LINKS = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/library", label: "Library" },
-  { href: "/generate", label: "Generate quiz" },
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+};
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/library", label: "Library", icon: BookOpen },
+  { href: "/generate", label: "Generate quiz", icon: Sparkles },
 ];
 
-export function MainNav({ className }: { className?: string }) {
+export function MainNav({
+  className,
+  onNavigate,
+}: {
+  className?: string;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
 
   return (
@@ -19,20 +37,22 @@ export function MainNav({ className }: { className?: string }) {
       aria-label="Primary"
       className={cn("flex items-center gap-1", className)}
     >
-      {NAV_LINKS.map(({ href, label }) => {
+      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
             key={href}
             href={href}
             aria-current={isActive ? "page" : undefined}
+            onClick={onNavigate}
             className={cn(
-              "shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
               isActive
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
           >
+            <Icon className="h-4 w-4 shrink-0" />
             {label}
           </Link>
         );
