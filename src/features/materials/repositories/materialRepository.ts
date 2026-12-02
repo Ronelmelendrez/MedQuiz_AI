@@ -146,3 +146,44 @@ export async function saveMaterialOutlineRepository(input: {
     status: data.status as MaterialOutline["status"],
   };
 }
+
+export async function replaceMaterialChunksRepository(
+  materialId: string,
+  text: string,
+  pageCount: number | null,
+) {
+  const supabase = await createClient();
+  await supabase.from("material_chunks").delete().eq("material_id", materialId);
+
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
+    .filter((paragraph) => paragraph.length >= 40);
+
+  if (paragraphs.length === 0) return [];
+
+  const chunkCount = Math.min(paragraphs.length, 120);
+  const rows = Array.from({ length: chunkCount }, (_, index) => {
+    const paragraph = paragraphs[index];
+    const page =
+      pageCount && pageCount > 0
+        ? Math.min(
+            pageCount,
+            Math.max(1, Math.floor((index / chunkCount) * pageCount) + 1),
+          )
+        : null;
+    return {
+      material_id: materialId,
+      page,
+      content: paragraph.slice(0, 6000),
+    };
+  });
+
+  const { data, error } = await supabase
+    .from("material_chunks")
+    .insert(rows)
+    .select("id,page,content");
+
+  if (error) throw error;
+  return data ?? [];
+}

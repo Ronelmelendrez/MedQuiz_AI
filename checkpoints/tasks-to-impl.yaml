@@ -1,0 +1,24 @@
+batch:
+  name: "Phase 2 and Phase 3 implementation"
+  status: complete
+requirements:
+  - id: "F5"
+    status: implemented
+  - id: "F6"
+    status: implemented
+  - id: "F7"
+    status: implemented
+  - id: "F8"
+    status: implemented
+  - id: "F9"
+    status: implemented
+  - id: "F10"
+    status: implemented
+  - id: "F11"
+    status: implemented
+validation:
+  unit_tests: passed
+  typecheck: passed
+  lint: passed
+  format: passed
+  build: passed

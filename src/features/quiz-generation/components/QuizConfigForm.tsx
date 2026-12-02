@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -9,6 +10,8 @@ import type { Subject, Topic } from "@/features/subjects";
 import type { MaterialOutline, OutlineItem } from "@/features/materials";
 import type { QuizConfig } from "../schemas/quiz-config";
 import { saveQuizConfigAction } from "../actions/saveQuizConfig";
+import { startQuizGenerationAction } from "../actions/startGeneration";
+import { startExamAction } from "@/features/exam-session";
 import { estimateQuizTime } from "../services/quiz-config";
 
 type SourceSection = {
@@ -56,6 +59,7 @@ export function QuizConfigForm({
   outlines,
   recentConfigs,
 }: QuizConfigFormProps) {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
   const [topicId, setTopicId] = useState<string | null>(
@@ -79,6 +83,10 @@ export function QuizConfigForm({
   const [selectedSections, setSelectedSections] = useState<SourceSection[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [generatedExam, setGeneratedExam] = useState<{
+    configId: string;
+    jobId: string;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const subjectTopics = topics.filter((topic) => topic.subjectId === subjectId);
@@ -139,7 +147,22 @@ export function QuizConfigForm({
         return;
       }
 
-      setSuccess(`${count}-question quiz brief saved.`);
+      const generation = await startQuizGenerationAction({
+        configId: result.value.id,
+      });
+
+      if (!generation.ok) {
+        setError(generation.error.message);
+        return;
+      }
+
+      setSuccess(
+        `${generation.value.questionCount}-question quiz generated. You can now start the exam.`,
+      );
+      setGeneratedExam({
+        configId: result.value.id,
+        jobId: generation.value.jobId,
+      });
     });
   }
 
@@ -387,6 +410,23 @@ export function QuizConfigForm({
             <p className="mt-4 text-sm text-primary" role="status">
               {success}
             </p>
+          )}
+
+          {generatedExam && (
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 w-full"
+              onClick={async () => {
+                const result = await startExamAction(
+                  generatedExam.configId,
+                  generatedExam.jobId,
+                );
+                if (result.ok) router.push(`/exam/${result.value}`);
+              }}
+            >
+              Start exam
+            </Button>
           )}
 
           <Button

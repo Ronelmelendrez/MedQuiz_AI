@@ -1,30 +1,30 @@
-import { Suspense } from "react";
-
-async function ExamSession({
-  params,
-}: {
-  params: Promise<{ sessionId: string }>;
-}) {
-  const { sessionId } = await params;
-
-  return (
-    <section>
-      <h1 className="text-2xl font-semibold">Exam session</h1>
-      <p className="mt-2 text-muted-foreground">
-        Exam session {sessionId} will appear here.
-      </p>
-    </section>
-  );
-}
+import { redirect } from "next/navigation";
+import { createClient } from "@/server/supabase/server";
+import { getExamSessionRepository } from "@/features/exam-session/server";
+import { ExamView } from "@/features/exam-session";
 
 export default async function ExamPage({
   params,
 }: {
   params: Promise<{ sessionId: string }>;
 }) {
-  return (
-    <Suspense fallback={<p>Loading exam session...</p>}>
-      <ExamSession params={params} />
-    </Suspense>
-  );
+  const { sessionId } = await params;
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect("/auth/login");
+
+  try {
+    const exam = await getExamSessionRepository(userId, sessionId);
+    return (
+      <ExamView
+        sessionId={sessionId}
+        questions={exam.questions}
+        initialAnswers={exam.answers}
+        timeLimit={exam.session.time_limit}
+      />
+    );
+  } catch {
+    redirect("/dashboard");
+  }
 }

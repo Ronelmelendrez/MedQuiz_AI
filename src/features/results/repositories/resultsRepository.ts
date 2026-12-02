@@ -1,0 +1,116 @@
+import { createClient } from "@/server/supabase/server";
+
+export type ReviewItem = {
+  questionId: string;
+  stem: string;
+  choices: Array<{ id: string; text: string }>;
+  correct: string;
+  selected: string | null;
+  flagged: boolean;
+  explanation: string;
+  distractorNotes: Record<string, string>;
+  topic: string | null;
+  sourceChunkIds: string[];
+};
+
+export async function getResultsRepository(userId: string, sessionId: string) {
+  const supabase = await createClient();
+  const { data: session, error: sessionError } = await supabase
+    .from("exam_sessions")
+    .select("id,submitted_at,config_id")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .single();
+
+  if (sessionError) throw sessionError;
+
+  const { data: sessionAnswers, error: answersError } = await supabase
+    .from("answers")
+    .select("question_id,selected,flagged")
+    .eq("session_id", sessionId);
+
+  if (answersError) throw answersError;
+
+  const questionIds = (sessionAnswers ?? []).map(
+    (answer) => answer.question_id,
+  );
+  const { data: questions, error: questionsError } = await supabase
+    .from("questions")
+    .select(
+      "id,stem,choices,correct,explanation,distractor_notes,topic,source_chunk_ids",
+    )
+    .in("id", questionIds);
+
+  if (questionsError) throw questionsError;
+
+  const answerMap = new Map(
+    (sessionAnswers ?? []).map((answer) => [answer.question_id, answer]),
+  );
+
+  const items: ReviewItem[] = (questions ?? []).map((question) => {
+    const answer = answerMap.get(question.id);
+    return {
+      questionId: question.id,
+      stem: question.stem,
+      choices: question.choices as Array<{ id: string; text: string }>,
+      correct: question.correct,
+      selected: answer?.selected ?? null,
+      flagged: answer?.flagged ?? false,
+      explanation: question.explanation,
+      distractorNotes:
+        (question.distractor_notes as Record<string, string>) ?? {},
+      topic: question.topic,
+      sourceChunkIds: question.source_chunk_ids as string[],
+    };
+  });
+
+  const correct = items.filter((item) => item.selected === item.correct).length;
+  const score =
+    items.length === 0 ? 0 : Math.round((correct / items.length) * 100);
+
+  const topicCounts = new Map<string, { correct: number; total: number }>();
+  for (const item of items) {
+    const topicName = item.topic ?? "Uncategorized";
+    const current = topicCounts.get(topicName) ?? { correct: 0, total: 0 };
+    current.total += 1;
+    if (item.selected === item.correct) current.correct += 1;
+    topicCounts.set(topicName, current);
+  }
+
+  const topicBreakdown = Array.from(topicCounts.entries())
+    .map(([topic, counts]) => ({
+      topic,
+      score:
+        counts.total === 0
+          ? 0
+          : Math.round((counts.correct / counts.total) * 100),
+    }))
+    .sort((a, b) => a.score - b.score);
+
+  const missed = items.filter((item) => item.selected !== item.correct);
+  const sourceChunkIds = Array.from(
+    new Set(items.flatMap((item) => item.sourceChunkIds)),
+  );
+  const { data: sourceChunks } =
+    sourceChunkIds.length > 0
+      ? await supabase
+          .from("material_chunks")
+          .select("id,page,content")
+          .in("id", sourceChunkIds)
+      : { data: [] };
+
+  return {
+    session,
+    score,
+    correct,
+    total: items.length,
+    items,
+    missed,
+    topicBreakdown,
+    sourcePassages: (sourceChunks ?? []).map((chunk) => ({
+      id: chunk.id,
+      page: chunk.page,
+      content: chunk.content,
+    })),
+  };
+}

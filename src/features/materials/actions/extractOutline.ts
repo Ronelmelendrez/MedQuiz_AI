@@ -9,6 +9,7 @@ import {
   extractOutlineWithAi,
 } from "@/server/ai/topic-extraction";
 import { saveMaterialOutlineRepository } from "../repositories/materialRepository";
+import { replaceMaterialChunksRepository } from "../repositories/materialRepository";
 import { outlineFromHeadingText } from "../services/outline";
 import type { MaterialOutline } from "../schemas/outline";
 
@@ -63,6 +64,11 @@ export async function extractMaterialOutlineAction(
     const extracted = await extractDocumentText(
       material.content_type,
       await downloaded.arrayBuffer(),
+    );
+    await replaceMaterialChunksRepository(
+      material.id,
+      extracted.text,
+      extracted.pageCount ?? material.page_count,
     );
     const aiItems = await extractOutlineWithAi(
       extracted.text,

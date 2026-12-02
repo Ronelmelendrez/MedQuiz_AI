@@ -1,0 +1,138 @@
+import { createClient } from "@/server/supabase/server";
+import type { StoredQuestion } from "@/features/quiz-generation";
+import type { ExamAnswer } from "../schemas/exam";
+
+export async function createExamSessionRepository(
+  userId: string,
+  configId: string,
+  jobId: string,
+) {
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("exam_sessions")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("job_id", jobId)
+    .is("submitted_at", null)
+    .order("started_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (existing) return existing;
+
+  const { data: config } = await supabase
+    .from("quiz_configs")
+    .select("count")
+    .eq("id", configId)
+    .eq("user_id", userId)
+    .single();
+
+  const { data, error } = await supabase
+    .from("exam_sessions")
+    .insert({
+      user_id: userId,
+      config_id: configId,
+      job_id: jobId,
+      time_limit: config?.count ? config.count * 65 * 60 : null,
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getExamSessionRepository(
+  userId: string,
+  sessionId: string,
+) {
+  const supabase = await createClient();
+  const { data: session, error: sessionError } = await supabase
+    .from("exam_sessions")
+    .select("id,user_id,config_id,job_id,started_at,submitted_at,time_limit")
+    .eq("id", sessionId)
+    .eq("user_id", userId)
+    .single();
+
+  if (sessionError) throw sessionError;
+
+  const { data: questions, error: questionsError } = await supabase
+    .from("questions")
+    .select(
+      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_mode,validation_status",
+    )
+    .eq("job_id", session.job_id)
+    .eq("validation_status", "auto-validated")
+    .order("created_at");
+
+  if (questionsError) throw questionsError;
+
+  const { data: answerRows } = await supabase
+    .from("answers")
+    .select("question_id,selected,flagged,time_spent")
+    .eq("session_id", sessionId);
+
+  const answers: ExamAnswer[] = (answerRows ?? []).map((answer) => ({
+    questionId: answer.question_id,
+    selected: answer.selected as ExamAnswer["selected"],
+    flagged: answer.flagged,
+    timeSpent: answer.time_spent,
+  }));
+
+  const storedQuestions = (questions ?? []).map((question) => ({
+    id: question.id,
+    jobId: question.job_id,
+    type: question.type,
+    stem: question.stem,
+    choices: question.choices,
+    correct: question.correct,
+    explanation: question.explanation,
+    distractorNotes: question.distractor_notes,
+    subject: question.subject ?? undefined,
+    topic: question.topic ?? undefined,
+    sourceChunkIds: question.source_chunk_ids,
+    referenceAssisted: question.source_mode === "reference-assisted",
+    validationStatus: question.validation_status,
+  })) as StoredQuestion[];
+
+  return { session, questions: storedQuestions, answers };
+}
+
+export async function autosaveAnswerRepository(input: {
+  userId: string;
+  sessionId: string;
+  questionId: string;
+  selected: ExamAnswer["selected"];
+  flagged: boolean;
+  timeSpent: number;
+}) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("answers")
+    .upsert(
+      {
+        session_id: input.sessionId,
+        question_id: input.questionId,
+        selected: input.selected,
+        flagged: input.flagged,
+        time_spent: input.timeSpent,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "session_id,question_id" },
+    )
+    .select("id")
+    .single();
+
+  if (error) throw error;
+}
+
+export async function submitExamRepository(userId: string, sessionId: string) {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("exam_sessions")
+    .update({ submitted_at: new Date().toISOString() })
+    .eq("id", sessionId)
+    .eq("user_id", userId);
+
+  if (error) throw error;
+}
