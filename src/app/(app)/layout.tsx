@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/server/supabase/server";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 
 async function AuthenticatedApp({
   children,
@@ -24,6 +25,9 @@ async function AuthenticatedApp({
           </Link>
           <Link href="/library">Library</Link>
           <Link href="/generate">Generate quiz</Link>
+          <div className="ml-auto">
+            <ThemeToggle />
+          </div>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-8">{children}</main>

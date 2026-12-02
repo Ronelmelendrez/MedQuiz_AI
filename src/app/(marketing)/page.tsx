@@ -14,10 +14,7 @@ export default function MarketingPage() {
         >
           Create account
         </Link>
-        <Link
-          href="/auth/login"
-          className="rounded-md border px-4 py-2"
-        >
+        <Link href="/auth/login" className="rounded-md border px-4 py-2">
           Log in
         </Link>
       </div>

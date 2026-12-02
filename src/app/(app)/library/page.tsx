@@ -1,10 +1,16 @@
-export default function LibraryPage() {
-  return (
-    <section>
-      <h1 className="text-2xl font-semibold">Library</h1>
-      <p className="mt-2 text-muted-foreground">
-        Your subjects and study materials will appear here.
-      </p>
-    </section>
-  );
+import { redirect } from "next/navigation";
+import { createClient } from "@/server/supabase/server";
+import { getLibrary, LibraryView } from "@/features/subjects";
+
+export default async function LibraryPage() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+
+  if (!data?.claims?.sub) {
+    redirect("/auth/login");
+  }
+
+  const library = await getLibrary(data.claims.sub);
+
+  return <LibraryView subjects={library.subjects} topics={library.topics} />;
 }
