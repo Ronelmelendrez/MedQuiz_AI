@@ -22,8 +22,18 @@ const eslintConfig = [
         {
           patterns: [
             {
-              group: ["@/features/*/*"],
-              message: "Import features through their public index.ts.",
+              group: [
+                "@/features/*/components/**",
+                "@/features/*/actions/**",
+                "@/features/*/queries/**",
+                "@/features/*/services/**",
+                "@/features/*/repositories/**",
+                "@/features/*/schemas/**",
+                "@/features/*/hooks/**",
+                "@/features/*/__tests__/**",
+              ],
+              message:
+                "Import features through their public index.ts or a documented server entry.",
             },
           ],
         },

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getLibrary, LibraryView } from "@/features/subjects";
+import { getMaterials } from "@/features/materials/server";
 
 export default async function LibraryPage() {
   const supabase = await createClient();
@@ -10,7 +11,16 @@ export default async function LibraryPage() {
     redirect("/auth/login");
   }
 
-  const library = await getLibrary(data.claims.sub);
+  const [library, materials] = await Promise.all([
+    getLibrary(data.claims.sub),
+    getMaterials(data.claims.sub),
+  ]);
 
-  return <LibraryView subjects={library.subjects} topics={library.topics} />;
+  return (
+    <LibraryView
+      subjects={library.subjects}
+      topics={library.topics}
+      materials={materials}
+    />
+  );
 }

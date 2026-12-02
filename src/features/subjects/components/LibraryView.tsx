@@ -4,17 +4,23 @@ import { useState, useTransition } from "react";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { MaterialUploadZone } from "@/features/materials";
+import type { Material } from "@/features/materials";
 import { createTopicAction } from "../actions/createTopic";
 import type { Subject, Topic } from "../schemas/subject";
 
 type LibraryViewProps = {
   subjects: Subject[];
   topics: Topic[];
+  materials: Material[];
 };
 
-export function LibraryView({ subjects, topics }: LibraryViewProps) {
+export function LibraryView({ subjects, topics, materials }: LibraryViewProps) {
   const [selectedSubjectId, setSelectedSubjectId] = useState(
     subjects[0]?.id ?? "",
+  );
+  const [selectedTopicId, setSelectedTopicId] = useState(
+    topics.find((topic) => topic.subjectId === subjects[0]?.id)?.id ?? "",
   );
   const [topicName, setTopicName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +31,13 @@ export function LibraryView({ subjects, topics }: LibraryViewProps) {
   const subjectTopics = topics.filter(
     (topic) => topic.subjectId === selectedSubjectId,
   );
+  const selectedTopic =
+    subjectTopics.find((topic) => topic.id === selectedTopicId) ??
+    subjectTopics[0] ??
+    null;
+  const selectedTopicMaterials = selectedTopic
+    ? materials.filter((material) => material.topicId === selectedTopic.id)
+    : [];
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -58,6 +71,10 @@ export function LibraryView({ subjects, topics }: LibraryViewProps) {
               type="button"
               onClick={() => {
                 setSelectedSubjectId(subject.id);
+                setSelectedTopicId(
+                  topics.find((topic) => topic.subjectId === subject.id)?.id ??
+                    "",
+                );
                 setError(null);
               }}
               className={`min-w-fit rounded-md px-3 py-2 text-left text-sm transition-colors ${
@@ -125,17 +142,39 @@ export function LibraryView({ subjects, topics }: LibraryViewProps) {
               <span>Status</span>
             </div>
             {subjectTopics.map((topic) => (
-              <div
+              <button
                 key={topic.id}
+                type="button"
+                onClick={() => setSelectedTopicId(topic.id)}
+                aria-pressed={topic.id === selectedTopic?.id}
                 className="grid grid-cols-[1fr_auto] items-center border-t px-4 py-4"
               >
                 <span className="font-medium">{topic.name}</span>
-                <span className="rounded-full bg-secondary px-2 py-1 text-xs text-muted-foreground">
-                  Empty
+                <span
+                  className={`rounded-full px-2 py-1 text-xs ${
+                    topic.id === selectedTopic?.id
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary text-muted-foreground"
+                  }`}
+                >
+                  {
+                    materials.filter(
+                      (material) => material.topicId === topic.id,
+                    ).length
+                  }{" "}
+                  files
                 </span>
-              </div>
+              </button>
             ))}
           </div>
+        )}
+
+        {selectedTopic && (
+          <MaterialUploadZone
+            topicId={selectedTopic.id}
+            topicName={selectedTopic.name}
+            materials={selectedTopicMaterials}
+          />
         )}
       </section>
     </div>
