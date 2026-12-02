@@ -24,6 +24,8 @@ type QuizConfigFormProps = {
   topics: Topic[];
   outlines: Array<MaterialOutline & { materialName: string }>;
   recentConfigs: QuizConfig[];
+  initialSubjectId?: string;
+  initialTopicId?: string | null;
 };
 
 function SegmentedOption<T extends string | number>({
@@ -58,13 +60,25 @@ export function QuizConfigForm({
   topics,
   outlines,
   recentConfigs,
+  initialSubjectId,
+  initialTopicId,
 }: QuizConfigFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [subjectId, setSubjectId] = useState(subjects[0]?.id ?? "");
-  const [topicId, setTopicId] = useState<string | null>(
-    topics.find((topic) => topic.subjectId === subjects[0]?.id)?.id ?? null,
-  );
+  const defaultSubjectId =
+    subjects.find((subject) => subject.id === initialSubjectId)?.id ??
+    subjects[0]?.id ??
+    "";
+  const [subjectId, setSubjectId] = useState(defaultSubjectId);
+  const defaultTopicId =
+    initialTopicId === undefined
+      ? (topics.find((topic) => topic.subjectId === defaultSubjectId)?.id ??
+        null)
+      : (topics.find(
+          (topic) =>
+            topic.id === initialTopicId && topic.subjectId === defaultSubjectId,
+        )?.id ?? null);
+  const [topicId, setTopicId] = useState<string | null>(defaultTopicId);
   const [difficulty, setDifficulty] = useState<
     "foundational" | "intermediate" | "advanced"
   >("intermediate");

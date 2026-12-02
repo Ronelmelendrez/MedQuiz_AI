@@ -1,10 +1,32 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import { DashboardView, getDashboard } from "@/features/analytics";
+import { createClient } from "@/server/supabase/server";
+
+async function DashboardContent() {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+
+  if (!userId) {
+    redirect("/auth/login");
+  }
+
+  const dashboard = await getDashboard(userId);
+
+  return <DashboardView data={dashboard} />;
+}
+
 export default function DashboardPage() {
   return (
-    <section>
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
-      <p className="mt-2 text-muted-foreground">
-        Your study dashboard will appear here.
-      </p>
-    </section>
+    <Suspense
+      fallback={
+        <p aria-live="polite" className="text-muted-foreground">
+          Loading your study overview...
+        </p>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
   );
 }

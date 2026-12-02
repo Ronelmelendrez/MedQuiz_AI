@@ -5,7 +5,18 @@ import { getLibrary } from "@/features/subjects";
 import { getOutlines, getMaterials } from "@/features/materials/server";
 import { getQuizConfigs, QuizConfigForm } from "@/features/quiz-generation";
 
-async function GeneratePageContent() {
+type GenerateSearchParams = Record<string, string | string[] | undefined>;
+
+async function GeneratePageContent({
+  searchParams,
+}: {
+  searchParams: Promise<GenerateSearchParams>;
+}) {
+  const params = await searchParams;
+  const initialSubjectId =
+    typeof params.subjectId === "string" ? params.subjectId : undefined;
+  const initialTopicId =
+    typeof params.topicId === "string" ? params.topicId : undefined;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -35,11 +46,19 @@ async function GeneratePageContent() {
           materialNames.get(outline.materialId) ?? "Source document",
       }))}
       recentConfigs={recentConfigs}
+      initialSubjectId={initialSubjectId}
+      initialTopicId={
+        initialTopicId === undefined ? undefined : initialTopicId || null
+      }
     />
   );
 }
 
-export default function GeneratePage() {
+export default function GeneratePage({
+  searchParams,
+}: {
+  searchParams: Promise<GenerateSearchParams>;
+}) {
   return (
     <Suspense
       fallback={
@@ -48,7 +67,7 @@ export default function GeneratePage() {
         </p>
       }
     >
-      <GeneratePageContent />
+      <GeneratePageContent searchParams={searchParams} />
     </Suspense>
   );
 }
