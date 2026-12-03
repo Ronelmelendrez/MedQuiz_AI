@@ -8,6 +8,7 @@ import { MobileNav } from "@/shared/ui/mobile-nav";
 import { PageTitle } from "@/shared/ui/page-title";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { UserChip } from "@/shared/ui/user-chip";
+import { LegalLinks } from "@/features/legal";
 
 export const instant = false;
 
@@ -67,9 +68,13 @@ async function AuthenticatedApp({
         </main>
 
         <footer className="border-t px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
-          <div className="flex flex-col items-center justify-between gap-1 sm:flex-row">
+          <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
             <p>© {new Date().getFullYear()} MedQuiz AI</p>
-            <p>Your AI-powered medical study workspace</p>
+            <p className="text-center">
+              Independent AI study practice—not official board-exam material or
+              medical advice.
+            </p>
+            <LegalLinks className="justify-center" />
           </div>
         </footer>
       </div>

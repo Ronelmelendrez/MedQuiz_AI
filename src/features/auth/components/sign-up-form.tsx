@@ -111,6 +111,23 @@ export function SignUpForm({
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? "Creating an account..." : "Sign up"}
               </Button>
+              <p className="text-center text-xs leading-5 text-muted-foreground">
+                By creating an account, you agree to the{" "}
+                <Link
+                  href="/terms"
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  Terms
+                </Link>{" "}
+                and acknowledge the{" "}
+                <Link
+                  href="/privacy"
+                  className="underline underline-offset-4 hover:text-foreground"
+                >
+                  Privacy Notice
+                </Link>
+                .
+              </p>
             </div>
             <div className="mt-4 text-center text-sm">
               Already have an account?{" "}
