@@ -12,7 +12,7 @@ export async function createGenerationJobRepository(
     .insert({
       user_id: userId,
       config_id: configId,
-      status: "running",
+      status: "queued",
       stage: "Retrieving source sections",
       model,
       prompt_version: "medquiz-question-v1",
@@ -36,7 +36,7 @@ export async function updateGenerationJobRepository(
   },
 ) {
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("generation_jobs")
     .update({
       status: input.status,
@@ -48,6 +48,57 @@ export async function updateGenerationJobRepository(
     })
     .eq("id", jobId)
     .eq("user_id", userId);
+
+  if (error) throw error;
+}
+
+export async function getGenerationJobRepository(
+  userId: string,
+  jobId: string,
+) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("generation_jobs")
+    .select("id,config_id,status,stage,produced,validated,error")
+    .eq("id", jobId)
+    .eq("user_id", userId)
+    .single();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelGenerationJobRepository(
+  userId: string,
+  jobId: string,
+) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("generation_jobs")
+    .update({
+      status: "cancelled",
+      stage: "Cancelled by user",
+      error: null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", jobId)
+    .eq("user_id", userId)
+    .in("status", ["queued", "running"])
+    .select("id,config_id,status,stage,produced,validated,error")
+    .maybeSingle();
+
+  if (error) throw error;
+  if (data) return data;
+
+  const { data: currentJob, error: currentJobError } = await supabase
+    .from("generation_jobs")
+    .select("id,config_id,status,stage,produced,validated,error")
+    .eq("id", jobId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (currentJobError) throw currentJobError;
+  return currentJob;
 }
 
 export async function insertValidatedQuestionsRepository(

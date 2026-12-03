@@ -1,14 +1,17 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  Ban,
   BookOpen,
+  CheckCircle2,
   Clock3,
   FileStack,
   ListChecks,
+  LoaderCircle,
   SlidersHorizontal,
   Sparkles,
   type LucideIcon,
@@ -30,13 +33,29 @@ import type { Subject, Topic } from "@/features/subjects";
 import type { MaterialOutline, OutlineItem } from "@/features/materials";
 import type { QuizConfig } from "../schemas/quiz-config";
 import { saveQuizConfigAction } from "../actions/saveQuizConfig";
-import { startQuizGenerationAction } from "../actions/startGeneration";
+import {
+  cancelQuizGenerationAction,
+  createQuizGenerationJobAction,
+  getQuizGenerationProgressAction,
+  processQuizGenerationJobAction,
+} from "../actions/startGeneration";
 import { startExamAction } from "@/features/exam-session";
 import { estimateQuizTime } from "../services/quiz-config";
 
 type SourceSection = {
   materialId: string;
   title: string;
+};
+
+type GenerationProgress = {
+  jobId: string;
+  configId: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+  stage: string;
+  produced: number;
+  validated: number;
+  error: string | null;
+  targetCount: number;
 };
 
 type QuizConfigFormProps = {
@@ -147,12 +166,10 @@ export function QuizConfigForm({
   const [explanations, setExplanations] = useState(true);
   const [selectedSections, setSelectedSections] = useState<SourceSection[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
-  const [generatedExam, setGeneratedExam] = useState<{
-    configId: string;
-    jobId: string;
-  } | null>(null);
+  const [generationProgress, setGenerationProgress] =
+    useState<GenerationProgress | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [isCancelling, startCancelTransition] = useTransition();
 
   const subjectTopics = topics.filter((topic) => topic.subjectId === subjectId);
   const subjectName =
@@ -175,6 +192,47 @@ export function QuizConfigForm({
   const sourcePreviewSections =
     selectedSections.length > 0 ? selectedSections : sourceSections;
   const usingAllSourceSections = selectedSections.length === 0;
+  const activeGenerationId =
+    generationProgress?.status === "queued" ||
+    generationProgress?.status === "running"
+      ? generationProgress.jobId
+      : null;
+
+  useEffect(() => {
+    if (!activeGenerationId) return;
+
+    let isMounted = true;
+    const refreshProgress = async () => {
+      const result = await getQuizGenerationProgressAction({
+        jobId: activeGenerationId,
+      });
+      if (!isMounted) return;
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+
+      setGenerationProgress((current) =>
+        current?.jobId === activeGenerationId
+          ? {
+              ...result.value,
+              configId: current.configId,
+              targetCount: current.targetCount,
+            }
+          : current,
+      );
+    };
+
+    void refreshProgress();
+    const intervalId = window.setInterval(() => {
+      void refreshProgress();
+    }, 1200);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(intervalId);
+    };
+  }, [activeGenerationId]);
 
   function toggleSection(section: SourceSection) {
     setSelectedSections((current) =>
@@ -194,7 +252,6 @@ export function QuizConfigForm({
 
   function saveConfig() {
     setError(null);
-    setSuccess(null);
     startTransition(async () => {
       const result = await saveQuizConfigAction({
         name,
@@ -215,7 +272,7 @@ export function QuizConfigForm({
         return;
       }
 
-      const generation = await startQuizGenerationAction({
+      const generation = await createQuizGenerationJobAction({
         configId: result.value.id,
       });
 
@@ -224,13 +281,71 @@ export function QuizConfigForm({
         return;
       }
 
-      setSuccess(
-        `${generation.value.questionCount}-question quiz generated. You can now start the exam.`,
-      );
-      setGeneratedExam({
+      const progress: GenerationProgress = {
+        ...generation.value,
         configId: result.value.id,
+        status: "queued",
+        stage: "Waiting to start",
+        produced: 0,
+        validated: 0,
+        error: null,
+        targetCount: count,
+      };
+      setGenerationProgress(progress);
+
+      void processQuizGenerationJobAction({
         jobId: generation.value.jobId,
+      })
+        .then((jobResult) => {
+          if (jobResult.ok) return;
+          if (jobResult.error.message === "Generation was cancelled.") return;
+          setGenerationProgress((current) =>
+            current?.jobId === generation.value.jobId
+              ? {
+                  ...current,
+                  status: "failed",
+                  stage: "Generation failed",
+                  error: jobResult.error.message,
+                }
+              : current,
+          );
+        })
+        .catch(() => {
+          setGenerationProgress((current) =>
+            current?.jobId === generation.value.jobId
+              ? {
+                  ...current,
+                  status: "failed",
+                  stage: "Generation failed",
+                  error:
+                    "The generation request could not be completed. Check your connection and try again.",
+                }
+              : current,
+          );
+        });
+    });
+  }
+
+  function cancelGeneration() {
+    if (!generationProgress) return;
+    setError(null);
+    startCancelTransition(async () => {
+      const result = await cancelQuizGenerationAction({
+        jobId: generationProgress.jobId,
       });
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+      setGenerationProgress((current) =>
+        current?.jobId === result.value.jobId
+          ? {
+              ...result.value,
+              configId: current.configId,
+              targetCount: current.targetCount,
+            }
+          : current,
+      );
     });
   }
 
@@ -265,7 +380,10 @@ export function QuizConfigForm({
             description="Set the scope and style for this study session."
           />
           <CardContent>
-            <div className="space-y-7">
+            <fieldset
+              disabled={activeGenerationId !== null}
+              className="space-y-7 disabled:opacity-70"
+            >
               <div className="grid gap-2">
                 <Label htmlFor="config-name">Configuration name</Label>
                 <Input
@@ -504,11 +622,90 @@ export function QuizConfigForm({
                   </div>
                 </fieldset>
               )}
-            </div>
+            </fieldset>
           </CardContent>
         </Card>
 
         <aside className="space-y-4">
+          <Card className="overflow-hidden border-primary/20 shadow-sm">
+            <div className="border-b border-primary/10 bg-primary/[0.04] px-4 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <h2 className="text-sm font-semibold">Source preview</h2>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Content grounding your questions
+                    </p>
+                  </div>
+                </div>
+                <Badge
+                  variant="secondary"
+                  className="shrink-0 font-mono tabular-nums"
+                >
+                  {sourcePreviewSections.length}
+                </Badge>
+              </div>
+            </div>
+            <CardContent className="space-y-3 p-4">
+              {sourcePreviewSections.length > 0 ? (
+                <>
+                  <p className="text-sm font-medium">
+                    {usingAllSourceSections
+                      ? `Using all ${sourcePreviewSections.length} ready sections`
+                      : `Using ${sourcePreviewSections.length} selected sections`}
+                  </p>
+                  <ul className="space-y-2">
+                    {sourcePreviewSections.slice(0, 3).map((section) => {
+                      const materialName =
+                        outlines.find(
+                          (outline) =>
+                            outline.materialId === section.materialId,
+                        )?.materialName ?? "Source document";
+                      return (
+                        <li
+                          key={`${section.materialId}-${section.title}`}
+                          className="rounded-lg border bg-background px-3 py-2.5"
+                        >
+                          <p className="break-words text-sm font-medium">
+                            {section.title}
+                          </p>
+                          <p className="mt-1 break-words text-xs text-muted-foreground">
+                            {materialName}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {sourcePreviewSections.length > 3 && (
+                    <p className="text-xs text-muted-foreground">
+                      +{sourcePreviewSections.length - 3} more sections included
+                    </p>
+                  )}
+                  <p className="border-t pt-3 text-xs text-muted-foreground">
+                    {usingAllSourceSections
+                      ? "Uncheck sections in the configuration to narrow your source."
+                      : `${sourceSections.length} sections available in your outlines.`}
+                  </p>
+                </>
+              ) : (
+                <div className="rounded-lg border border-dashed bg-muted/40 px-4 py-5 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    No outlined source sections are ready yet.
+                  </p>
+                  <Button asChild size="sm" variant="outline" className="mt-3">
+                    <Link href="/library">Add study materials</Link>
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
           <Card className="h-fit shadow-sm lg:sticky lg:top-24">
             <SectionHeading
               icon={Sparkles}
@@ -584,41 +781,20 @@ export function QuizConfigForm({
                   {error}
                 </p>
               )}
-              {success && (
-                <p
-                  className="mt-4 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-primary"
-                  role="status"
-                >
-                  {success}
-                </p>
-              )}
-
-              {generatedExam && (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-4 w-full"
-                  onClick={async () => {
-                    const result = await startExamAction(
-                      generatedExam.configId,
-                      generatedExam.jobId,
-                    );
-                    if (result.ok) router.push(`/exam/${result.value}`);
-                  }}
-                >
-                  Start exam
-                  <ArrowRight />
-                </Button>
-              )}
 
               <Button
                 type="button"
                 className="mt-4 w-full"
-                disabled={isPending || !subjectId}
+                disabled={
+                  isPending ||
+                  activeGenerationId !== null ||
+                  !subjectId ||
+                  sourcePreviewSections.length === 0
+                }
                 onClick={saveConfig}
               >
                 {isPending
-                  ? "Generating questions..."
+                  ? "Preparing quiz..."
                   : `Generate ${count} questions`}
                 {!isPending && <ArrowRight />}
               </Button>
@@ -627,6 +803,183 @@ export function QuizConfigForm({
               </p>
             </CardContent>
           </Card>
+
+          {generationProgress && (
+            <Card className="shadow-sm">
+              <SectionHeading
+                icon={
+                  generationProgress.status === "completed"
+                    ? CheckCircle2
+                    : generationProgress.status === "cancelled"
+                      ? Ban
+                      : LoaderCircle
+                }
+                title={
+                  generationProgress.status === "completed"
+                    ? "Quiz ready"
+                    : generationProgress.status === "failed"
+                      ? "Generation stopped"
+                      : generationProgress.status === "cancelled"
+                        ? "Generation cancelled"
+                        : "Generation progress"
+                }
+                description={generationProgress.stage}
+                trailing={
+                  <Badge
+                    variant={
+                      generationProgress.status === "failed"
+                        ? "destructive"
+                        : "secondary"
+                    }
+                    className="shrink-0 capitalize"
+                  >
+                    {generationProgress.status}
+                  </Badge>
+                }
+              />
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="rounded-md bg-muted/60 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Questions written
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
+                      {generationProgress.produced} /{" "}
+                      {generationProgress.targetCount}
+                    </p>
+                  </div>
+                  <div className="rounded-md bg-muted/60 p-3">
+                    <p className="text-xs text-muted-foreground">
+                      Questions validated
+                    </p>
+                    <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
+                      {generationProgress.validated} /{" "}
+                      {generationProgress.targetCount}
+                    </p>
+                  </div>
+                </div>
+                <div
+                  role="progressbar"
+                  aria-label="Validated quiz questions"
+                  aria-valuemin={0}
+                  aria-valuemax={generationProgress.targetCount}
+                  aria-valuenow={Math.min(
+                    generationProgress.validated,
+                    generationProgress.targetCount,
+                  )}
+                  aria-valuetext={`${generationProgress.validated} of ${generationProgress.targetCount} questions validated`}
+                  className="h-2 overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="h-full rounded-full bg-primary transition-[width] duration-200"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (generationProgress.validated /
+                          generationProgress.targetCount) *
+                          100,
+                      )}%`,
+                    }}
+                  />
+                </div>
+
+                {generationProgress.status === "running" &&
+                  generationProgress.validated === 0 && (
+                    <p className="text-xs text-muted-foreground" role="status">
+                      The current stage is in progress. Counts update as the job
+                      writes and validates questions.
+                    </p>
+                  )}
+
+                {generationProgress.error && (
+                  <p
+                    className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                    role="alert"
+                  >
+                    {generationProgress.error}
+                  </p>
+                )}
+
+                {generationProgress.status === "running" ||
+                generationProgress.status === "queued" ? (
+                  <div className="space-y-3">
+                    <p className="text-xs text-muted-foreground">
+                      Cancelling prevents generated questions from being saved
+                      after the current AI request returns.
+                    </p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isCancelling}
+                        onClick={cancelGeneration}
+                      >
+                        {isCancelling ? "Cancelling..." : "Cancel generation"}
+                      </Button>
+                      <Button asChild variant="ghost">
+                        <Link href="/dashboard">Continue in background</Link>
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {generationProgress.status === "completed" && (
+                  <div className="space-y-3">
+                    <p className="text-sm text-muted-foreground" role="status">
+                      {generationProgress.validated ===
+                      generationProgress.targetCount
+                        ? "All requested questions passed validation."
+                        : `${generationProgress.validated} questions passed validation. You can start with the questions that are ready.`}
+                    </p>
+                    <Button
+                      type="button"
+                      className="w-full"
+                      onClick={async () => {
+                        const result = await startExamAction(
+                          generationProgress.configId,
+                          generationProgress.jobId,
+                        );
+                        if (result.ok) {
+                          router.push(`/exam/${result.value}`);
+                        } else {
+                          setError(result.error.message);
+                        }
+                      }}
+                    >
+                      Start exam
+                      <ArrowRight />
+                    </Button>
+                  </div>
+                )}
+
+                {(generationProgress.status === "failed" ||
+                  generationProgress.status === "cancelled") &&
+                  generationProgress.validated > 0 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="w-full"
+                      onClick={async () => {
+                        const result = await startExamAction(
+                          generationProgress.configId,
+                          generationProgress.jobId,
+                        );
+                        if (result.ok) {
+                          router.push(`/exam/${result.value}`);
+                        } else {
+                          setError(result.error.message);
+                        }
+                      }}
+                    >
+                      Start with {generationProgress.validated} validated
+                      questions
+                      <ArrowRight />
+                    </Button>
+                  )}
+              </CardContent>
+            </Card>
+          )}
 
           {recentConfigs.length > 0 && (
             <Card className="shadow-sm">
@@ -670,71 +1023,6 @@ export function QuizConfigForm({
               </CardContent>
             </Card>
           )}
-
-          <Card className="shadow-sm">
-            <SectionHeading
-              icon={BookOpen}
-              title="Source preview"
-              description="Course sections available to ground your questions."
-              trailing={
-                sourcePreviewSections.length > 0 ? (
-                  <Badge
-                    variant="secondary"
-                    className="shrink-0 font-mono tabular-nums"
-                  >
-                    {usingAllSourceSections ? "All" : selectedSections.length}
-                  </Badge>
-                ) : null
-              }
-            />
-            <CardContent>
-              {sourcePreviewSections.length > 0 ? (
-                <div>
-                  <p className="mb-3 text-xs text-muted-foreground">
-                    {usingAllSourceSections
-                      ? "Using all selected sections from your material outlines."
-                      : "Using only the sections you selected."}
-                  </p>
-                  <ul className="space-y-2">
-                    {sourcePreviewSections.slice(0, 4).map((section) => {
-                      const materialName =
-                        outlines.find(
-                          (outline) =>
-                            outline.materialId === section.materialId,
-                        )?.materialName ?? "Source document";
-                      return (
-                        <li
-                          key={`${section.materialId}-${section.title}`}
-                          className="rounded-md bg-muted/60 px-3 py-2"
-                        >
-                          <p className="truncate text-sm font-medium">
-                            {section.title}
-                          </p>
-                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                            {materialName}
-                          </p>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  {sourcePreviewSections.length > 4 && (
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      +{sourcePreviewSections.length - 4} more sections
-                    </p>
-                  )}
-                </div>
-              ) : (
-                <div className="rounded-lg border border-dashed bg-muted px-4 py-5 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    No outlined source sections are ready yet.
-                  </p>
-                  <Button asChild size="sm" variant="outline" className="mt-3">
-                    <Link href="/library">Add study materials</Link>
-                  </Button>
-                </div>
-              )}
-            </CardContent>
-          </Card>
         </aside>
       </div>
     </section>
