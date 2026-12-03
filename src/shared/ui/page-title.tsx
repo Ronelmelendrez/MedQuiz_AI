@@ -7,6 +7,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/history": "Quiz history",
   "/library": "Library",
   "/generate": "Generate quiz",
+  "/admin/reports": "Reported questions",
 };
 
 function titleFromPathname(pathname: string) {

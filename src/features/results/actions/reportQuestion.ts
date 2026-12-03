@@ -54,11 +54,6 @@ export async function reportQuestionAction(
     details: parsed.data.details ?? null,
   });
 
-  await supabase
-    .from("questions")
-    .update({ validation_status: "reported" })
-    .eq("id", parsed.data.questionId);
-
   if (error) {
     return {
       ok: false,

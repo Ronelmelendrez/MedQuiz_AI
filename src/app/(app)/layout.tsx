@@ -25,6 +25,18 @@ async function AuthenticatedApp({
   }
 
   const email = (data.claims as { email?: string }).email ?? null;
+  const userId = data.claims.sub;
+  if (typeof userId !== "string") {
+    redirect("/auth/login");
+  }
+
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  const isAdmin = profile?.role === "admin";
 
   return (
     <div className="flex min-h-screen">
@@ -37,7 +49,7 @@ async function AuthenticatedApp({
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Study
           </p>
-          <MainNav className="flex-col items-stretch gap-1" />
+          <MainNav className="flex-col items-stretch gap-1" isAdmin={isAdmin} />
         </nav>
 
         <div className="border-t p-3">
@@ -49,6 +61,7 @@ async function AuthenticatedApp({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <MobileNav
+            isAdmin={isAdmin}
             footer={
               <>
                 <UserChip email={email} className="px-3 pb-2" />

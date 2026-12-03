@@ -10,7 +10,13 @@ import { BrandMark } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
 import { cn } from "@/shared/lib/utils";
 
-export function MobileNav({ footer }: { footer?: ReactNode }) {
+export function MobileNav({
+  footer,
+  isAdmin = false,
+}: {
+  footer?: ReactNode;
+  isAdmin?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -96,6 +102,7 @@ export function MobileNav({ footer }: { footer?: ReactNode }) {
           <MainNav
             className="flex-col items-stretch gap-1"
             onNavigate={() => setOpen(false)}
+            isAdmin={isAdmin}
           />
         </nav>
 

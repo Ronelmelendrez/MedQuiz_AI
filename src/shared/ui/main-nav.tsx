@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  ClipboardList,
   History,
   LayoutDashboard,
   Settings,
@@ -30,18 +31,30 @@ const NAV_ITEMS: NavItem[] = [
 export function MainNav({
   className,
   onNavigate,
+  isAdmin = false,
 }: {
   className?: string;
   onNavigate?: () => void;
+  isAdmin?: boolean;
 }) {
   const pathname = usePathname();
+  const navItems = isAdmin
+    ? [
+        ...NAV_ITEMS,
+        {
+          href: "/admin/reports",
+          label: "Reported questions",
+          icon: ClipboardList,
+        },
+      ]
+    : NAV_ITEMS;
 
   return (
     <nav
       aria-label="Primary"
       className={cn("flex items-center gap-1", className)}
     >
-      {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      {navItems.map(({ href, label, icon: Icon }) => {
         const isActive = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link
