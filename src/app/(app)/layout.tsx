@@ -10,6 +10,7 @@ import { PageTitle } from "@/shared/ui/page-title";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { UserChip } from "@/shared/ui/user-chip";
 import { LegalLinks } from "@/features/legal";
+import { HeaderSearch } from "@/features/search";
 
 export const instant = false;
 
@@ -66,7 +67,8 @@ async function AuthenticatedApp({
           />
           <BrandLink className="lg:hidden" />
           <PageTitle />
-          <div className="ml-auto">
+          <HeaderSearch className="md:ml-auto" />
+          <div className="ml-auto md:ml-0">
             <ThemeToggle />
           </div>
         </header>
