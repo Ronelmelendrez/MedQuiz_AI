@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowRight, FileText, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Badge } from "@/shared/ui/badge";
@@ -15,6 +16,7 @@ import {
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
+import { extractMaterialOutlineAction } from "../actions/extractOutline";
 import { updateMaterialStatusAction } from "../actions/updateMaterialStatus";
 import {
   inferMaterialContentType,
@@ -37,6 +39,7 @@ export function MaterialUploadZone({
   materials,
   outlines,
 }: MaterialUploadZoneProps) {
+  const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
@@ -98,7 +101,24 @@ export function MaterialUploadZone({
       materialId: prepared.value.materialId,
       status: "uploaded",
     });
-    setStage("Uploaded");
+    await updateMaterialStatusAction({
+      materialId: prepared.value.materialId,
+      status: "parsing",
+    });
+    setStage("Extracting outline");
+
+    const extracted = await extractMaterialOutlineAction({
+      materialId: prepared.value.materialId,
+    });
+    if (!extracted.ok) {
+      setError(extracted.error.message);
+      setStage(null);
+      router.refresh();
+      return;
+    }
+
+    setStage("Ready");
+    router.refresh();
     window.setTimeout(() => setStage(null), 1200);
   }
 

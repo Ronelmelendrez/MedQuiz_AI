@@ -21,6 +21,12 @@ describe("material upload service", () => {
     expect(inferMaterialContentType("notes.txt", "text/plain")).toBeNull();
   });
 
+  it("derives the content type from the file extension", () => {
+    expect(inferMaterialContentType("lecture.pdf", "text/plain")).toBe(
+      "application/pdf",
+    );
+  });
+
   it("rejects files larger than 50 MB", () => {
     expect(canUploadMaterial(50 * 1024 * 1024 + 1)).toBe(false);
   });

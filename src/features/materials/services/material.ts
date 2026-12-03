@@ -1,7 +1,6 @@
 import {
   materialUploadSchema,
   MAX_MATERIAL_SIZE,
-  MATERIAL_CONTENT_TYPES,
   type MaterialStatus,
 } from "../schemas/material";
 
@@ -10,9 +9,7 @@ export function validateMaterialInput(input: unknown) {
 }
 
 export function inferMaterialContentType(fileName: string, mimeType: string) {
-  const allowedType = MATERIAL_CONTENT_TYPES.find((type) => type === mimeType);
-  if (allowedType) return allowedType;
-
+  void mimeType;
   const lowerName = fileName.toLowerCase();
   if (lowerName.endsWith(".pdf")) return "application/pdf";
   if (lowerName.endsWith(".docx")) {
