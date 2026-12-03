@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { createClient } from "@/server/supabase/server";
+import { log } from "@/shared/lib/logger";
 import type { ReportStatus } from "../schemas/adminReport";
 
 const reportRowSchema = z.object({
@@ -40,21 +41,20 @@ export async function getAdminRoleRepository(userId: string) {
     .eq("id", userId)
     .maybeSingle();
 
+  if (error?.code === "42703") {
+    log("warn", "admin.role-migration-pending", {
+      column: "profiles.role",
+    });
+    return false;
+  }
   if (error) throw error;
   return data?.role === "admin";
 }
 
 export async function getAdminReportsRepository(userId: string) {
+  if (!(await getAdminRoleRepository(userId))) return null;
+
   const supabase = await createClient();
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
-
-  if (profileError) throw profileError;
-  if (profile?.role !== "admin") return null;
-
   const { data, error } = await supabase
     .from("question_reports")
     .select(

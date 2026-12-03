@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth";
+import { getAdminRole } from "@/features/admin-reports";
 import { createClient } from "@/server/supabase/server";
 import { BrandLink } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
@@ -30,13 +31,7 @@ async function AuthenticatedApp({
     redirect("/auth/login");
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle();
-  if (profileError) throw profileError;
-  const isAdmin = profile?.role === "admin";
+  const isAdmin = await getAdminRole(userId);
 
   return (
     <div className="flex min-h-screen">
