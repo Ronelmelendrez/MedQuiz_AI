@@ -1,4 +1,5 @@
-import pdfParse from "pdf-parse";
+// The package entrypoint runs its sample-PDF test during Turbopack evaluation.
+import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import * as mammoth from "mammoth";
 import JSZip from "jszip";
 import { z } from "zod";
