@@ -17,6 +17,8 @@ async function GeneratePageContent({
     typeof params.subjectId === "string" ? params.subjectId : undefined;
   const initialTopicId =
     typeof params.topicId === "string" ? params.topicId : undefined;
+  const initialMaterialId =
+    typeof params.materialId === "string" ? params.materialId : undefined;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -50,6 +52,7 @@ async function GeneratePageContent({
       initialTopicId={
         initialTopicId === undefined ? undefined : initialTopicId || null
       }
+      initialMaterialId={initialMaterialId}
     />
   );
 }

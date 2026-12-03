@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { FileText, Upload } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, FileText, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -23,7 +24,6 @@ import {
 } from "../services/material";
 import type { Material } from "../schemas/material";
 import type { MaterialOutline } from "../schemas/outline";
-import { OutlineEditor } from "./OutlineEditor";
 
 type MaterialUploadZoneProps = {
   topicId: string;
@@ -201,53 +201,68 @@ export function MaterialUploadZone({
 
           {materials.length > 0 ? (
             <ul className="space-y-3">
-              {materials.map((material) => (
-                <li key={material.id} className="rounded-lg border bg-card p-4">
-                  <div className="flex items-center gap-3">
-                    <span
-                      aria-hidden="true"
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
-                    >
-                      <FileText className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {material.fileName}
-                      </p>
-                      <p className="mt-1 font-mono text-xs text-muted-foreground">
-                        {formatMaterialSize(material.byteSize)}
-                      </p>
+              {materials.map((material) => {
+                const outline = outlines.find(
+                  (item) => item.materialId === material.id,
+                );
+                const selectedCount =
+                  outline?.items.filter((item) => item.selected).length ?? 0;
+
+                return (
+                  <li
+                    key={material.id}
+                    className="rounded-lg border bg-card p-4"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+                      >
+                        <FileText className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">
+                          {material.fileName}
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-muted-foreground">
+                          {formatMaterialSize(material.byteSize)}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className={cn(
+                          "shrink-0 capitalize",
+                          getStatusClassName(material.status),
+                        )}
+                      >
+                        {material.status}
+                      </Badge>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={isPending}
+                        onClick={() => handleDelete(material.id)}
+                      >
+                        Remove
+                      </Button>
                     </div>
-                    <Badge
-                      variant="secondary"
-                      className={cn(
-                        "shrink-0 capitalize",
-                        getStatusClassName(material.status),
-                      )}
-                    >
-                      {material.status}
-                    </Badge>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={isPending}
-                      onClick={() => handleDelete(material.id)}
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                  <OutlineEditor
-                    materialId={material.id}
-                    materialName={material.fileName}
-                    initialOutline={
-                      outlines.find(
-                        (outline) => outline.materialId === material.id,
-                      ) ?? null
-                    }
-                  />
-                </li>
-              ))}
+                    <div className="mt-4 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-xs text-muted-foreground">
+                        {outline
+                          ? `${selectedCount} of ${outline.items.length} sections selected · ${outline.status}`
+                          : "No topic outline reviewed yet"}
+                      </p>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={`/library/${material.id}`}>
+                          {outline ? "Review outline" : "Create topic outline"}
+                          <ArrowRight />
+                        </Link>
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="text-sm text-muted-foreground">

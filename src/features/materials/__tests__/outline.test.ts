@@ -37,4 +37,19 @@ describe("topic outline service", () => {
 
     expect(parsed.success).toBe(true);
   });
+
+  it("rejects a section whose end page precedes its start page", () => {
+    const parsed = parseOutline({
+      items: [
+        {
+          title: "Cardiac cycle",
+          startPage: 4,
+          endPage: 2,
+          selected: true,
+        },
+      ],
+    });
+
+    expect(parsed.success).toBe(false);
+  });
 });

@@ -108,6 +108,8 @@ export async function extractMaterialOutlineAction(
     });
 
     revalidatePath("/library");
+    revalidatePath(`/library/${material.id}`);
+    revalidatePath("/generate");
     return { ok: true, value: outline };
   } catch (caughtError) {
     await supabase
@@ -115,6 +117,7 @@ export async function extractMaterialOutlineAction(
       .update({ status: "failed" })
       .eq("id", material.id)
       .eq("user_id", userId);
+    revalidatePath(`/library/${material.id}`);
 
     return {
       ok: false,

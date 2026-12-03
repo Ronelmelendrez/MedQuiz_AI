@@ -11,6 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
 function titleFromPathname(pathname: string) {
   const known = PAGE_TITLES[pathname];
   if (known) return known;
+  if (pathname.startsWith("/library/")) return "Material outline";
 
   const segment = pathname.split("/").filter(Boolean).pop();
   if (!segment) return "";

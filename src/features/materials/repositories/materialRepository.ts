@@ -29,6 +29,80 @@ export async function getMaterialsRepository(
   }));
 }
 
+export async function getMaterialDetailRepository(
+  userId: string,
+  materialId: string,
+) {
+  const supabase = await createClient();
+  const { data: material, error: materialError } = await supabase
+    .from("materials")
+    .select(
+      "id,topic_id,file_name,content_type,byte_size,storage_path,status,page_count,created_at",
+    )
+    .eq("id", materialId)
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (materialError) throw materialError;
+  if (!material) return null;
+
+  const [topicResult, outlineResult] = await Promise.all([
+    supabase
+      .from("topics")
+      .select("id,subject_id,name")
+      .eq("id", material.topic_id)
+      .eq("user_id", userId)
+      .maybeSingle(),
+    supabase
+      .from("material_outlines")
+      .select("id,material_id,items,status")
+      .eq("material_id", materialId)
+      .eq("user_id", userId)
+      .maybeSingle(),
+  ]);
+
+  if (topicResult.error) throw topicResult.error;
+  if (outlineResult.error) throw outlineResult.error;
+  if (!topicResult.data) return null;
+
+  const { data: subject, error: subjectError } = await supabase
+    .from("subjects")
+    .select("name")
+    .eq("id", topicResult.data.subject_id)
+    .maybeSingle();
+
+  if (subjectError) throw subjectError;
+  if (!subject) return null;
+
+  return {
+    material: {
+      id: material.id,
+      topicId: material.topic_id,
+      fileName: material.file_name,
+      contentType: material.content_type,
+      byteSize: material.byte_size,
+      storagePath: material.storage_path,
+      status: material.status as MaterialStatus,
+      pageCount: material.page_count,
+      createdAt: material.created_at,
+    },
+    topic: {
+      id: topicResult.data.id,
+      subjectId: topicResult.data.subject_id,
+      name: topicResult.data.name,
+    },
+    subjectName: subject.name,
+    outline: outlineResult.data
+      ? {
+          id: outlineResult.data.id,
+          materialId: outlineResult.data.material_id,
+          items: outlineResult.data.items as OutlineItem[],
+          status: outlineResult.data.status as MaterialOutline["status"],
+        }
+      : null,
+  };
+}
+
 export async function createMaterialRepository(input: {
   userId: string;
   topicId: string;

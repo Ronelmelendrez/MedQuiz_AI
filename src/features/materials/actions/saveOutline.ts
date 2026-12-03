@@ -45,6 +45,8 @@ export async function saveMaterialOutlineAction(
       status: parsed.data.confirm ? "confirmed" : "draft",
     });
     revalidatePath("/library");
+    revalidatePath(`/library/${parsed.data.materialId}`);
+    revalidatePath("/generate");
     return { ok: true, value: null };
   } catch {
     return {

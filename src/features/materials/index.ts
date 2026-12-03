@@ -1,4 +1,5 @@
 export { MaterialUploadZone } from "./components/MaterialUploadZone";
+export { MaterialDetailView } from "./components/MaterialDetailView";
 export type {
   Material,
   MaterialStatus,

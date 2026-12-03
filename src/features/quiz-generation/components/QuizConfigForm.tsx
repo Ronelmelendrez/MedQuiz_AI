@@ -65,6 +65,7 @@ type QuizConfigFormProps = {
   recentConfigs: QuizConfig[];
   initialSubjectId?: string;
   initialTopicId?: string | null;
+  initialMaterialId?: string;
 };
 
 function SectionHeading({
@@ -132,6 +133,7 @@ export function QuizConfigForm({
   recentConfigs,
   initialSubjectId,
   initialTopicId,
+  initialMaterialId,
 }: QuizConfigFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -149,6 +151,7 @@ export function QuizConfigForm({
             topic.id === initialTopicId && topic.subjectId === defaultSubjectId,
         )?.id ?? null);
   const [topicId, setTopicId] = useState<string | null>(defaultTopicId);
+  const [sourceMaterialId, setSourceMaterialId] = useState(initialMaterialId);
   const [difficulty, setDifficulty] = useState<
     "foundational" | "intermediate" | "advanced"
   >("intermediate");
@@ -179,15 +182,21 @@ export function QuizConfigForm({
 
   const sourceSections = useMemo(
     () =>
-      outlines.flatMap((outline) =>
-        (outline.items as OutlineItem[])
-          .filter((item) => item.selected)
-          .map((item) => ({
-            materialId: outline.materialId,
-            title: item.title,
-          })),
-      ),
-    [outlines],
+      outlines
+        .filter(
+          (outline) =>
+            outline.status === "confirmed" &&
+            (!sourceMaterialId || outline.materialId === sourceMaterialId),
+        )
+        .flatMap((outline) =>
+          (outline.items as OutlineItem[])
+            .filter((item) => item.selected)
+            .map((item) => ({
+              materialId: outline.materialId,
+              title: item.title,
+            })),
+        ),
+    [outlines, sourceMaterialId],
   );
   const sourcePreviewSections =
     selectedSections.length > 0 ? selectedSections : sourceSections;
@@ -264,7 +273,8 @@ export function QuizConfigForm({
         sourceMode,
         vignettes,
         explanations,
-        sourceSections: selectedSections,
+        sourceSections:
+          selectedSections.length > 0 ? selectedSections : sourceSections,
       });
 
       if (!result.ok) {
@@ -406,6 +416,7 @@ export function QuizConfigForm({
                         selected={subjectId === subject.id}
                         onChange={(value) => {
                           setSubjectId(value);
+                          setSourceMaterialId(undefined);
                           setTopicId(
                             topics.find((topic) => topic.subjectId === value)
                               ?.id ?? null,
@@ -439,6 +450,7 @@ export function QuizConfigForm({
                     selected={topicId === null}
                     onChange={() => {
                       setTopicId(null);
+                      setSourceMaterialId(undefined);
                       setSelectedSections([]);
                     }}
                     label="All topics"
@@ -450,6 +462,7 @@ export function QuizConfigForm({
                       selected={topicId === topic.id}
                       onChange={(value) => {
                         setTopicId(value);
+                        setSourceMaterialId(undefined);
                         setSelectedSections([]);
                       }}
                       label={topic.name}
