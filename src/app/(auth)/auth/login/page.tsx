@@ -1,4 +1,4 @@
-import { LoginForm } from "@/features/auth";
+import { AuthPanelSwitcher } from "@/features/auth";
 import { BrandLink, BrandMark } from "@/shared/ui/brand";
 import styles from "./login-background.module.css";
 
@@ -74,7 +74,7 @@ export default function Page() {
           <div className="mb-10 lg:hidden">
             <BrandLink />
           </div>
-          <LoginForm />
+          <AuthPanelSwitcher />
           <p className="mt-8 text-center text-xs text-muted-foreground lg:hidden">
             Independent AI study practice—not official board-exam material or
             medical advice.

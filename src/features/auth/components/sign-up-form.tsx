@@ -18,8 +18,11 @@ import { useState } from "react";
 
 export function SignUpForm({
   className,
+  onBackToLogin,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  onBackToLogin?: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -63,53 +66,74 @@ export function SignUpForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Sign up</CardTitle>
-          <CardDescription>Create a new account</CardDescription>
+    <div className={cn("flex flex-col", className)} {...props}>
+      <Card className="rounded-lg border-border/80 shadow-sm">
+        <CardHeader className="space-y-2 p-6 pb-5 sm:p-8 sm:pb-6">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            Get started
+          </p>
+          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+            Create your account
+          </CardTitle>
+          <CardDescription className="text-sm leading-6">
+            Set up your study space and keep your progress in one place.
+          </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
           <form onSubmit={handleSignUp}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
+            <div className="flex flex-col gap-5">
+              <div className="grid gap-2.5">
+                <Label htmlFor="email">Email address</Label>
                 <Input
                   id="email"
                   type="email"
-                  placeholder="m@example.com"
+                  autoComplete="email"
+                  placeholder="you@example.com"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  className="h-11 bg-background"
                 />
               </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                </div>
+              <div className="grid gap-2.5">
+                <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  className="h-11 bg-background"
                 />
               </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="repeat-password">Repeat Password</Label>
-                </div>
+              <div className="grid gap-2.5">
+                <Label htmlFor="repeat-password">Confirm password</Label>
                 <Input
                   id="repeat-password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   value={repeatPassword}
                   onChange={(e) => setRepeatPassword(e.target.value)}
+                  className="h-11 bg-background"
                 />
               </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Creating an account..." : "Sign up"}
+              {error && (
+                <p
+                  id="signup-error"
+                  role="alert"
+                  className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+                >
+                  {error}
+                </p>
+              )}
+              <Button
+                type="submit"
+                className="h-11 w-full"
+                disabled={isLoading}
+              >
+                {isLoading ? "Creating an account..." : "Create account"}
               </Button>
               <p className="text-center text-xs leading-5 text-muted-foreground">
                 By creating an account, you agree to the{" "}
@@ -129,12 +153,25 @@ export function SignUpForm({
                 .
               </p>
             </div>
-            <div className="mt-4 text-center text-sm">
+            <p className="mt-6 text-center text-sm text-muted-foreground">
               Already have an account?{" "}
-              <Link href="/auth/login" className="underline underline-offset-4">
-                Login
-              </Link>
-            </div>
+              {onBackToLogin ? (
+                <button
+                  type="button"
+                  onClick={onBackToLogin}
+                  className="cursor-pointer rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Sign in
+                </button>
+              ) : (
+                <Link
+                  href="/auth/login"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Sign in
+                </Link>
+              )}
+            </p>
           </form>
         </CardContent>
       </Card>

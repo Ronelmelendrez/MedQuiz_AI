@@ -19,8 +19,11 @@ import { useState } from "react";
 
 export function LoginForm({
   className,
+  onCreateAccount,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  onCreateAccount?: () => void;
+}) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -164,12 +167,22 @@ export function LoginForm({
             </div>
             <p className="mt-6 text-center text-sm text-muted-foreground">
               New to MedQuiz?{" "}
-              <Link
-                href="/auth/sign-up"
-                className="font-semibold text-primary underline-offset-4 hover:underline"
-              >
-                Create an account
-              </Link>
+              {onCreateAccount ? (
+                <button
+                  type="button"
+                  onClick={onCreateAccount}
+                  className="cursor-pointer rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Create an account
+                </button>
+              ) : (
+                <Link
+                  href="/auth/sign-up"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  Create an account
+                </Link>
+              )}
             </p>
             <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
