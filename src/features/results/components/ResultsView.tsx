@@ -17,6 +17,8 @@ type ResultsViewProps = {
   correct: number;
   total: number;
   missed: ReviewItem[];
+  sourceDeletedCount: number;
+  sourceDeletedMissedCount: number;
   topicBreakdown: Array<{ topic: string; score: number }>;
 };
 
@@ -26,11 +28,14 @@ export function ResultsView({
   correct,
   total,
   missed,
+  sourceDeletedCount,
+  sourceDeletedMissedCount,
   topicBreakdown,
 }: ResultsViewProps) {
   const weakestTopics = topicBreakdown.slice(0, 3);
   const leadTopic = weakestTopics[0];
   const reviewHref = `/review/${sessionId}`;
+  const missedCount = missed.length + sourceDeletedMissedCount;
 
   return (
     <section className="space-y-6">
@@ -69,11 +74,11 @@ export function ResultsView({
                 Performance
               </Badge>
               <p className="max-w-xl text-lg leading-relaxed">
-                {missed.length === 0
+                {missedCount === 0
                   ? "Excellent work — every question was answered correctly."
-                  : `${missed.length} ${
-                      missed.length === 1 ? "question needs" : "questions need"
-                    } another look. Review the topics and missed items below.`}
+                  : `${missedCount} ${
+                      missedCount === 1 ? "question needs" : "questions need"
+                    } another look. Review available items and topics below.`}
               </p>
             </div>
             <div className="shrink-0 rounded-xl bg-primary/5 px-6 py-5 text-center">
@@ -85,7 +90,7 @@ export function ResultsView({
                 <span className="text-2xl text-muted-foreground">%</span>
               </p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {correct} correct · {missed.length} to review
+                {correct} correct · {missedCount} missed
               </p>
             </div>
           </CardContent>
@@ -111,7 +116,7 @@ export function ResultsView({
                 Missed
               </span>
               <span className="font-mono text-lg font-semibold tabular-nums">
-                {missed.length}
+                {missedCount}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
@@ -204,6 +209,16 @@ export function ResultsView({
           </Badge>
         </CardHeader>
         <CardContent>
+          {sourceDeletedCount > 0 && (
+            <p className="mb-4 rounded-lg border border-dashed bg-muted/40 p-3 text-sm text-muted-foreground">
+              {sourceDeletedCount} question
+              {sourceDeletedCount === 1 ? " was" : "s were"} removed with a
+              source file. Their effect on this score is preserved;{" "}
+              {sourceDeletedMissedCount} missed item
+              {sourceDeletedMissedCount === 1 ? " is" : "s are"} not available
+              to review.
+            </p>
+          )}
           {missed.length > 0 ? (
             <ol className="divide-y">
               {missed.map((item, index) => {

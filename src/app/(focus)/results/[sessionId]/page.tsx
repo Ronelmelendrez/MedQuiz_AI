@@ -26,6 +26,8 @@ async function ResultsPageContent({
         correct={results.correct}
         total={results.total}
         missed={results.missed}
+        sourceDeletedCount={results.sourceDeletedCount}
+        sourceDeletedMissedCount={results.sourceDeletedMissedCount}
         topicBreakdown={results.topicBreakdown}
       />
     );

@@ -4,6 +4,7 @@ import { createClient } from "@/server/supabase/server";
 import { getLibrary } from "@/features/subjects";
 import { getOutlines, getMaterials } from "@/features/materials/server";
 import { getQuizConfigs, QuizConfigForm } from "@/features/quiz-generation";
+import { getSettings } from "@/features/settings/server";
 
 type GenerateSearchParams = Record<string, string | string[] | undefined>;
 
@@ -27,12 +28,14 @@ async function GeneratePageContent({
     redirect("/auth/login");
   }
 
-  const [library, materials, outlines, recentConfigs] = await Promise.all([
-    getLibrary(userId),
-    getMaterials(userId),
-    getOutlines(userId),
-    getQuizConfigs(userId),
-  ]);
+  const [library, materials, outlines, recentConfigs, settings] =
+    await Promise.all([
+      getLibrary(userId),
+      getMaterials(userId),
+      getOutlines(userId),
+      getQuizConfigs(userId),
+      getSettings(userId),
+    ]);
 
   const materialNames = new Map(
     materials.map((material) => [material.id, material.fileName]),
@@ -53,6 +56,7 @@ async function GeneratePageContent({
         initialTopicId === undefined ? undefined : initialTopicId || null
       }
       initialMaterialId={initialMaterialId}
+      initialSourceMode={settings.defaultSourceMode}
     />
   );
 }

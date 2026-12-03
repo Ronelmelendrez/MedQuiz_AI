@@ -8,6 +8,18 @@ export async function createExamSessionRepository(
   jobId: string,
 ) {
   const supabase = await createClient();
+  const { count, error: questionsError } = await supabase
+    .from("questions")
+    .select("id", { count: "exact", head: true })
+    .eq("job_id", jobId)
+    .eq("validation_status", "auto-validated")
+    .eq("is_source_deleted", false);
+
+  if (questionsError) throw questionsError;
+  if (!count) {
+    throw new Error("No questions remain available for this quiz.");
+  }
+
   const { data: existing } = await supabase
     .from("exam_sessions")
     .select("id")
@@ -65,6 +77,7 @@ export async function getExamSessionRepository(
     )
     .eq("job_id", session.job_id)
     .eq("validation_status", "auto-validated")
+    .eq("is_source_deleted", false)
     .order("created_at");
 
   if (questionsError) throw questionsError;
@@ -128,6 +141,7 @@ export async function autosaveAnswerRepository(input: {
     .select("id,job_id")
     .eq("id", input.questionId)
     .eq("job_id", session.job_id)
+    .eq("is_source_deleted", false)
     .single();
 
   if (questionError || !question) {

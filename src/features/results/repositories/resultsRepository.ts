@@ -2,6 +2,7 @@ import { createClient } from "@/server/supabase/server";
 
 export type ReviewItem = {
   questionId: string;
+  sourceDeleted: boolean;
   stem: string;
   choices: Array<{ id: string; text: string }>;
   correct: string;
@@ -41,7 +42,7 @@ export async function getResultsRepository(
   const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select(
-      "id,stem,choices,correct,explanation,distractor_notes,topic,source_chunk_ids",
+      "id,stem,choices,correct,explanation,distractor_notes,topic,source_chunk_ids,is_source_deleted",
     )
     .eq("job_id", session.job_id);
 
@@ -53,18 +54,25 @@ export async function getResultsRepository(
 
   const items: ReviewItem[] = (questions ?? []).map((question) => {
     const answer = answerMap.get(question.id);
+    const sourceDeleted = question.is_source_deleted;
     return {
       questionId: question.id,
-      stem: question.stem,
-      choices: question.choices as Array<{ id: string; text: string }>,
+      sourceDeleted,
+      stem: sourceDeleted ? "Source deleted" : question.stem,
+      choices: sourceDeleted
+        ? []
+        : (question.choices as Array<{ id: string; text: string }>),
       correct: question.correct,
       selected: answer?.selected ?? null,
       flagged: answer?.flagged ?? false,
-      explanation: question.explanation,
-      distractorNotes:
-        (question.distractor_notes as Record<string, string>) ?? {},
+      explanation: sourceDeleted ? "" : question.explanation,
+      distractorNotes: sourceDeleted
+        ? {}
+        : ((question.distractor_notes as Record<string, string>) ?? {}),
       topic: question.topic,
-      sourceChunkIds: question.source_chunk_ids as string[],
+      sourceChunkIds: sourceDeleted
+        ? []
+        : (question.source_chunk_ids as string[]),
     };
   });
 
@@ -91,7 +99,13 @@ export async function getResultsRepository(
     }))
     .sort((a, b) => a.score - b.score);
 
-  const missed = items.filter((item) => item.selected !== item.correct);
+  const missed = items.filter(
+    (item) => !item.sourceDeleted && item.selected !== item.correct,
+  );
+  const sourceDeletedCount = items.filter((item) => item.sourceDeleted).length;
+  const sourceDeletedMissedCount = items.filter(
+    (item) => item.sourceDeleted && item.selected !== item.correct,
+  ).length;
   const sourceChunkIds = Array.from(
     new Set(items.flatMap((item) => item.sourceChunkIds)),
   );
@@ -110,6 +124,8 @@ export async function getResultsRepository(
     total: items.length,
     items,
     missed,
+    sourceDeletedCount,
+    sourceDeletedMissedCount,
     topicBreakdown,
     sourcePassages: (sourceChunks ?? []).map((chunk) => ({
       id: chunk.id,

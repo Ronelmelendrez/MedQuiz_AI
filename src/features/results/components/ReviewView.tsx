@@ -72,72 +72,86 @@ export function ReviewView({
             </p>
           </div>
           <article className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <p className="font-heading text-lg leading-8">{item.stem}</p>
-            <div className="mt-5 space-y-2">
-              {item.choices.map((choice) => {
-                const isCorrect = choice.id === item.correct;
-                const isSelected = choice.id === item.selected;
-                return (
-                  <div
-                    key={choice.id}
-                    className={`rounded-[6px] border px-4 py-3 ${
-                      isCorrect
-                        ? "border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.08)]"
-                        : isSelected
-                          ? "border-[hsl(var(--incorrect))] bg-[hsl(var(--incorrect)/0.08)]"
-                          : "border-border"
-                    }`}
-                  >
-                    <span className="mr-3 font-mono text-xs">{choice.id}</span>
-                    {choice.text}
-                    {isCorrect && (
-                      <span className="ml-2 text-xs text-[hsl(var(--correct))]">
-                        Correct
-                      </span>
-                    )}
-                    {isSelected && !isCorrect && (
-                      <span className="ml-2 text-xs text-[hsl(var(--incorrect))]">
-                        Your answer
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="mt-5 border-t pt-5">
-              <p className="text-sm font-semibold">Explanation</p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {item.explanation}
-              </p>
-              {item.distractorNotes[item.selected ?? ""] && (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Why not: {item.distractorNotes[item.selected ?? ""]}
+            {item.sourceDeleted ? (
+              <div className="rounded-lg border border-dashed bg-muted/40 p-5">
+                <p className="font-semibold">Source deleted</p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  The related question and source content were removed. This
+                  item’s result remains included in your original exam score.
                 </p>
-              )}
-              {item.sourceChunkIds.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {sourcePassages
-                    .filter((passage) =>
-                      item.sourceChunkIds.includes(passage.id),
-                    )
-                    .map((passage) => (
-                      <aside
-                        key={passage.id}
-                        className="rounded-[6px] border-l-2 border-primary bg-secondary px-4 py-3"
+              </div>
+            ) : (
+              <>
+                <p className="font-heading text-lg leading-8">{item.stem}</p>
+                <div className="mt-5 space-y-2">
+                  {item.choices.map((choice) => {
+                    const isCorrect = choice.id === item.correct;
+                    const isSelected = choice.id === item.selected;
+                    return (
+                      <div
+                        key={choice.id}
+                        className={`rounded-[6px] border px-4 py-3 ${
+                          isCorrect
+                            ? "border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.08)]"
+                            : isSelected
+                              ? "border-[hsl(var(--incorrect))] bg-[hsl(var(--incorrect)/0.08)]"
+                              : "border-border"
+                        }`}
                       >
-                        <p className="font-mono text-xs text-muted-foreground">
-                          Source passage
-                          {passage.page ? ` · Page ${passage.page}` : ""}
-                        </p>
-                        <p className="mt-2 text-sm leading-6">
-                          {passage.content}
-                        </p>
-                      </aside>
-                    ))}
+                        <span className="mr-3 font-mono text-xs">
+                          {choice.id}
+                        </span>
+                        {choice.text}
+                        {isCorrect && (
+                          <span className="ml-2 text-xs text-[hsl(var(--correct))]">
+                            Correct
+                          </span>
+                        )}
+                        {isSelected && !isCorrect && (
+                          <span className="ml-2 text-xs text-[hsl(var(--incorrect))]">
+                            Your answer
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
+
+                <div className="mt-5 border-t pt-5">
+                  <p className="text-sm font-semibold">Explanation</p>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {item.explanation}
+                  </p>
+                  {item.distractorNotes[item.selected ?? ""] && (
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      Why not: {item.distractorNotes[item.selected ?? ""]}
+                    </p>
+                  )}
+                  {item.sourceChunkIds.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                      {sourcePassages
+                        .filter((passage) =>
+                          item.sourceChunkIds.includes(passage.id),
+                        )
+                        .map((passage) => (
+                          <aside
+                            key={passage.id}
+                            className="rounded-[6px] border-l-2 border-primary bg-secondary px-4 py-3"
+                          >
+                            <p className="font-mono text-xs text-muted-foreground">
+                              Source passage
+                              {passage.page ? ` · Page ${passage.page}` : ""}
+                            </p>
+                            <p className="mt-2 text-sm leading-6">
+                              {passage.content}
+                            </p>
+                          </aside>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             <div className="mt-5 flex flex-wrap justify-between gap-3">
               <Button
@@ -149,14 +163,16 @@ export function ReviewView({
                 Previous
               </Button>
               <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isPending}
-                  onClick={() => report(item.questionId)}
-                >
-                  Report question
-                </Button>
+                {!item.sourceDeleted && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isPending}
+                    onClick={() => report(item.questionId)}
+                  >
+                    Report question
+                  </Button>
+                )}
                 {activeIndex < items.length - 1 && (
                   <Button
                     type="button"

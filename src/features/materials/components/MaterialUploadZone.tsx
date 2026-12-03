@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
@@ -15,7 +15,6 @@ import {
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
-import { deleteMaterialAction } from "../actions/deleteMaterial";
 import { updateMaterialStatusAction } from "../actions/updateMaterialStatus";
 import {
   inferMaterialContentType,
@@ -42,7 +41,6 @@ export function MaterialUploadZone({
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   function getStatusClassName(status: Material["status"]) {
     if (status === "ready") return "bg-correct/10 text-correct";
@@ -108,13 +106,6 @@ export function MaterialUploadZone({
     const file = files?.item(0);
     if (!file) return;
     void uploadFile(file);
-  }
-
-  function handleDelete(materialId: string) {
-    startTransition(async () => {
-      const result = await deleteMaterialAction({ materialId });
-      if (!result.ok) setError(result.error.message);
-    });
   }
 
   return (
@@ -237,14 +228,10 @@ export function MaterialUploadZone({
                       >
                         {material.status}
                       </Badge>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        disabled={isPending}
-                        onClick={() => handleDelete(material.id)}
-                      >
-                        Remove
+                      <Button asChild variant="ghost" size="sm">
+                        <Link href={`/settings#material-${material.id}`}>
+                          Delete
+                        </Link>
                       </Button>
                     </div>
                     <div className="mt-4 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">

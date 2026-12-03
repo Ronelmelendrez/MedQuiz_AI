@@ -32,6 +32,7 @@ import { cn } from "@/shared/lib/utils";
 import type { Subject, Topic } from "@/features/subjects";
 import type { MaterialOutline, OutlineItem } from "@/features/materials";
 import type { QuizConfig } from "../schemas/quiz-config";
+import type { SourceMode } from "@/features/settings";
 import { saveQuizConfigAction } from "../actions/saveQuizConfig";
 import {
   cancelQuizGenerationAction,
@@ -66,6 +67,7 @@ type QuizConfigFormProps = {
   initialSubjectId?: string;
   initialTopicId?: string | null;
   initialMaterialId?: string;
+  initialSourceMode?: SourceMode;
 };
 
 function SectionHeading({
@@ -134,6 +136,7 @@ export function QuizConfigForm({
   initialSubjectId,
   initialTopicId,
   initialMaterialId,
+  initialSourceMode = "material-only",
 }: QuizConfigFormProps) {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -164,7 +167,7 @@ export function QuizConfigForm({
   const [count, setCount] = useState(20);
   const [sourceMode, setSourceMode] = useState<
     "material-only" | "reference-assisted"
-  >("material-only");
+  >(initialSourceMode);
   const [vignettes, setVignettes] = useState(true);
   const [explanations, setExplanations] = useState(true);
   const [selectedSections, setSelectedSections] = useState<SourceSection[]>([]);

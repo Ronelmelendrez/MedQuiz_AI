@@ -145,31 +145,6 @@ export async function updateMaterialStatusRepository(
   if (error) throw error;
 }
 
-export async function deleteMaterialRepository(
-  userId: string,
-  materialId: string,
-) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("materials")
-    .select("storage_path")
-    .eq("id", materialId)
-    .eq("user_id", userId)
-    .single();
-
-  if (error) throw error;
-
-  await supabase.storage.from("medquiz-materials").remove([data.storage_path]);
-
-  const { error: deleteError } = await supabase
-    .from("materials")
-    .delete()
-    .eq("id", materialId)
-    .eq("user_id", userId);
-
-  if (deleteError) throw deleteError;
-}
-
 export async function getMaterialOutlinesRepository(
   userId: string,
 ): Promise<MaterialOutline[]> {

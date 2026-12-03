@@ -15,6 +15,8 @@ export type QuizHistoryItem = {
   startedAt: string;
   submittedAt: string | null;
   questionCount: number;
+  availableQuestionCount: number;
+  sourceDeletedCount: number;
   answeredCount: number;
   correctCount: number;
   score: number | null;
@@ -25,11 +27,16 @@ async function getQuestions(
   supabase: Awaited<ReturnType<typeof createClient>>,
   jobIds: string[],
 ) {
-  const rows: Array<{ id: string; job_id: string; correct: string }> = [];
+  const rows: Array<{
+    id: string;
+    job_id: string;
+    correct: string;
+    is_source_deleted: boolean;
+  }> = [];
   for (let offset = 0; ; offset += QUERY_PAGE_SIZE) {
     const { data, error } = await supabase
       .from("questions")
-      .select("id,job_id,correct")
+      .select("id,job_id,correct,is_source_deleted")
       .in("job_id", jobIds)
       .eq("validation_status", "auto-validated")
       .range(offset, offset + QUERY_PAGE_SIZE - 1);
@@ -149,12 +156,16 @@ export async function getQuizHistoryRepository(
   );
   const questionsByJobId = new Map<
     string,
-    Array<{ id: string; correct: string }>
+    Array<{ id: string; correct: string; isSourceDeleted: boolean }>
   >();
 
   for (const question of questions) {
     const jobQuestions = questionsByJobId.get(question.job_id) ?? [];
-    jobQuestions.push({ id: question.id, correct: question.correct });
+    jobQuestions.push({
+      id: question.id,
+      correct: question.correct,
+      isSourceDeleted: question.is_source_deleted,
+    });
     questionsByJobId.set(question.job_id, jobQuestions);
   }
 
@@ -176,8 +187,11 @@ export async function getQuizHistoryRepository(
       ? (questionsByJobId.get(session.job_id) ?? [])
       : [];
     const sessionAnswers = answersBySessionId.get(session.id) ?? new Map();
+    const activeQuestions = jobQuestions.filter(
+      (question) => !question.isSourceDeleted,
+    );
     const progress = scoreHistorySession(
-      jobQuestions,
+      session.submitted_at ? jobQuestions : activeQuestions,
       sessionAnswers,
       session.submitted_at !== null,
     );
@@ -195,6 +209,10 @@ export async function getQuizHistoryRepository(
       startedAt: session.started_at,
       submittedAt: session.submitted_at,
       ...progress,
+      availableQuestionCount: activeQuestions.length,
+      sourceDeletedCount: jobQuestions.filter(
+        (question) => question.isSourceDeleted,
+      ).length,
       stage: session.job_id ? (stageByJobId.get(session.job_id) ?? null) : null,
     };
   });

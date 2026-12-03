@@ -6,6 +6,7 @@ import {
   BookOpen,
   History,
   LayoutDashboard,
+  Settings,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +24,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/library", label: "Library", icon: BookOpen },
   { href: "/generate", label: "Generate quiz", icon: Sparkles },
   { href: "/history", label: "Quiz history", icon: History },
+  { href: "/settings", label: "Settings & privacy", icon: Settings },
 ];
 
 export function MainNav({

@@ -267,7 +267,11 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
                       <div className="flex flex-col gap-2 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
                         <p className="text-xs text-muted-foreground">
                           {isComplete
-                            ? `${item.questionCount} questions · completed ${completedAt}`
+                            ? `${item.questionCount} questions${
+                                item.sourceDeletedCount > 0
+                                  ? ` · ${item.sourceDeletedCount} source deleted`
+                                  : ""
+                              } · completed ${completedAt}`
                             : item.stage
                               ? `Current stage: ${item.stage}`
                               : `${item.questionCount} questions`}
@@ -292,21 +296,24 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
                                     <ArrowRight />
                                   </Link>
                                 </Button>
-                              ) : (
-                                item.jobId && (
-                                  <Button
-                                    type="button"
-                                    size="sm"
-                                    disabled={isPending}
-                                    onClick={() => retake(item)}
-                                  >
-                                    <RotateCcw />
-                                    {pendingSessionId === item.id
-                                      ? "Starting..."
-                                      : "Retake quiz"}
-                                  </Button>
-                                )
-                              )}
+                              ) : item.jobId &&
+                                item.availableQuestionCount > 0 ? (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  disabled={isPending}
+                                  onClick={() => retake(item)}
+                                >
+                                  <RotateCcw />
+                                  {pendingSessionId === item.id
+                                    ? "Starting..."
+                                    : "Retake quiz"}
+                                </Button>
+                              ) : item.sourceDeletedCount > 0 ? (
+                                <span className="self-center text-xs text-muted-foreground">
+                                  Source questions deleted; retake unavailable
+                                </span>
+                              ) : null}
                             </>
                           ) : (
                             <Button asChild size="sm">
