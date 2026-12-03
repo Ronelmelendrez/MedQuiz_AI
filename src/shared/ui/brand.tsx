@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Stethoscope } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -8,11 +8,18 @@ export function BrandMark({ className }: { className?: string }) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm",
+        "block h-8 w-8 shrink-0 overflow-hidden rounded-lg",
         className,
       )}
     >
-      <Stethoscope className="h-4 w-4" />
+      <Image
+        src="/medical-study-essentials-emblem.svg"
+        alt=""
+        width={512}
+        height={512}
+        className="h-full w-full object-contain"
+        unoptimized
+      />
     </span>
   );
 }

@@ -11,6 +11,9 @@ export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: "MedQuiz AI",
   description: "Your AI-powered medical study workspace",
+  icons: {
+    icon: "/medical-study-essentials-emblem.svg",
+  },
 };
 
 const inter = Inter({
