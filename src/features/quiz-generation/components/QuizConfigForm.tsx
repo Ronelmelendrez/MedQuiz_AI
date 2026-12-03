@@ -1,11 +1,31 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  BookOpen,
+  Clock3,
+  FileStack,
+  ListChecks,
+  SlidersHorizontal,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Checkbox } from "@/shared/ui/checkbox";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { Checkbox } from "@/shared/ui/checkbox";
+import { cn } from "@/shared/lib/utils";
 import type { Subject, Topic } from "@/features/subjects";
 import type { MaterialOutline, OutlineItem } from "@/features/materials";
 import type { QuizConfig } from "../schemas/quiz-config";
@@ -28,6 +48,36 @@ type QuizConfigFormProps = {
   initialTopicId?: string | null;
 };
 
+function SectionHeading({
+  icon: Icon,
+  title,
+  description,
+  trailing,
+}: {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <CardHeader className="flex-row items-start gap-3 space-y-0">
+      <span
+        aria-hidden="true"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <CardTitle className="text-base">{title}</CardTitle>
+          {trailing}
+        </div>
+        <CardDescription className="mt-1">{description}</CardDescription>
+      </div>
+    </CardHeader>
+  );
+}
+
 function SegmentedOption<T extends string | number>({
   value,
   selected,
@@ -44,11 +94,12 @@ function SegmentedOption<T extends string | number>({
       type="button"
       aria-pressed={selected}
       onClick={() => onChange(value)}
-      className={`rounded-md border px-3 py-2 text-sm transition-colors ${
+      className={cn(
+        "min-h-9 rounded-md border px-3 py-2 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         selected
-          ? "border-primary bg-primary text-primary-foreground"
-          : "border-border bg-card hover:border-primary"
-      }`}
+          ? "border-primary bg-primary/10 font-medium text-primary"
+          : "border-border bg-card hover:border-primary/50 hover:bg-muted/50",
+      )}
     >
       {label}
     </button>
@@ -121,6 +172,9 @@ export function QuizConfigForm({
       ),
     [outlines],
   );
+  const sourcePreviewSections =
+    selectedSections.length > 0 ? selectedSections : sourceSections;
+  const usingAllSourceSections = selectedSections.length === 0;
 
   function toggleSection(section: SourceSection) {
     setSelectedSections((current) =>
@@ -181,296 +235,508 @@ export function QuizConfigForm({
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <section>
-        <div className="mb-6">
-          <p className="font-mono text-xs uppercase text-muted-foreground">
-            Quiz brief
+    <section className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            Build a focused practice set
           </p>
-          <h1 className="mt-1 font-heading text-3xl">Generate questions</h1>
+          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
+            Generate a quiz
+          </h1>
+          <p className="max-w-lg text-muted-foreground">
+            Choose what to study and shape questions around your course
+            materials.
+          </p>
         </div>
+        <Button variant="outline" asChild>
+          <Link href="/library">
+            Browse library
+            <ArrowRight />
+          </Link>
+        </Button>
+      </header>
 
-        <div className="space-y-6">
-          <div className="grid gap-2">
-            <Label htmlFor="config-name">Configuration name</Label>
-            <Input
-              id="config-name"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              placeholder="e.g. Cardiology review"
-              maxLength={80}
-            />
-          </div>
-
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Subject</legend>
-            <div className="flex flex-wrap gap-2">
-              {subjects.map((subject) => (
-                <SegmentedOption
-                  key={subject.id}
-                  value={subject.id}
-                  selected={subjectId === subject.id}
-                  onChange={(value) => {
-                    setSubjectId(value);
-                    setTopicId(
-                      topics.find((topic) => topic.subjectId === value)?.id ??
-                        null,
-                    );
-                    setSelectedSections([]);
-                  }}
-                  label={subject.name}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
+        <Card className="shadow-sm">
+          <SectionHeading
+            icon={SlidersHorizontal}
+            title="Quiz configuration"
+            description="Set the scope and style for this study session."
+          />
+          <CardContent>
+            <div className="space-y-7">
+              <div className="grid gap-2">
+                <Label htmlFor="config-name">Configuration name</Label>
+                <Input
+                  id="config-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  placeholder="e.g. Cardiology review"
+                  maxLength={80}
                 />
-              ))}
-            </div>
-          </fieldset>
+              </div>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Topic</legend>
-            <div className="flex flex-wrap gap-2">
-              <SegmentedOption
-                value=""
-                selected={topicId === null}
-                onChange={() => setTopicId(null)}
-                label="All topics"
-              />
-              {subjectTopics.map((topic) => (
-                <SegmentedOption
-                  key={topic.id}
-                  value={topic.id}
-                  selected={topicId === topic.id}
-                  onChange={(value) => {
-                    setTopicId(value);
-                    setSelectedSections([]);
-                  }}
-                  label={topic.name}
-                />
-              ))}
-            </div>
-          </fieldset>
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">Subject</legend>
+                {subjects.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {subjects.map((subject) => (
+                      <SegmentedOption
+                        key={subject.id}
+                        value={subject.id}
+                        selected={subjectId === subject.id}
+                        onChange={(value) => {
+                          setSubjectId(value);
+                          setTopicId(
+                            topics.find((topic) => topic.subjectId === value)
+                              ?.id ?? null,
+                          );
+                          setSelectedSections([]);
+                        }}
+                        label={subject.name}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-dashed bg-muted p-4 text-sm text-muted-foreground">
+                    Add a subject in your library before configuring a quiz.
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="ml-3"
+                    >
+                      <Link href="/library">Open library</Link>
+                    </Button>
+                  </div>
+                )}
+              </fieldset>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Difficulty</legend>
-            <div className="flex flex-wrap gap-2">
-              {(["foundational", "intermediate", "advanced"] as const).map(
-                (value) => (
+              <fieldset className="space-y-3">
+                <legend className="text-sm font-semibold">Topic</legend>
+                <div className="flex flex-wrap gap-2">
                   <SegmentedOption
-                    key={value}
-                    value={value}
-                    selected={difficulty === value}
-                    onChange={setDifficulty}
-                    label={value.charAt(0).toUpperCase() + value.slice(1)}
+                    value=""
+                    selected={topicId === null}
+                    onChange={() => {
+                      setTopicId(null);
+                      setSelectedSections([]);
+                    }}
+                    label="All topics"
                   />
-                ),
+                  {subjectTopics.map((topic) => (
+                    <SegmentedOption
+                      key={topic.id}
+                      value={topic.id}
+                      selected={topicId === topic.id}
+                      onChange={(value) => {
+                        setTopicId(value);
+                        setSelectedSections([]);
+                      }}
+                      label={topic.name}
+                    />
+                  ))}
+                </div>
+              </fieldset>
+
+              <div className="grid gap-6 border-t pt-6 sm:grid-cols-2">
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-semibold">Difficulty</legend>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      ["foundational", "intermediate", "advanced"] as const
+                    ).map((value) => (
+                      <SegmentedOption
+                        key={value}
+                        value={value}
+                        selected={difficulty === value}
+                        onChange={setDifficulty}
+                        label={value.charAt(0).toUpperCase() + value.slice(1)}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-semibold">
+                    Cognitive level
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {(["recall", "application", "analysis"] as const).map(
+                      (value) => (
+                        <SegmentedOption
+                          key={value}
+                          value={value}
+                          selected={cognitiveLevel === value}
+                          onChange={setCognitiveLevel}
+                          label={value.charAt(0).toUpperCase() + value.slice(1)}
+                        />
+                      ),
+                    )}
+                  </div>
+                </fieldset>
+
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-semibold">
+                    Question format
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        ["single-best-answer", "Single best answer"],
+                        ["multiple-answer", "Multiple answer"],
+                        ["mixed", "Mixed"],
+                      ] as const
+                    ).map(([value, label]) => (
+                      <SegmentedOption
+                        key={value}
+                        value={value}
+                        selected={format === value}
+                        onChange={setFormat}
+                        label={label}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+
+                <fieldset className="space-y-3">
+                  <legend className="text-sm font-semibold">
+                    Question count
+                  </legend>
+                  <div className="flex flex-wrap gap-2">
+                    {[10, 20, 30, 50, 100].map((value) => (
+                      <SegmentedOption
+                        key={value}
+                        value={value}
+                        selected={count === value}
+                        onChange={setCount}
+                        label={String(value)}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+
+              <fieldset className="space-y-3 border-t pt-6">
+                <legend className="text-sm font-semibold">Source mode</legend>
+                <div className="flex flex-wrap gap-2">
+                  <SegmentedOption
+                    value="material-only"
+                    selected={sourceMode === "material-only"}
+                    onChange={setSourceMode}
+                    label="Material only"
+                  />
+                  <SegmentedOption
+                    value="reference-assisted"
+                    selected={sourceMode === "reference-assisted"}
+                    onChange={setSourceMode}
+                    label="Reference assisted"
+                  />
+                </div>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Material only keeps questions grounded in your selected course
+                  content. Reference assisted may supplement it with general
+                  knowledge.
+                </p>
+              </fieldset>
+
+              <div className="grid gap-3 border-t pt-5 sm:grid-cols-2">
+                <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50">
+                  <Checkbox
+                    checked={vignettes}
+                    onCheckedChange={(checked) =>
+                      setVignettes(checked === true)
+                    }
+                  />
+                  Clinical vignettes
+                </label>
+                <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50">
+                  <Checkbox
+                    checked={explanations}
+                    onCheckedChange={(checked) =>
+                      setExplanations(checked === true)
+                    }
+                  />
+                  Detailed explanations
+                </label>
+              </div>
+
+              {sourceSections.length > 0 && (
+                <fieldset className="space-y-3 border-t pt-5">
+                  <legend className="flex items-center gap-2 text-sm font-semibold">
+                    <FileStack
+                      aria-hidden="true"
+                      className="h-4 w-4 text-primary"
+                    />
+                    Source sections
+                    <Badge
+                      variant="secondary"
+                      className="font-mono tabular-nums"
+                    >
+                      {sourceSections.length}
+                    </Badge>
+                  </legend>
+                  <p className="text-xs text-muted-foreground">
+                    Leave all unchecked to use every selected outline section.
+                  </p>
+                  <div className="max-h-52 space-y-1 overflow-y-auto rounded-lg border p-2">
+                    {sourceSections.map((section) => {
+                      const selected = selectedSections.some(
+                        (item) =>
+                          item.materialId === section.materialId &&
+                          item.title === section.title,
+                      );
+                      return (
+                        <label
+                          key={`${section.materialId}-${section.title}`}
+                          className="flex min-h-10 items-start gap-3 rounded-md px-2 py-2 text-sm hover:bg-muted/50"
+                        >
+                          <Checkbox
+                            checked={selected}
+                            onCheckedChange={() => toggleSection(section)}
+                            className="mt-0.5"
+                          />
+                          <span>{section.title}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
               )}
             </div>
-          </fieldset>
+          </CardContent>
+        </Card>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Cognitive level</legend>
-            <div className="flex flex-wrap gap-2">
-              {(["recall", "application", "analysis"] as const).map((value) => (
-                <SegmentedOption
-                  key={value}
-                  value={value}
-                  selected={cognitiveLevel === value}
-                  onChange={setCognitiveLevel}
-                  label={value.charAt(0).toUpperCase() + value.slice(1)}
-                />
-              ))}
-            </div>
-          </fieldset>
+        <aside className="space-y-4">
+          <Card className="h-fit shadow-sm lg:sticky lg:top-24">
+            <SectionHeading
+              icon={Sparkles}
+              title="Quiz brief"
+              description="A live summary of your planned session."
+            />
+            <CardContent>
+              <dl className="divide-y">
+                <div className="flex items-start justify-between gap-4 py-3 first:pt-0">
+                  <dt className="text-sm text-muted-foreground">Subject</dt>
+                  <dd className="text-right text-sm font-medium">
+                    {subjectName}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <dt className="text-sm text-muted-foreground">Topic</dt>
+                  <dd className="text-right text-sm font-medium">
+                    {topicName}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <dt className="text-sm text-muted-foreground">Questions</dt>
+                  <dd className="font-mono text-sm font-semibold tabular-nums">
+                    {count}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3">
+                  <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock3 aria-hidden="true" className="h-4 w-4" />
+                    Estimated time
+                  </dt>
+                  <dd className="font-mono text-sm font-semibold tabular-nums">
+                    {estimateQuizTime(count, vignettes)}
+                  </dd>
+                </div>
+                <div className="flex items-start justify-between gap-4 py-3 last:pb-0">
+                  <dt className="text-sm text-muted-foreground">Format</dt>
+                  <dd className="text-right text-sm font-medium">
+                    {format === "single-best-answer"
+                      ? "Single best answer"
+                      : format === "multiple-answer"
+                        ? "Multiple answer"
+                        : "Mixed"}
+                  </dd>
+                </div>
+              </dl>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Question format</legend>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ["single-best-answer", "Single best answer"],
-                  ["multiple-answer", "Multiple answer"],
-                  ["mixed", "Mixed"],
-                ] as const
-              ).map(([value, label]) => (
-                <SegmentedOption
-                  key={value}
-                  value={value}
-                  selected={format === value}
-                  onChange={setFormat}
-                  label={label}
-                />
-              ))}
-            </div>
-          </fieldset>
+              <div className="mt-5 flex flex-wrap gap-2 border-t pt-4">
+                <Badge variant="secondary" className="capitalize">
+                  {difficulty}
+                </Badge>
+                <Badge variant="secondary" className="capitalize">
+                  {cognitiveLevel}
+                </Badge>
+                <Badge variant="secondary">
+                  {sourceMode === "material-only"
+                    ? "Material only"
+                    : "Reference assisted"}
+                </Badge>
+                {vignettes && (
+                  <Badge variant="secondary">Clinical vignettes</Badge>
+                )}
+                {explanations && (
+                  <Badge variant="secondary">Explanations</Badge>
+                )}
+              </div>
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Question count</legend>
-            <div className="flex flex-wrap gap-2">
-              {[10, 20, 30, 50, 100].map((value) => (
-                <SegmentedOption
-                  key={value}
-                  value={value}
-                  selected={count === value}
-                  onChange={setCount}
-                  label={String(value)}
-                />
-              ))}
-            </div>
-          </fieldset>
+              {error && (
+                <p
+                  className="mt-4 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                  role="alert"
+                >
+                  {error}
+                </p>
+              )}
+              {success && (
+                <p
+                  className="mt-4 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm text-primary"
+                  role="status"
+                >
+                  {success}
+                </p>
+              )}
 
-          <fieldset className="space-y-3">
-            <legend className="text-sm font-medium">Source mode</legend>
-            <div className="flex flex-wrap gap-2">
-              <SegmentedOption
-                value="material-only"
-                selected={sourceMode === "material-only"}
-                onChange={setSourceMode}
-                label="Material only"
+              {generatedExam && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-4 w-full"
+                  onClick={async () => {
+                    const result = await startExamAction(
+                      generatedExam.configId,
+                      generatedExam.jobId,
+                    );
+                    if (result.ok) router.push(`/exam/${result.value}`);
+                  }}
+                >
+                  Start exam
+                  <ArrowRight />
+                </Button>
+              )}
+
+              <Button
+                type="button"
+                className="mt-4 w-full"
+                disabled={isPending || !subjectId}
+                onClick={saveConfig}
+              >
+                {isPending
+                  ? "Generating questions..."
+                  : `Generate ${count} questions`}
+                {!isPending && <ArrowRight />}
+              </Button>
+              <p className="mt-3 text-center text-xs text-muted-foreground">
+                Your quiz and source materials stay private to your account.
+              </p>
+            </CardContent>
+          </Card>
+
+          {recentConfigs.length > 0 && (
+            <Card className="shadow-sm">
+              <SectionHeading
+                icon={ListChecks}
+                title="Recent briefs"
+                description="Your saved quiz configurations."
+                trailing={
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0 font-mono tabular-nums"
+                  >
+                    {Math.min(recentConfigs.length, 3)}
+                  </Badge>
+                }
               />
-              <SegmentedOption
-                value="reference-assisted"
-                selected={sourceMode === "reference-assisted"}
-                onChange={setSourceMode}
-                label="Reference assisted"
-              />
-            </div>
-          </fieldset>
-
-          <div className="grid gap-3 border-t pt-5 sm:grid-cols-2">
-            <label className="flex items-center gap-3 text-sm">
-              <Checkbox
-                checked={vignettes}
-                onCheckedChange={(checked) => setVignettes(checked === true)}
-              />
-              Clinical vignettes
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <Checkbox
-                checked={explanations}
-                onCheckedChange={(checked) => setExplanations(checked === true)}
-              />
-              Detailed explanations
-            </label>
-          </div>
-
-          {sourceSections.length > 0 && (
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium">Source sections</legend>
-              <div className="max-h-48 space-y-2 overflow-y-auto rounded-[10px] border p-3">
-                {sourceSections.map((section) => {
-                  const selected = selectedSections.some(
-                    (item) =>
-                      item.materialId === section.materialId &&
-                      item.title === section.title,
-                  );
-                  return (
-                    <label
-                      key={`${section.materialId}-${section.title}`}
-                      className="flex items-start gap-3 text-sm"
+              <CardContent>
+                <ul className="-mx-2 divide-y">
+                  {recentConfigs.slice(0, 3).map((config) => (
+                    <li
+                      key={config.id}
+                      className="flex items-center justify-between gap-3 px-2 py-3 first:pt-0 last:pb-0"
                     >
-                      <Checkbox
-                        checked={selected}
-                        onCheckedChange={() => toggleSection(section)}
-                        className="mt-0.5"
-                      />
-                      <span>{section.title}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-          )}
-        </div>
-      </section>
-
-      <aside className="lg:border-l lg:pl-8">
-        <div className="sticky top-24 rounded-[10px] border bg-card p-5">
-          <p className="font-mono text-xs uppercase text-muted-foreground">
-            Quiz brief
-          </p>
-          <dl className="mt-4 space-y-3 text-sm">
-            <div>
-              <dt className="text-muted-foreground">Subject</dt>
-              <dd className="mt-1 font-medium">{subjectName}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Topic</dt>
-              <dd className="mt-1 font-medium">{topicName}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Questions</dt>
-              <dd className="mt-1 font-mono font-medium">{count}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Estimated time</dt>
-              <dd className="mt-1 font-mono font-medium">
-                {estimateQuizTime(count, vignettes)}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">Sources</dt>
-              <dd className="mt-1 font-medium">
-                {sourceMode === "material-only"
-                  ? "Material only"
-                  : "Reference assisted"}
-              </dd>
-            </div>
-          </dl>
-
-          {error && (
-            <p className="mt-4 text-sm text-destructive" role="alert">
-              {error}
-            </p>
-          )}
-          {success && (
-            <p className="mt-4 text-sm text-primary" role="status">
-              {success}
-            </p>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium">
+                          {config.name || `${config.count}-question quiz`}
+                        </p>
+                        <p className="mt-1 font-mono text-xs text-muted-foreground">
+                          {config.count} questions · {config.difficulty}
+                        </p>
+                      </div>
+                      <Badge
+                        variant="secondary"
+                        className="shrink-0 capitalize"
+                      >
+                        {config.cognitiveLevel}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
           )}
 
-          {generatedExam && (
-            <Button
-              type="button"
-              variant="outline"
-              className="mt-3 w-full"
-              onClick={async () => {
-                const result = await startExamAction(
-                  generatedExam.configId,
-                  generatedExam.jobId,
-                );
-                if (result.ok) router.push(`/exam/${result.value}`);
-              }}
-            >
-              Start exam
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            className="mt-5 w-full"
-            disabled={isPending || !subjectId}
-            onClick={saveConfig}
-          >
-            {isPending ? "Saving..." : `Save ${count}-question quiz`}
-          </Button>
-        </div>
-
-        {recentConfigs.length > 0 && (
-          <div className="mt-6">
-            <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
-              Recent briefs
-            </p>
-            {recentConfigs.slice(0, 3).map((config) => (
-              <div key={config.id} className="border-t py-3 text-sm">
-                <p className="font-medium">
-                  {config.name || `${config.count}-question quiz`}
-                </p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  {config.count} · {config.difficulty}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
-      </aside>
-    </div>
+          <Card className="shadow-sm">
+            <SectionHeading
+              icon={BookOpen}
+              title="Source preview"
+              description="Course sections available to ground your questions."
+              trailing={
+                sourcePreviewSections.length > 0 ? (
+                  <Badge
+                    variant="secondary"
+                    className="shrink-0 font-mono tabular-nums"
+                  >
+                    {usingAllSourceSections ? "All" : selectedSections.length}
+                  </Badge>
+                ) : null
+              }
+            />
+            <CardContent>
+              {sourcePreviewSections.length > 0 ? (
+                <div>
+                  <p className="mb-3 text-xs text-muted-foreground">
+                    {usingAllSourceSections
+                      ? "Using all selected sections from your material outlines."
+                      : "Using only the sections you selected."}
+                  </p>
+                  <ul className="space-y-2">
+                    {sourcePreviewSections.slice(0, 4).map((section) => {
+                      const materialName =
+                        outlines.find(
+                          (outline) =>
+                            outline.materialId === section.materialId,
+                        )?.materialName ?? "Source document";
+                      return (
+                        <li
+                          key={`${section.materialId}-${section.title}`}
+                          className="rounded-md bg-muted/60 px-3 py-2"
+                        >
+                          <p className="truncate text-sm font-medium">
+                            {section.title}
+                          </p>
+                          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {materialName}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {sourcePreviewSections.length > 4 && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      +{sourcePreviewSections.length - 4} more sections
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="rounded-lg border border-dashed bg-muted px-4 py-5 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    No outlined source sections are ready yet.
+                  </p>
+                  <Button asChild size="sm" variant="outline" className="mt-3">
+                    <Link href="/library">Add study materials</Link>
+                  </Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </aside>
+      </div>
+    </section>
   );
 }

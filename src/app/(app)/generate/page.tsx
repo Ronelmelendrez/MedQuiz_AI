@@ -62,9 +62,31 @@ export default function GeneratePage({
   return (
     <Suspense
       fallback={
-        <p aria-live="polite" className="text-muted-foreground">
-          Loading quiz setup...
-        </p>
+        <div className="space-y-6" aria-live="polite">
+          <span className="sr-only">Loading quiz setup...</span>
+          <div
+            className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between"
+            aria-hidden="true"
+          >
+            <div className="space-y-2">
+              <div className="h-3 w-40 animate-pulse rounded bg-muted" />
+              <div className="h-9 w-56 animate-pulse rounded bg-muted" />
+              <div className="h-4 w-80 max-w-full animate-pulse rounded bg-muted" />
+            </div>
+            <div className="h-10 w-36 animate-pulse rounded-md bg-muted" />
+          </div>
+          <div
+            className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]"
+            aria-hidden="true"
+          >
+            <div className="h-[760px] animate-pulse rounded-xl bg-muted" />
+            <div className="space-y-4">
+              <div className="h-96 animate-pulse rounded-xl bg-muted" />
+              <div className="h-56 animate-pulse rounded-xl bg-muted" />
+              <div className="h-64 animate-pulse rounded-xl bg-muted" />
+            </div>
+          </div>
+        </div>
       }
     >
       <GeneratePageContent searchParams={searchParams} />
