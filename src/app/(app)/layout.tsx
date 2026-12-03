@@ -9,6 +9,8 @@ import { PageTitle } from "@/shared/ui/page-title";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { UserChip } from "@/shared/ui/user-chip";
 
+export const instant = false;
+
 async function AuthenticatedApp({
   children,
 }: Readonly<{

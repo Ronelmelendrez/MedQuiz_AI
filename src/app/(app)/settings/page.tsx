@@ -19,7 +19,7 @@ export default function SettingsPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-5xl space-y-6" aria-live="polite">
+        <div className="space-y-6" aria-live="polite">
           <span className="sr-only">Loading settings...</span>
           <div className="space-y-2" aria-hidden="true">
             <div className="h-3 w-36 animate-pulse rounded bg-muted" />

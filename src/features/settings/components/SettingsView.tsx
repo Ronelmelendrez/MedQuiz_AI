@@ -215,7 +215,7 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
   }
 
   return (
-    <section className="mx-auto max-w-5xl space-y-6">
+    <section className="space-y-6">
       <header className="space-y-2">
         <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
           Account preferences
