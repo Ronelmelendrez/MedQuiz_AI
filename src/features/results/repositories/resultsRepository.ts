@@ -13,7 +13,11 @@ export type ReviewItem = {
   sourceChunkIds: string[];
 };
 
-export async function getResultsRepository(userId: string, sessionId: string) {
+export async function getResultsRepository(
+  userId: string,
+  sessionId: string,
+  options: { includeSourcePassages?: boolean } = {},
+) {
   const supabase = await createClient();
   const { data: session, error: sessionError } = await supabase
     .from("exam_sessions")
@@ -23,6 +27,9 @@ export async function getResultsRepository(userId: string, sessionId: string) {
     .single();
 
   if (sessionError) throw sessionError;
+  if (!session.submitted_at) {
+    throw new Error("Results are available after the exam is submitted.");
+  }
 
   const { data: sessionAnswers, error: answersError } = await supabase
     .from("answers")
@@ -89,7 +96,7 @@ export async function getResultsRepository(userId: string, sessionId: string) {
     new Set(items.flatMap((item) => item.sourceChunkIds)),
   );
   const { data: sourceChunks } =
-    sourceChunkIds.length > 0
+    options.includeSourcePassages !== false && sourceChunkIds.length > 0
       ? await supabase
           .from("material_chunks")
           .select("id,page,content")

@@ -121,7 +121,7 @@ export function ExamView({
       setSaveError(result.error.message);
       return;
     }
-    router.push(`/review/${sessionId}`);
+    router.push(`/results/${sessionId}`);
   }, [router, sessionId]);
 
   useEffect(() => {

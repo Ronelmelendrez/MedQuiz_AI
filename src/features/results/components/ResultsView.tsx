@@ -1,8 +1,14 @@
-"use client";
-
-import { useState, useTransition } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  CircleAlert,
+  Target,
+  TrendingDown,
+} from "lucide-react";
+import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
-import { reportQuestionAction } from "../actions/reportQuestion";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import type { ReviewItem } from "../repositories/resultsRepository";
 
 type ResultsViewProps = {
@@ -10,14 +16,8 @@ type ResultsViewProps = {
   score: number;
   correct: number;
   total: number;
-  items: ReviewItem[];
   missed: ReviewItem[];
   topicBreakdown: Array<{ topic: string; score: number }>;
-  sourcePassages: Array<{
-    id: string;
-    page: number | null;
-    content: string;
-  }>;
 };
 
 export function ResultsView({
@@ -25,216 +25,252 @@ export function ResultsView({
   score,
   correct,
   total,
-  items,
   missed,
   topicBreakdown,
-  sourcePassages,
 }: ResultsViewProps) {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [reportStatus, setReportStatus] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
-  const item = items[activeIndex];
-
-  function report(questionId: string) {
-    setReportStatus(null);
-    startTransition(async () => {
-      const result = await reportQuestionAction({
-        questionId,
-        reason: "wrong-answer",
-      });
-      setReportStatus(
-        result.ok ? "Question reported. Thank you." : result.error.message,
-      );
-    });
-  }
-
-  const weakTopics = topicBreakdown.slice(0, 3);
+  const weakestTopics = topicBreakdown.slice(0, 3);
+  const leadTopic = weakestTopics[0];
+  const reviewHref = `/review/${sessionId}`;
 
   return (
-    <div className="space-y-8">
-      <section className="grid gap-6 md:grid-cols-[minmax(0,1fr)_320px]">
-        <div>
-          <p className="font-mono text-xs uppercase text-muted-foreground">
-            Results
+    <section className="space-y-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-2">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            Session results
           </p>
-          <h1 className="mt-2 font-heading text-3xl">
-            {score >= 80
-              ? "Strong performance"
-              : score >= 60
-                ? "A clear study path"
-                : "Start with your weakest topics"}
+          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
+            {leadTopic
+              ? `Focus next on ${leadTopic.topic}`
+              : "Your session is complete"}
           </h1>
-          <p className="mt-3 text-lg text-muted-foreground">
-            You answered <strong className="text-foreground">{correct}</strong>{" "}
-            of <strong className="text-foreground">{total}</strong> correctly.
+          <p className="text-muted-foreground">
+            You answered{" "}
+            <strong className="text-foreground">
+              {correct} of {total}
+            </strong>{" "}
+            questions correctly.
           </p>
         </div>
-        <div className="rounded-[10px] border bg-card p-6">
-          <p className="font-mono text-xs uppercase text-muted-foreground">
-            Score
-          </p>
-          <p className="mt-2 font-mono text-5xl">{score}%</p>
-        </div>
-      </section>
+        <Button asChild variant="outline" className="shrink-0">
+          <Link href="/dashboard">
+            Back to dashboard
+            <ArrowRight />
+          </Link>
+        </Button>
+      </header>
 
-      {weakTopics.length > 0 && (
-        <section>
-          <h2 className="font-heading text-xl">Topic breakdown</h2>
-          <div className="mt-4 space-y-3">
-            {topicBreakdown.map((topic) => (
-              <div key={topic.topic}>
-                <div className="mb-1 flex justify-between text-sm">
-                  <span>{topic.topic}</span>
-                  <span className="font-mono">{topic.score}%</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className="h-full bg-primary"
-                    style={{ width: `${topic.score}%` }}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]">
+        <Card className="border-primary/20 shadow-sm">
+          <CardContent className="flex h-full flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="space-y-3">
+              <Badge variant="secondary" className="gap-1.5">
+                <Target className="h-3.5 w-3.5" />
+                Performance
+              </Badge>
+              <p className="max-w-xl text-lg leading-relaxed">
+                {missed.length === 0
+                  ? "Excellent work — every question was answered correctly."
+                  : `${missed.length} ${
+                      missed.length === 1 ? "question needs" : "questions need"
+                    } another look. Review the topics and missed items below.`}
+              </p>
+            </div>
+            <div className="shrink-0 rounded-xl bg-primary/5 px-6 py-5 text-center">
+              <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                Score
+              </p>
+              <p className="mt-1 font-mono text-5xl font-semibold tabular-nums tracking-tight">
+                {score}
+                <span className="text-2xl text-muted-foreground">%</span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {correct} correct · {missed.length} to review
+              </p>
+            </div>
+          </CardContent>
+        </Card>
 
-      {item ? (
-        <section>
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <h2 className="font-heading text-xl">Review every item</h2>
-            <p className="font-mono text-xs text-muted-foreground">
-              {activeIndex + 1} / {items.length}
+        <Card className="shadow-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Session summary</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-correct" />
+                Correct
+              </span>
+              <span className="font-mono text-lg font-semibold tabular-nums">
+                {correct}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CircleAlert className="h-4 w-4 text-destructive" />
+                Missed
+              </span>
+              <span className="font-mono text-lg font-semibold tabular-nums">
+                {missed.length}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Target className="h-4 w-4 text-primary" />
+                Topics
+              </span>
+              <span className="font-mono text-lg font-semibold tabular-nums">
+                {topicBreakdown.length}
+              </span>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="shadow-sm">
+        <CardHeader className="flex-row items-start justify-between gap-3">
+          <div>
+            <CardTitle className="text-base">Topic accuracy</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              The weakest topics are listed first to help prioritize review.
             </p>
           </div>
-          <article className="rounded-[10px] border bg-card p-5 sm:p-6">
-            <p className="font-heading text-lg leading-8">{item.stem}</p>
-            <div className="mt-5 space-y-2">
-              {item.choices.map((choice) => {
-                const isCorrect = choice.id === item.correct;
-                const isSelected = choice.id === item.selected;
-                return (
-                  <div
-                    key={choice.id}
-                    className={`rounded-[6px] border px-4 py-3 ${
-                      isCorrect
-                        ? "border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.08)]"
-                        : isSelected
-                          ? "border-[hsl(var(--incorrect))] bg-[hsl(var(--incorrect)/0.08)]"
-                          : "border-border"
-                    }`}
-                  >
-                    <span className="mr-3 font-mono text-xs">{choice.id}</span>
-                    {choice.text}
-                    {isCorrect && (
-                      <span className="ml-2 text-xs text-[hsl(var(--correct))]">
-                        Correct
+          <TrendingDown
+            aria-hidden="true"
+            className="mt-1 h-5 w-5 shrink-0 text-primary"
+          />
+        </CardHeader>
+        <CardContent>
+          {weakestTopics.length > 0 ? (
+            <ol className="space-y-4">
+              {topicBreakdown.map((topic, index) => (
+                <li
+                  key={topic.topic}
+                  className="rounded-lg border bg-background p-4"
+                >
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="font-mono text-xs text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
                       </span>
-                    )}
-                    {isSelected && !isCorrect && (
-                      <span className="ml-2 text-xs text-[hsl(var(--incorrect))]">
-                        Your answer
+                      <span className="truncate text-sm font-medium">
+                        {topic.topic}
                       </span>
-                    )}
+                      {index < 3 && (
+                        <Badge variant="secondary" className="shrink-0">
+                          Needs focus
+                        </Badge>
+                      )}
+                    </div>
+                    <span className="font-mono text-sm font-semibold tabular-nums">
+                      {topic.score}%
+                    </span>
                   </div>
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-muted"
+                    role="progressbar"
+                    aria-label={`${topic.topic} accuracy`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={topic.score}
+                  >
+                    <div
+                      className="h-full rounded-full bg-primary transition-[width]"
+                      style={{ width: `${topic.score}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="rounded-lg border border-dashed bg-muted/30 p-5 text-sm text-muted-foreground">
+              Topic-level results will appear when this quiz has categorized
+              questions.
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm">
+        <CardHeader className="flex-row items-center justify-between gap-3">
+          <div>
+            <CardTitle className="text-base">Missed questions</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Revisit the correct answer and the reasoning behind it.
+            </p>
+          </div>
+          <Badge variant="secondary" className="font-mono tabular-nums">
+            {missed.length}
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          {missed.length > 0 ? (
+            <ol className="divide-y">
+              {missed.map((item, index) => {
+                const selectedChoice = item.choices.find(
+                  (choice) => choice.id === item.selected,
+                );
+                const correctChoice = item.choices.find(
+                  (choice) => choice.id === item.correct,
+                );
+                return (
+                  <li
+                    key={item.questionId}
+                    className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start"
+                  >
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      {item.topic && (
+                        <p className="mb-1 text-xs font-medium text-primary">
+                          {item.topic}
+                        </p>
+                      )}
+                      <p className="line-clamp-2 text-sm font-medium leading-relaxed">
+                        {item.stem}
+                      </p>
+                      <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:gap-4">
+                        <span>
+                          Your answer: {selectedChoice?.text ?? "Not answered"}
+                        </span>
+                        <span>
+                          Correct: {correctChoice?.text ?? item.correct}
+                        </span>
+                      </div>
+                    </div>
+                    <Badge
+                      variant="secondary"
+                      className="w-fit text-destructive"
+                    >
+                      Review
+                    </Badge>
+                  </li>
                 );
               })}
-            </div>
-
-            <div className="mt-5 border-t pt-5">
-              <p className="text-sm font-semibold">Explanation</p>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                {item.explanation}
-              </p>
-              {item.distractorNotes[item.selected ?? ""] && (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  Why not: {item.distractorNotes[item.selected ?? ""]}
-                </p>
-              )}
-              {item.sourceChunkIds.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  {sourcePassages
-                    .filter((passage) =>
-                      item.sourceChunkIds.includes(passage.id),
-                    )
-                    .map((passage) => (
-                      <aside
-                        key={passage.id}
-                        className="rounded-[6px] border-l-2 border-primary bg-secondary px-4 py-3"
-                      >
-                        <p className="font-mono text-xs text-muted-foreground">
-                          Source passage
-                          {passage.page ? ` · Page ${passage.page}` : ""}
-                        </p>
-                        <p className="mt-2 text-sm leading-6">
-                          {passage.content}
-                        </p>
-                      </aside>
-                    ))}
-                </div>
-              )}
-            </div>
-
-            <div className="mt-5 flex flex-wrap justify-between gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                disabled={activeIndex === 0}
-                onClick={() => setActiveIndex((index) => index - 1)}
-              >
-                Previous
-              </Button>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isPending}
-                  onClick={() => report(item.questionId)}
-                >
-                  Report question
-                </Button>
-                {activeIndex < items.length - 1 && (
-                  <Button
-                    type="button"
-                    onClick={() => setActiveIndex((index) => index + 1)}
-                  >
-                    Next
-                  </Button>
-                )}
-              </div>
-            </div>
-            {reportStatus && (
-              <p className="mt-3 text-sm text-muted-foreground" role="status">
-                {reportStatus}
-              </p>
-            )}
-          </article>
-        </section>
-      ) : (
-        <p className="text-muted-foreground">
-          No reviewed answers are available for this session.
-        </p>
-      )}
-
-      {missed.length > 0 && (
-        <section>
-          <h2 className="font-heading text-xl">Missed questions</h2>
-          <div className="mt-3 rounded-[10px] border">
-            {missed.map((item) => (
-              <div
-                key={item.questionId}
-                className="border-b px-4 py-3 last:border-b-0"
-              >
-                <p className="line-clamp-2 text-sm">{item.stem}</p>
-              </div>
-            ))}
+            </ol>
+          ) : (
+            <p className="rounded-lg border border-dashed bg-muted/30 p-5 text-sm text-muted-foreground">
+              No missed items in this session. You can still review every
+              explanation and source citation.
+            </p>
+          )}
+          <div className="mt-5 flex flex-col gap-2 border-t pt-4 sm:flex-row">
+            <Button asChild>
+              <Link href={reviewHref}>
+                Review all answers
+                <ArrowRight />
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/dashboard">Return to dashboard</Link>
+            </Button>
           </div>
-        </section>
-      )}
-
+        </CardContent>
+      </Card>
       <p className="font-mono text-xs text-muted-foreground">
         Session {sessionId}
       </p>
-    </div>
+    </section>
   );
 }

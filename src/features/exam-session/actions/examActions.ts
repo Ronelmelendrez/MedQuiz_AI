@@ -101,6 +101,7 @@ export async function submitExamAction(
 
   try {
     await submitExamRepository(userId, sessionId);
+    revalidatePath(`/results/${sessionId}`);
     revalidatePath(`/review/${sessionId}`);
     return { ok: true, value: null };
   } catch {
