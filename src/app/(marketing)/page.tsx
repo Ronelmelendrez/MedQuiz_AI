@@ -30,23 +30,23 @@ const steps: {
   {
     number: "01",
     icon: FileUp,
-    title: "Bring your materials",
+    title: "Add your course materials",
     description:
-      "Add the lecture PDFs, documents, and slides you already use to study.",
+      "Upload the lecture files you already use in your medical courses.",
   },
   {
     number: "02",
     icon: Target,
-    title: "Choose your focus",
+    title: "Choose a subject and topic",
     description:
-      "Pick a subject, topic, and difficulty to shape a practice session around your goals.",
+      "Set your focus and difficulty to shape a practice session for your next exam.",
   },
   {
     number: "03",
     icon: Lightbulb,
-    title: "Practice and review",
+    title: "Practice, understand, and review",
     description:
-      "Work through focused questions, then use explanations and topic insights to guide your next pass.",
+      "Answer focused questions, then use explanations and topic insights to decide what to review next.",
   },
 ];
 
@@ -57,21 +57,21 @@ const benefits: {
 }[] = [
   {
     icon: BookOpenCheck,
-    title: "Grounded in your coursework",
+    title: "Practice from your coursework",
     description:
-      "Keep practice connected to the materials and topics you are responsible for learning.",
+      "Keep each session connected to your lecture materials and the topics in your course.",
   },
   {
     icon: CircleHelp,
-    title: "Explanations with context",
+    title: "Learn from each answer",
     description:
-      "Understand why an answer fits and use the reasoning to strengthen your next attempt.",
+      "See why an answer fits so you can build understanding, not just check a box.",
   },
   {
     icon: LineChart,
-    title: "A clearer next step",
+    title: "Find your next focus",
     description:
-      "Review performance by topic and decide where another focused session can help.",
+      "Use topic insights to spot areas for review and plan another focused session.",
   },
 ];
 
@@ -136,21 +136,22 @@ export default function MarketingPage() {
         <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8 lg:py-24">
           <div className={styles.heroCopy}>
             <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary shadow-sm">
-              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />A more
-              focused way to study
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+              AI study practice for medical students
             </p>
             <h1
               id="hero-title"
               className="mt-6 max-w-2xl font-heading text-5xl leading-[1.04] tracking-tight sm:text-6xl lg:text-[4.25rem]"
             >
-              Study with intention.
+              Your course materials,
               <span className="mt-1 block text-primary">
-                Practice with confidence.
+                ready for exam practice.
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
-              Turn your course materials into focused medical exam practice,
-              with clear explanations and a better sense of what to revisit.
+              Turn lecture notes, slides, and PDFs into focused medical exam
+              questions. Clear explanations and topic insights help you spot
+              gaps and decide what to review next.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button
@@ -178,14 +179,14 @@ export default function MarketingPage() {
                   aria-hidden="true"
                   className="h-3.5 w-3.5 text-primary"
                 />
-                Built around your materials
+                Questions from your course materials
               </span>
               <span className="inline-flex items-center gap-2">
                 <Check
                   aria-hidden="true"
                   className="h-3.5 w-3.5 text-primary"
                 />
-                Practice at your own pace
+                Know what to review next
               </span>
             </div>
           </div>
@@ -292,17 +293,17 @@ export default function MarketingPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-              A clearer study loop
+              How it works
             </p>
             <h2
               id="steps-title"
               className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
             >
-              From course material to meaningful practice.
+              Turn your course materials into an intentional study loop.
             </h2>
             <p className="mt-4 leading-7 text-muted-foreground">
-              A straightforward workflow keeps your effort focused on learning,
-              not building another study system.
+              Built for medical students who want exam practice that follows
+              what they are learning.
             </p>
           </div>
 
@@ -339,18 +340,18 @@ export default function MarketingPage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                Made for the way you study
+                Why MedQuiz AI
               </p>
               <h2
                 id="benefits-title"
                 className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
               >
-                Less busywork. More useful review.
+                Spend less time guessing what to study next.
               </h2>
             </div>
             <p className="max-w-md leading-7 text-muted-foreground">
-              Move beyond generic drills with practice shaped around your
-              material, followed by feedback you can use.
+              Course-based questions, clear explanations, and topic feedback
+              help you practice with purpose and focus on learning gaps.
             </p>
           </div>
 
@@ -385,13 +386,14 @@ export default function MarketingPage() {
           />
           <div className="relative z-10 max-w-2xl">
             <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] opacity-80">
-              Your next study session starts here
+              Start with one topic
             </p>
             <h2 className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl">
-              Make your materials work harder for you.
+              Get focused practice from the materials you already have.
             </h2>
             <p className="mt-4 max-w-xl leading-7 opacity-85">
-              Build a more focused practice routine, one topic at a time.
+              Create an account, add your course files, and start with a topic
+              you want to strengthen.
             </p>
             <Button
               asChild
