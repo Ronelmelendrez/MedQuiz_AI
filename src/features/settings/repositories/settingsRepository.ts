@@ -221,11 +221,19 @@ export async function getSettingsRepository(
 
   const profilePreferences = profileResult.data?.preferences as {
     default_source_mode?: unknown;
+    selected_subject_ids?: unknown;
   } | null;
   const defaultSourceMode =
     profilePreferences?.default_source_mode === "reference-assisted"
       ? "reference-assisted"
       : DEFAULT_SOURCE_MODE;
+  const selectedSubjectIds = Array.isArray(
+    profilePreferences?.selected_subject_ids,
+  )
+    ? profilePreferences.selected_subject_ids.filter(
+        (subjectId): subjectId is string => typeof subjectId === "string",
+      )
+    : [];
 
   const chunksByMaterial = new Map<string, Set<string>>();
   for (const chunk of chunks) {
@@ -284,6 +292,7 @@ export async function getSettingsRepository(
 
   return {
     defaultSourceMode,
+    selectedSubjectIds,
     summary,
     deletionJob: jobResult.data
       ? mapJobProgress(jobResult.data as PrivacyDeletionJobRecord)
@@ -296,14 +305,30 @@ export async function saveDefaultSourceModeRepository(
   sourceMode: SourceMode,
 ) {
   const supabase = await createClient();
-  const { error } = await supabase.from("profiles").upsert(
-    {
-      id: userId,
-      preferences: { default_source_mode: sourceMode },
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("preferences")
+    .eq("id", userId)
+    .single();
+
+  if (profileError) throw profileError;
+
+  const currentPreferences =
+    profile.preferences &&
+    typeof profile.preferences === "object" &&
+    !Array.isArray(profile.preferences)
+      ? (profile.preferences as Record<string, unknown>)
+      : {};
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      preferences: {
+        ...currentPreferences,
+        default_source_mode: sourceMode,
+      },
       updated_at: new Date().toISOString(),
-    },
-    { onConflict: "id" },
-  );
+    })
+    .eq("id", userId);
 
   if (error) throw error;
 }
@@ -552,6 +577,7 @@ export async function resetProfileRepository(userId: string) {
     .update({
       display_name: null,
       school_year: null,
+      onboarded_at: null,
       preferences: { default_source_mode: DEFAULT_SOURCE_MODE },
       updated_at: new Date().toISOString(),
     })

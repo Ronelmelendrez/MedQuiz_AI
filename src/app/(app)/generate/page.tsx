@@ -40,6 +40,9 @@ async function GeneratePageContent({
   const materialNames = new Map(
     materials.map((material) => [material.id, material.fileName]),
   );
+  const preferredSubjectId = settings.selectedSubjectIds.find((subjectId) =>
+    library.subjects.some((subject) => subject.id === subjectId),
+  );
 
   return (
     <QuizConfigForm
@@ -51,7 +54,7 @@ async function GeneratePageContent({
           materialNames.get(outline.materialId) ?? "Source document",
       }))}
       recentConfigs={recentConfigs}
-      initialSubjectId={initialSubjectId}
+      initialSubjectId={initialSubjectId ?? preferredSubjectId}
       initialTopicId={
         initialTopicId === undefined ? undefined : initialTopicId || null
       }

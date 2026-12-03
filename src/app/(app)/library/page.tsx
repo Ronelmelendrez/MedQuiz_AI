@@ -4,7 +4,14 @@ import { createClient } from "@/server/supabase/server";
 import { getLibrary, LibraryView } from "@/features/subjects";
 import { getMaterials, getOutlines } from "@/features/materials/server";
 
-async function LibraryContent() {
+type LibrarySearchParams = Record<string, string | string[] | undefined>;
+
+async function LibraryContent({
+  searchParams,
+}: {
+  searchParams: Promise<LibrarySearchParams>;
+}) {
+  const params = await searchParams;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -25,11 +32,19 @@ async function LibraryContent() {
       topics={library.topics}
       materials={materials}
       outlines={outlines}
+      initialSubjectId={
+        typeof params.subjectId === "string" ? params.subjectId : undefined
+      }
+      showUploadGuide={params.onboarding === "1"}
     />
   );
 }
 
-export default function LibraryPage() {
+export default function LibraryPage({
+  searchParams,
+}: {
+  searchParams: Promise<LibrarySearchParams>;
+}) {
   return (
     <Suspense
       fallback={
@@ -71,7 +86,7 @@ export default function LibraryPage() {
         </div>
       }
     >
-      <LibraryContent />
+      <LibraryContent searchParams={searchParams} />
     </Suspense>
   );
 }

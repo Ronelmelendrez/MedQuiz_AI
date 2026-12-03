@@ -35,6 +35,8 @@ type LibraryViewProps = {
   topics: Topic[];
   materials: Material[];
   outlines: MaterialOutline[];
+  initialSubjectId?: string;
+  showUploadGuide?: boolean;
 };
 
 function SectionHeading({
@@ -128,13 +130,17 @@ export function LibraryView({
   topics,
   materials,
   outlines,
+  initialSubjectId,
+  showUploadGuide = false,
 }: LibraryViewProps) {
   const router = useRouter();
-  const [selectedSubjectId, setSelectedSubjectId] = useState(
-    subjects[0]?.id ?? "",
-  );
+  const defaultSubjectId =
+    subjects.find((subject) => subject.id === initialSubjectId)?.id ??
+    subjects[0]?.id ??
+    "";
+  const [selectedSubjectId, setSelectedSubjectId] = useState(defaultSubjectId);
   const [selectedTopicId, setSelectedTopicId] = useState(
-    topics.find((topic) => topic.subjectId === subjects[0]?.id)?.id ?? "",
+    topics.find((topic) => topic.subjectId === defaultSubjectId)?.id ?? "",
   );
   const [topicName, setTopicName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -205,6 +211,26 @@ export function LibraryView({
           </Link>
         </Button>
       </header>
+
+      {showUploadGuide && (
+        <Card className="border-primary/20 bg-primary/[0.03] shadow-sm">
+          <CardContent className="flex flex-col gap-2 pt-5 sm:flex-row sm:items-start sm:gap-4">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <FileText className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div className="space-y-1">
+              <h2 className="text-sm font-semibold">
+                Add your first study file
+              </h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                {selectedTopic
+                  ? `Upload your notes or course material to ${selectedTopic.name}. Once it is ready, generate a quiz from it.`
+                  : `Create a topic under ${selectedSubject?.name ?? "your subject"} below, then upload your notes or course material. When processing finishes, generate your first quiz.`}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <LibraryStat

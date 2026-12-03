@@ -55,6 +55,7 @@ export type PrivacyDeletionProgress = {
 
 export type SettingsData = {
   defaultSourceMode: SourceMode;
+  selectedSubjectIds: string[];
   summary: PrivacySummary;
   deletionJob: PrivacyDeletionProgress | null;
 };

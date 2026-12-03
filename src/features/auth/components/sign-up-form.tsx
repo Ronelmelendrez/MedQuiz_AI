@@ -44,11 +44,11 @@ export function SignUpForm({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/dashboard`,
+          emailRedirectTo: `${window.location.origin}/onboarding`,
         },
       });
       if (error) throw error;
-      router.replace(data.session ? "/dashboard" : "/auth/login");
+      router.replace(data.session ? "/onboarding" : "/auth/login");
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "An error occurred";

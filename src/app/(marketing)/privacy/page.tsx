@@ -33,7 +33,10 @@ export default function PrivacyPage() {
             Account information used by sign-in, such as your email address and
             authentication session.
           </li>
-          <li>Profile preferences, including your default quiz source mode.</li>
+          <li>
+            Profile preferences, including your school year, selected study
+            subjects, and default quiz source mode.
+          </li>
           <li>
             Uploaded PDF, DOCX, and PPTX study files, their file details,
             extracted text, outlines, chunks, and search embeddings.
