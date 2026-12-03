@@ -12,6 +12,7 @@ import {
 } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -84,40 +85,58 @@ export function SignUpForm({
             <div className="flex flex-col gap-5">
               <div className="grid gap-2.5">
                 <Label htmlFor="email">Email address</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="h-11 bg-background"
-                />
+                <div className="relative">
+                  <Mail
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="h-11 bg-background pl-10"
+                  />
+                </div>
               </div>
               <div className="grid gap-2.5">
                 <Label htmlFor="password">Password</Label>
-                <Input
-                  id="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="h-11 bg-background"
-                />
+                <div className="relative">
+                  <LockKeyhole
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="h-11 bg-background pl-10"
+                  />
+                </div>
               </div>
               <div className="grid gap-2.5">
                 <Label htmlFor="repeat-password">Confirm password</Label>
-                <Input
-                  id="repeat-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={repeatPassword}
-                  onChange={(e) => setRepeatPassword(e.target.value)}
-                  className="h-11 bg-background"
-                />
+                <div className="relative">
+                  <LockKeyhole
+                    aria-hidden="true"
+                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                  />
+                  <Input
+                    id="repeat-password"
+                    type="password"
+                    autoComplete="new-password"
+                    required
+                    value={repeatPassword}
+                    onChange={(e) => setRepeatPassword(e.target.value)}
+                    className="h-11 bg-background pl-10"
+                  />
+                </div>
               </div>
               {error && (
                 <p
@@ -134,6 +153,7 @@ export function SignUpForm({
                 disabled={isLoading}
               >
                 {isLoading ? "Creating an account..." : "Create account"}
+                {!isLoading && <ArrowRight aria-hidden="true" />}
               </Button>
               <p className="text-center text-xs leading-5 text-muted-foreground">
                 By creating an account, you agree to the{" "}

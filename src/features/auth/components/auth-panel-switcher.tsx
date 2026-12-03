@@ -6,8 +6,12 @@ import { SignUpForm } from "./sign-up-form";
 
 type AuthPanel = "login" | "sign-up";
 
-export function AuthPanelSwitcher() {
-  const [activePanel, setActivePanel] = useState<AuthPanel>("login");
+export function AuthPanelSwitcher({
+  initialPanel = "login",
+}: {
+  initialPanel?: AuthPanel;
+}) {
+  const [activePanel, setActivePanel] = useState<AuthPanel>(initialPanel);
 
   return (
     <div
