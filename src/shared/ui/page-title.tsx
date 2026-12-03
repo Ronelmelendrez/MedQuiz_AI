@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
+  "/history": "Quiz history",
   "/library": "Library",
   "/generate": "Generate quiz",
 };

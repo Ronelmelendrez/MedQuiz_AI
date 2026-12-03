@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   BookOpen,
+  History,
   LayoutDashboard,
   Sparkles,
   type LucideIcon,
@@ -21,6 +22,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/library", label: "Library", icon: BookOpen },
   { href: "/generate", label: "Generate quiz", icon: Sparkles },
+  { href: "/history", label: "Quiz history", icon: History },
 ];
 
 export function MainNav({
