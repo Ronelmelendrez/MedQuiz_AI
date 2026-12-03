@@ -2,6 +2,7 @@
 insert into public.subjects (name, is_system, user_id)
 values
   ('Anatomy', true, null),
+  ('Histology', true, null),
   ('Physiology', true, null),
   ('Biochemistry', true, null),
   ('Pathology', true, null),
