@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileText, Upload } from "lucide-react";
+import { ArrowRight, FileText, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -16,6 +16,7 @@ import {
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
+import { deleteMaterialAction } from "../actions/deleteMaterial";
 import { extractMaterialOutlineAction } from "../actions/extractOutline";
 import { updateMaterialStatusAction } from "../actions/updateMaterialStatus";
 import {
@@ -44,6 +45,11 @@ export function MaterialUploadZone({
   const [dragging, setDragging] = useState(false);
   const [stage, setStage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [materialToDelete, setMaterialToDelete] = useState<Material | null>(
+    null,
+  );
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   function getStatusClassName(status: Material["status"]) {
     if (status === "ready") return "bg-correct/10 text-correct";
@@ -126,6 +132,30 @@ export function MaterialUploadZone({
     const file = files?.item(0);
     if (!file) return;
     void uploadFile(file);
+  }
+
+  async function confirmDelete() {
+    if (!materialToDelete || isDeleting) return;
+
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      const result = await deleteMaterialAction({
+        materialId: materialToDelete.id,
+      });
+
+      if (!result.ok) {
+        setDeleteError(result.error.message);
+        return;
+      }
+
+      setMaterialToDelete(null);
+      router.refresh();
+    } catch {
+      setDeleteError("Could not delete the material. Please try again.");
+    } finally {
+      setIsDeleting(false);
+    }
   }
 
   return (
@@ -248,10 +278,17 @@ export function MaterialUploadZone({
                       >
                         {material.status}
                       </Badge>
-                      <Button asChild variant="ghost" size="sm">
-                        <Link href={`/settings#material-${material.id}`}>
-                          Delete
-                        </Link>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setDeleteError(null);
+                          setMaterialToDelete(material);
+                        }}
+                      >
+                        <Trash2 />
+                        Delete
                       </Button>
                     </div>
                     <div className="mt-4 flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-center sm:justify-between">
@@ -278,6 +315,52 @@ export function MaterialUploadZone({
           )}
         </CardContent>
       </Card>
+      {materialToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <section
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-material-title"
+            aria-describedby="delete-material-description"
+            className="w-full max-w-md rounded-xl border bg-background p-6 shadow-xl"
+          >
+            <h2 id="delete-material-title" className="text-lg font-semibold">
+              Delete this material?
+            </h2>
+            <p
+              id="delete-material-description"
+              className="mt-2 text-sm text-muted-foreground"
+            >
+              &ldquo;{materialToDelete.fileName}&rdquo; and its generated
+              outline will be permanently deleted. This cannot be undone.
+            </p>
+            {deleteError && (
+              <p className="mt-4 text-sm text-destructive" role="alert">
+                {deleteError}
+              </p>
+            )}
+            <div className="mt-6 flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isDeleting}
+                onClick={() => setMaterialToDelete(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={isDeleting}
+                onClick={() => void confirmDelete()}
+              >
+                <Trash2 />
+                {isDeleting ? "Deleting..." : "Delete material"}
+              </Button>
+            </div>
+          </section>
+        </div>
+      )}
     </section>
   );
 }
