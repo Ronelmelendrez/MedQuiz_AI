@@ -4,8 +4,12 @@ const envSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
   AI_API_KEY: z.string().optional(),
-  AI_BASE_URL: z.string().url().optional().default("https://api.openai.com/v1"),
-  AI_MODEL: z.string().optional().default("gpt-4o-mini"),
+  AI_BASE_URL: z
+    .string()
+    .url()
+    .optional()
+    .default("https://api.groq.com/openai/v1"),
+  AI_MODEL: z.string().optional().default("openai/gpt-oss-120b"),
 });
 
 const parsed = envSchema.safeParse({
