@@ -6,6 +6,7 @@ import {
 } from "@/features/quiz-generation/server";
 import type { QuizConfigFormValue as QuizConfigForm } from "@/features/quiz-generation";
 import type { GeneratedQuestion } from "@/features/quiz-generation";
+import { applyVersionedQuestionContentCorrections } from "./question-corrections";
 import { z } from "zod";
 
 const aiQuestionBatchSchema = z.object({
@@ -227,5 +228,8 @@ export async function generateQuestionsWithAi(input: {
     );
   }
 
-  return parsed.data.questions as GeneratedQuestion[];
+  return applyVersionedQuestionContentCorrections(
+    parsed.data.questions as GeneratedQuestion[],
+    sourcePayload,
+  );
 }

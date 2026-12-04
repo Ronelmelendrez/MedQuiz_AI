@@ -15,7 +15,7 @@ export async function createGenerationJobRepository(
       status: "queued",
       stage: "Retrieving source sections",
       model,
-      prompt_version: "medquiz-question-v1",
+      prompt_version: "medquiz-question-v2",
     })
     .select("id,status,stage,produced,validated,error")
     .single();

@@ -3,6 +3,9 @@ import type { QuizConfigFormValue as QuizConfigForm } from "@/features/quiz-gene
 
 const sourceChunkId = "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e";
 const materialId = "86a71ea8-d754-4f2c-aaae-a2a8e8f19272";
+const intimaSourceId = "40cb6412-e9ec-47df-8a3d-2b64ea3148b7";
+const mediaSourceId = "2eb8b8c5-f1c8-447b-8340-edfd7c234622";
+const recoilSourceId = "9a7ce539-28dc-4624-b5ac-2cb64a7d601d";
 
 function configureGroqTestEnvironment() {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
@@ -188,6 +191,88 @@ describe("Groq-compatible question generation", () => {
     ).rejects.toThrow(
       "AI provider request failed (400): Model is unavailable.",
     );
+  });
+
+  it("applies the approved elastic recoil explanation to future generated quizzes", async () => {
+    configureGroqTestEnvironment();
+    const input = createGenerationInput();
+    input.sourceChunks = [
+      {
+        id: intimaSourceId,
+        page: 3,
+        content:
+          "TUNICA INTIMA consists of endothelium. Internal plastic lamina is composed of elastin, with holes allowing diffusion into deeper layers.",
+      },
+      {
+        id: mediaSourceId,
+        page: 3,
+        content:
+          "Elastic arteries have a thick tunica media with elastic lamellae.",
+      },
+      {
+        id: recoilSourceId,
+        page: 4,
+        content:
+          "Elastic recoil helps move blood flow under steady pressure.",
+      },
+    ];
+    vi.stubGlobal(
+      "fetch",
+      async () =>
+        new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    questions: [
+                      {
+                        type: "clinical-vignette",
+                        stem: "A patient presents with reduced elastic recoil of large arteries, leading to diminished steady blood flow. Which vessel type’s structural feature is most directly responsible for this recoil?",
+                        choices: [
+                          { id: "A", text: "Tunica intima of muscular arteries" },
+                          {
+                            id: "B",
+                            text: "Elastic lamellae in the tunica media of elastic arteries",
+                          },
+                          {
+                            id: "C",
+                            text: "Smooth muscle layers of small arteries",
+                          },
+                          {
+                            id: "D",
+                            text: "Adventitial collagen of veins",
+                          },
+                        ],
+                        correct: "B",
+                        explanation:
+                          "Elastic arteries rely on their tunica media for recoil.",
+                        distractors: [
+                          { choiceId: "A", rationale: "It is not the recoil layer." },
+                          { choiceId: "C", rationale: "These are not elastic lamellae." },
+                          { choiceId: "D", rationale: "This is not the elastic media." },
+                        ],
+                        sourceChunkIds: [mediaSourceId, recoilSourceId],
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    );
+    vi.resetModules();
+
+    const { generateQuestionsWithAi } = await import("../question-generation");
+    const [question] = (await generateQuestionsWithAi(input)) ?? [];
+
+    expect(question.correct).toBe("B");
+    expect(question.explanation).toBe(
+      "The internal elastic lamina is part of the tunica intima and is composed of elastin, with holes that allow substances to diffuse from the blood into deeper layers of the vessel wall. However, elastic recoil that helps maintain steady blood flow in elastic arteries is primarily associated with the elastic lamellae in the tunica media.",
+    );
+    expect(question.sourceChunkIds).toContain(intimaSourceId);
   });
 
   it("reports the response field that failed schema validation", async () => {
