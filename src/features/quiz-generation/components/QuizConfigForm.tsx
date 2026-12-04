@@ -411,7 +411,7 @@ export function QuizConfigForm({
         </Button>
       </header>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
         <Card className="shadow-sm">
           <SectionHeading
             icon={SlidersHorizontal}
@@ -831,7 +831,7 @@ export function QuizConfigForm({
             </CardContent>
           </Card>
 
-          <Card className="h-fit shadow-sm lg:sticky lg:top-24">
+          <Card className="h-fit shadow-sm">
             <SectionHeading
               icon={Sparkles}
               title="Quiz brief"

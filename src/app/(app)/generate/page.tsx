@@ -87,7 +87,7 @@ export default function GeneratePage({
             <div className="h-10 w-36 animate-pulse rounded-md bg-muted" />
           </div>
           <div
-            className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]"
+            className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]"
             aria-hidden="true"
           >
             <div className="h-[760px] animate-pulse rounded-xl bg-muted" />
