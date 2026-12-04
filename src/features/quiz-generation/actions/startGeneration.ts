@@ -88,6 +88,21 @@ class GenerationCancelledError extends Error {
   }
 }
 
+function getGenerationErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string" && error.trim()) return error;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string" &&
+    error.message.trim()
+  ) {
+    return error.message;
+  }
+  return "Question generation failed.";
+}
+
 async function processGenerationJob(
   userId: string,
   job: GenerationJob,
@@ -357,10 +372,7 @@ async function processGenerationJob(
       };
     }
 
-    const message =
-      caughtError instanceof Error
-        ? caughtError.message
-        : "Question generation failed.";
+    const message = getGenerationErrorMessage(caughtError);
     await updateGenerationJobRepository(userId, job.id, {
       status: "failed",
       stage: "Generation failed",
