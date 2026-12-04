@@ -7,7 +7,11 @@ import { log } from "@/shared/lib/logger";
 import { createClient } from "@/server/supabase/server";
 import { getPublicEnv } from "@/shared/config/env";
 import { generateQuestionsWithAi } from "@/server/ai/question-generation";
+import { parseOutline, type OutlineItem } from "@/features/materials";
 import { validateGeneratedQuestion } from "../services/question-validation";
+import { filterChunksToSourceScope } from "../services/source-retrieval";
+import { sourceSectionSchema } from "../schemas/quiz-config";
+import type { SourceChunk } from "../services/source-retrieval";
 import {
   cancelGenerationJobRepository,
   createGenerationJobRepository,
@@ -121,27 +125,103 @@ async function processGenerationJob(
       validated: 0,
     });
 
-    const sourceSections = config.source_sections as Array<{
-      materialId: string;
-      title: string;
-    }>;
-
-    let chunkQuery = supabase
-      .from("material_chunks")
-      .select("id,page,content,material_id")
-      .limit(30);
-
-    if (sourceSections.length > 0) {
-      chunkQuery = chunkQuery.in("material_id", [
-        ...new Set(sourceSections.map((section) => section.materialId)),
-      ]);
+    const parsedSourceSections = z
+      .array(sourceSectionSchema)
+      .max(100)
+      .safeParse(config.source_sections);
+    if (!parsedSourceSections.success) {
+      throw new Error("The saved source selection is invalid.");
+    }
+    const sourceSections = parsedSourceSections.data;
+    if (sourceSections.length === 0) {
+      throw new Error("Select a study material before generating.");
     }
 
-    const { data: chunks, error: chunkError } = await chunkQuery;
-    if (chunkError) throw chunkError;
-    if (!chunks || chunks.length === 0) {
-      throw new Error("No parsed source text is available.");
+    const sourceMaterialIds = [
+      ...new Set(sourceSections.map((section) => section.materialId)),
+    ];
+    const sourceChunks: SourceChunk[] = [];
+    const sourceOutlines = new Map<string, OutlineItem[]>();
+
+    for (const materialId of sourceMaterialIds) {
+      const { data: material, error: materialError } = await supabase
+        .from("materials")
+        .select("id,status,page_count")
+        .eq("id", materialId)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (materialError) throw materialError;
+      if (!material || material.status !== "ready") {
+        throw new Error("A selected material is no longer ready.");
+      }
+
+      const materialScopes = sourceSections.filter(
+        (section) => section.materialId === materialId,
+      );
+      const hasPageRange = materialScopes.some(
+        (section) =>
+          section.pageRangeStart !== null || section.pageRangeEnd !== null,
+      );
+      if (hasPageRange && material.page_count === null) {
+        throw new Error("Page ranges are not available for this material.");
+      }
+      if (material.page_count !== null) {
+        const pageCount = material.page_count;
+        if (
+          materialScopes.some(
+            (section) =>
+              (section.pageRangeStart ?? 1) > pageCount ||
+              (section.pageRangeEnd ?? pageCount) > pageCount,
+          )
+        ) {
+          throw new Error("Page range exceeds the material's page count.");
+        }
+      }
+      const sectionSelection = sourceSections.find(
+        (section) =>
+          section.materialId === materialId && section.scope === "section",
+      );
+      if (sectionSelection) {
+        const { data: outline, error: outlineError } = await supabase
+          .from("material_outlines")
+          .select("items,status")
+          .eq("material_id", materialId)
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (outlineError) throw outlineError;
+        const parsedOutline = outline
+          ? parseOutline({ items: outline.items })
+          : null;
+        if (outline?.status !== "confirmed" || !parsedOutline?.success) {
+          throw new Error("The selected section is no longer available.");
+        }
+        sourceOutlines.set(materialId, parsedOutline.data.items);
+      }
+
+      for (let offset = 0; ; offset += 1000) {
+        const { data, error: chunkError } = await supabase
+          .from("material_chunks")
+          .select("id,page,content,material_id,chunk_index,section_id")
+          .eq("material_id", materialId)
+          .order("chunk_index", { ascending: true })
+          .range(offset, offset + 999);
+
+        if (chunkError) throw chunkError;
+        const pageChunks = data ?? [];
+        sourceChunks.push(...pageChunks);
+        if (pageChunks.length < 1000) break;
+      }
     }
+
+    const filteredSources = filterChunksToSourceScope(
+      sourceChunks,
+      sourceSections,
+      sourceOutlines,
+    );
+    if (!filteredSources.ok) throw new Error(filteredSources.error);
+    const chunks = filteredSources.chunks;
 
     if (await isGenerationCancelled(userId, job.id)) {
       throw new GenerationCancelledError();

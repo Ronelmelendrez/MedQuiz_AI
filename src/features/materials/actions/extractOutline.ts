@@ -8,8 +8,10 @@ import {
   extractDocumentText,
   extractOutlineWithAi,
 } from "@/server/ai/topic-extraction";
-import { saveMaterialOutlineRepository } from "../repositories/materialRepository";
-import { replaceMaterialChunksRepository } from "../repositories/materialRepository";
+import {
+  replaceMaterialChunksRepository,
+  saveMaterialOutlineRepository,
+} from "../repositories/materialRepository";
 import { outlineFromHeadingText } from "../services/outline";
 import type { MaterialOutline } from "../schemas/outline";
 
@@ -65,19 +67,17 @@ export async function extractMaterialOutlineAction(
       material.content_type,
       await downloaded.arrayBuffer(),
     );
-    await replaceMaterialChunksRepository(
-      material.id,
-      extracted.text,
-      extracted.pageCount ?? material.page_count,
-    );
+    const outlineText = extracted.pages
+      .map(({ page, text }) => (page ? `[Page ${page}]\n${text}` : text))
+      .join("\n\n");
     const aiItems = await extractOutlineWithAi(
-      extracted.text,
+      outlineText,
       extracted.pageCount ?? material.page_count,
     );
     const items =
       aiItems ??
       outlineFromHeadingText(
-        extracted.text,
+        outlineText,
         extracted.pageCount ?? material.page_count,
       );
 
@@ -90,6 +90,8 @@ export async function extractMaterialOutlineAction(
         },
       };
     }
+
+    await replaceMaterialChunksRepository(material.id, extracted.pages, items);
 
     await supabase
       .from("materials")

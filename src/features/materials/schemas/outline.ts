@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const outlineItemSchema = z
   .object({
+    id: z.string().uuid().optional(),
     title: z.string().trim().min(2).max(120),
     startPage: z.number().int().positive().nullable(),
     endPage: z.number().int().positive().nullable(),

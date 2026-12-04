@@ -1,4 +1,5 @@
 // The package entrypoint runs its sample-PDF test during Turbopack evaluation.
+import { randomUUID } from "node:crypto";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import * as mammoth from "mammoth";
 import JSZip from "jszip";
@@ -26,8 +27,32 @@ export async function extractDocumentText(
   const buffer = Buffer.from(bytes);
 
   if (contentType === "application/pdf") {
-    const parsed = await pdfParse(buffer);
-    return { text: parsed.text, pageCount: parsed.numpages };
+    const pages: Array<{ page: number; text: string }> = [];
+    const parsed = await pdfParse(buffer, {
+      pagerender: async (pageData) => {
+        const content = await pageData.getTextContent({
+          normalizeWhitespace: false,
+          disableCombineTextItems: false,
+        });
+        let lastY: number | undefined;
+        let text = "";
+        for (const item of content.items) {
+          if (!("str" in item)) continue;
+          text +=
+            lastY === item.transform[5] || lastY === undefined
+              ? item.str
+              : `\n${item.str}`;
+          lastY = item.transform[5];
+        }
+        pages.push({ page: pages.length + 1, text });
+        return text;
+      },
+    });
+    return {
+      text: parsed.text,
+      pageCount: parsed.numpages,
+      pages,
+    };
   }
 
   if (
@@ -35,7 +60,11 @@ export async function extractDocumentText(
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
   ) {
     const parsed = await mammoth.extractRawText({ buffer });
-    return { text: parsed.value, pageCount: null };
+    return {
+      text: parsed.value,
+      pageCount: null,
+      pages: [{ page: null, text: parsed.value }],
+    };
   }
 
   if (
@@ -51,26 +80,27 @@ export async function extractDocumentText(
         return aNumber - bNumber;
       });
 
-    const slideText = await Promise.all(
-      slideNames.map(async (name) => {
+    const pages = await Promise.all(
+      slideNames.map(async (name, index) => {
         const xml = await zip.file(name)?.async("text");
-        if (!xml) return "";
-        return xml
-          .replace(/<a:t>/g, "")
+        const text = xml
+          ?.replace(/<a:t>/g, "")
           .replace(/<\/a:t>/g, "\n")
           .replace(/<[^>]+>/g, "")
           .replace(/&amp;/g, "&")
           .replace(/&lt;/g, "<")
           .replace(/&gt;/g, ">")
           .trim();
+        return { page: index + 1, text: text ?? "" };
       }),
     );
 
     return {
-      text: slideText
-        .map((text, index) => `Slide ${index + 1}\n${text}`)
+      text: pages
+        .map(({ page, text }) => `Slide ${page}\n${text}`)
         .join("\n\n"),
       pageCount: slideNames.length,
+      pages,
     };
   }
 
@@ -119,7 +149,11 @@ export async function extractOutlineWithAi(
   try {
     const parsed = aiOutlineSchema.safeParse(JSON.parse(content));
     if (!parsed.success) return null;
-    return parsed.data.items.map((item) => ({ ...item, selected: true }));
+    return parsed.data.items.map((item) => ({
+      ...item,
+      id: randomUUID(),
+      selected: true,
+    }));
   } catch {
     return null;
   }

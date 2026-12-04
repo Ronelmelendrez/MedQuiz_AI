@@ -41,6 +41,32 @@ describe("quiz configuration service", () => {
     expect(result.success).toBe(false);
   });
 
+  it("rejects a page range whose end precedes its start", () => {
+    const result = parseQuizConfig({
+      subjectId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
+      topicId: null,
+      difficulty: "intermediate",
+      cognitiveLevel: "application",
+      format: "single-best-answer",
+      count: 20,
+      sourceMode: "material-only",
+      vignettes: false,
+      explanations: true,
+      sourceSections: [
+        {
+          materialId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
+          title: "Entire document",
+          scope: "document",
+          sectionIndex: null,
+          pageRangeStart: 5,
+          pageRangeEnd: 3,
+        },
+      ],
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("calculates a live quiz brief", () => {
     const config = {
       name: "",

@@ -308,6 +308,7 @@ export function OutlineEditor({
               setItems((current) => [
                 ...current,
                 {
+                  id: crypto.randomUUID(),
                   title: `Topic ${current.length + 1}`,
                   startPage: null,
                   endPage: null,

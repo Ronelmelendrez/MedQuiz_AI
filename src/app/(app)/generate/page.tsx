@@ -48,6 +48,7 @@ async function GeneratePageContent({
     <QuizConfigForm
       subjects={library.subjects}
       topics={library.topics}
+      materials={materials}
       outlines={outlines.map((outline) => ({
         ...outline,
         materialName:

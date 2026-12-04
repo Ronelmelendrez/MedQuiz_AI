@@ -3,6 +3,7 @@ import {
   MAX_MATERIAL_SIZE,
   type MaterialStatus,
 } from "../schemas/material";
+import type { OutlineItem } from "../schemas/outline";
 
 export function validateMaterialInput(input: unknown) {
   return materialUploadSchema.safeParse(input);
@@ -33,4 +34,129 @@ export function formatMaterialSize(bytes: number) {
 
 export function canUploadMaterial(byteSize: number) {
   return byteSize > 0 && byteSize <= MAX_MATERIAL_SIZE;
+}
+
+export function chunkMaterialPages(
+  pages: Array<{ page: number | null; text: string }>,
+  outlineItems: OutlineItem[] = [],
+) {
+  const chunks: Array<{
+    page: number | null;
+    chunkIndex: number;
+    content: string;
+  }> = [];
+
+  function pushChunk(page: number | null, content: string) {
+    chunks.push({ page, chunkIndex: chunks.length, content });
+  }
+
+  for (const { page, text } of pages) {
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    let content = "";
+
+    const flush = () => {
+      if (content) pushChunk(page, content);
+      content = "";
+    };
+
+    for (const line of lines) {
+      const isHeading =
+        /^(?:(?:chapter|section|unit|module)\b|\d+(?:[.)]|\s))/i.test(line);
+      if (isHeading) flush();
+
+      let remaining = line;
+      while (remaining.length > 0) {
+        const available = 6000 - content.length - (content ? 1 : 0);
+        if (available <= 0) {
+          flush();
+          continue;
+        }
+
+        if (remaining.length <= available) {
+          content = `${content}${content ? "\n" : ""}${remaining}`;
+          break;
+        }
+
+        const splitAt = remaining.lastIndexOf(" ", available);
+        const boundary = splitAt > 0 ? splitAt : available;
+        content = `${content}${content ? "\n" : ""}${remaining.slice(0, boundary)}`;
+        remaining = remaining.slice(boundary).trim();
+        flush();
+      }
+
+      if (isHeading) flush();
+    }
+
+    flush();
+  }
+
+  return assignMaterialChunkSections(chunks, outlineItems);
+}
+
+function normalizeHeading(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function assignMaterialChunkSections<
+  T extends {
+    page: number | null;
+    chunkIndex: number;
+    content: string;
+  },
+>(chunks: T[], outlineItems: OutlineItem[]) {
+  const headingIndexes = outlineItems.map((item) => {
+    const title = normalizeHeading(item.title);
+    if (!title) return -1;
+    return chunks.findIndex((chunk) =>
+      chunk.content.split(/\r?\n/).some((line) => {
+        const heading = normalizeHeading(line);
+        return heading === title || heading.includes(title);
+      }),
+    );
+  });
+
+  return chunks.map((chunk, index) => {
+    for (
+      let sectionIndex = 0;
+      sectionIndex < outlineItems.length;
+      sectionIndex++
+    ) {
+      const section = outlineItems[sectionIndex];
+      if (!section.id) continue;
+
+      const headingIndex = headingIndexes[sectionIndex];
+      const nextHeadingIndex = headingIndexes
+        .slice(sectionIndex + 1)
+        .filter((nextIndex) => nextIndex > headingIndex)
+        .sort((left, right) => left - right)[0];
+      const hasPageBounds =
+        section.startPage !== null && section.endPage !== null;
+      const isWithinHeadingRange =
+        headingIndex >= 0 &&
+        index >= headingIndex &&
+        (nextHeadingIndex === undefined || index < nextHeadingIndex);
+      const isWithinPageRange =
+        hasPageBounds &&
+        chunk.page !== null &&
+        chunk.page >= section.startPage! &&
+        chunk.page <= section.endPage!;
+
+      if (
+        (hasPageBounds &&
+          isWithinPageRange &&
+          (headingIndex < 0 || isWithinHeadingRange)) ||
+        (!hasPageBounds && isWithinHeadingRange)
+      ) {
+        return { ...chunk, sectionId: section.id };
+      }
+    }
+
+    return { ...chunk, sectionId: null };
+  });
 }

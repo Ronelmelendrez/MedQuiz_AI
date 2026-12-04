@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { outlineSchema, type OutlineItem } from "../schemas/outline";
 
 export function parseOutline(value: unknown) {
@@ -12,6 +13,7 @@ export function outlineFromHeadingText(text: string, pageCount: number | null) {
   const items: OutlineItem[] = matches
     .slice(0, 100)
     .map((match) => ({
+      id: randomUUID(),
       title: match[0]
         .trim()
         .replace(/^[\s#*.-]+/, "")
@@ -43,6 +45,7 @@ export function outlineFromHeadingText(text: string, pageCount: number | null) {
     const title = words.slice(index, index + 18).join(" ");
     if (title.length >= 3) {
       items.push({
+        id: randomUUID(),
         title: `${index === 0 ? "Introduction" : `Section ${items.length + 1}`}: ${title}`,
         startPage: pageCount ? Math.min(pageCount, items.length + 1) : null,
         endPage: pageCount ? Math.min(pageCount, items.length + 1) : null,

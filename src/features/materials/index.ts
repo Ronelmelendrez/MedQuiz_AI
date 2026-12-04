@@ -6,3 +6,4 @@ export type {
   MaterialUploadInput,
 } from "./schemas/material";
 export type { MaterialOutline, OutlineItem } from "./schemas/outline";
+export { parseOutline } from "./services/outline";

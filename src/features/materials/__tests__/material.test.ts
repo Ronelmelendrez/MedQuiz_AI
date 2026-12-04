@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canUploadMaterial,
+  chunkMaterialPages,
   formatMaterialSize,
   inferMaterialContentType,
 } from "../services/material";
@@ -34,6 +35,64 @@ describe("material upload service", () => {
   it("formats upload sizes", () => {
     expect(formatMaterialSize(1024)).toBe("1 KB");
     expect(formatMaterialSize(5 * 1024 * 1024)).toBe("5.0 MB");
+  });
+
+  it("preserves page numbers and ordered section-heading chunks", () => {
+    const chunks = chunkMaterialPages([
+      {
+        page: 1,
+        text: "Introductory content\nChapter 1: Cardiac Cycle\nSystole begins.",
+      },
+      { page: 2, text: "Diastole follows." },
+    ]);
+
+    expect(chunks.map(({ page, chunkIndex }) => [page, chunkIndex])).toEqual([
+      [1, 0],
+      [1, 1],
+      [1, 2],
+      [2, 3],
+    ]);
+    expect(chunks[1].content).toBe("Chapter 1: Cardiac Cycle");
+  });
+
+  it("assigns ordered chunks to stable outline section ids", () => {
+    const chunks = chunkMaterialPages(
+      [
+        {
+          page: 1,
+          text: "Chapter 1: Cardiac Cycle\nSystole begins.",
+        },
+        { page: 2, text: "Diastole follows." },
+        {
+          page: 3,
+          text: "Chapter 2: Cardiac Output\nStroke volume determines output.",
+        },
+      ],
+      [
+        {
+          id: "c78e0d4b-1605-4db4-bf98-b2708e3f3c24",
+          title: "Cardiac Cycle",
+          startPage: 1,
+          endPage: 2,
+          selected: true,
+        },
+        {
+          id: "d05745b4-1961-4fdb-ae55-2e98f0c5f6b8",
+          title: "Cardiac Output",
+          startPage: 3,
+          endPage: 3,
+          selected: true,
+        },
+      ],
+    );
+
+    expect(chunks.map(({ sectionId }) => sectionId)).toEqual([
+      "c78e0d4b-1605-4db4-bf98-b2708e3f3c24",
+      "c78e0d4b-1605-4db4-bf98-b2708e3f3c24",
+      "c78e0d4b-1605-4db4-bf98-b2708e3f3c24",
+      "d05745b4-1961-4fdb-ae55-2e98f0c5f6b8",
+      "d05745b4-1961-4fdb-ae55-2e98f0c5f6b8",
+    ]);
   });
 
   it("validates material metadata", () => {

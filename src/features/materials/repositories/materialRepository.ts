@@ -1,4 +1,8 @@
 import { createClient } from "@/server/supabase/server";
+import {
+  assignMaterialChunkSections,
+  chunkMaterialPages,
+} from "../services/material";
 import type { Material, MaterialStatus } from "../schemas/material";
 import type { MaterialOutline, OutlineItem } from "../schemas/outline";
 
@@ -198,41 +202,62 @@ export async function saveMaterialOutlineRepository(input: {
 
 export async function replaceMaterialChunksRepository(
   materialId: string,
-  text: string,
-  pageCount: number | null,
+  pages: Array<{ page: number | null; text: string }>,
+  outlineItems: OutlineItem[],
 ) {
   const supabase = await createClient();
-  await supabase.from("material_chunks").delete().eq("material_id", materialId);
+  const { error: deleteError } = await supabase
+    .from("material_chunks")
+    .delete()
+    .eq("material_id", materialId);
+  if (deleteError) throw deleteError;
 
-  const paragraphs = text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
-    .filter((paragraph) => paragraph.length >= 40);
+  const rows = chunkMaterialPages(pages, outlineItems).map((chunk) => ({
+    material_id: materialId,
+    page: chunk.page,
+    chunk_index: chunk.chunkIndex,
+    section_id: chunk.sectionId,
+    content: chunk.content,
+  }));
 
-  if (paragraphs.length === 0) return [];
+  for (let offset = 0; offset < rows.length; offset += 500) {
+    const { error } = await supabase
+      .from("material_chunks")
+      .insert(rows.slice(offset, offset + 500));
 
-  const chunkCount = Math.min(paragraphs.length, 120);
-  const rows = Array.from({ length: chunkCount }, (_, index) => {
-    const paragraph = paragraphs[index];
-    const page =
-      pageCount && pageCount > 0
-        ? Math.min(
-            pageCount,
-            Math.max(1, Math.floor((index / chunkCount) * pageCount) + 1),
-          )
-        : null;
-    return {
-      material_id: materialId,
-      page,
-      content: paragraph.slice(0, 6000),
-    };
+    if (error) throw error;
+  }
+}
+
+export async function reassignMaterialChunkSectionsRepository(
+  materialId: string,
+  outlineItems: OutlineItem[],
+) {
+  const supabase = await createClient();
+  const { data: chunks, error: selectError } = await supabase
+    .from("material_chunks")
+    .select("id,page,chunk_index,content")
+    .eq("material_id", materialId)
+    .order("chunk_index", { ascending: true });
+
+  if (selectError) throw selectError;
+  if (!chunks?.length) return;
+
+  const assignments = assignMaterialChunkSections(
+    chunks.map((chunk) => ({
+      ...chunk,
+      page: chunk.page as number | null,
+      chunkIndex: chunk.chunk_index,
+    })),
+    outlineItems,
+  );
+  const { error } = await supabase.rpc("update_material_chunk_sections", {
+    p_material_id: materialId,
+    p_assignments: assignments.map(({ id, sectionId }) => ({
+      id,
+      section_id: sectionId,
+    })),
   });
 
-  const { data, error } = await supabase
-    .from("material_chunks")
-    .insert(rows)
-    .select("id,page,content");
-
   if (error) throw error;
-  return data ?? [];
 }

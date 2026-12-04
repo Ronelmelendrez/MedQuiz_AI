@@ -1,11 +1,15 @@
 "use server";
 
+import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { Result } from "@/shared/lib/result";
 import { createClient } from "@/server/supabase/server";
 import { outlineSchema } from "../schemas/outline";
-import { saveMaterialOutlineRepository } from "../repositories/materialRepository";
+import {
+  reassignMaterialChunkSectionsRepository,
+  saveMaterialOutlineRepository,
+} from "../repositories/materialRepository";
 
 const saveOutlineInputSchema = z.object({
   materialId: z.string().uuid(),
@@ -38,12 +42,20 @@ export async function saveMaterialOutlineAction(
   }
 
   try {
+    const items = parsed.data.items.map((item) => ({
+      ...item,
+      id: item.id ?? randomUUID(),
+    }));
     await saveMaterialOutlineRepository({
       userId,
       materialId: parsed.data.materialId,
-      items: parsed.data.items,
+      items,
       status: parsed.data.confirm ? "confirmed" : "draft",
     });
+    await reassignMaterialChunkSectionsRepository(
+      parsed.data.materialId,
+      items,
+    );
     revalidatePath("/library");
     revalidatePath(`/library/${parsed.data.materialId}`);
     revalidatePath("/generate");
