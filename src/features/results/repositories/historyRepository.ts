@@ -30,7 +30,7 @@ async function getQuestions(
   const rows: Array<{
     id: string;
     job_id: string;
-    correct: string;
+    correct: string[];
     is_source_deleted: boolean;
   }> = [];
   for (let offset = 0; ; offset += QUERY_PAGE_SIZE) {
@@ -56,7 +56,7 @@ async function getAnswers(
   const rows: Array<{
     session_id: string;
     question_id: string;
-    selected: string | null;
+    selected: string[] | null;
   }> = [];
   for (let offset = 0; ; offset += QUERY_PAGE_SIZE) {
     const { data, error } = await supabase
@@ -156,7 +156,7 @@ export async function getQuizHistoryRepository(
   );
   const questionsByJobId = new Map<
     string,
-    Array<{ id: string; correct: string; isSourceDeleted: boolean }>
+    Array<{ id: string; correct: string[]; isSourceDeleted: boolean }>
   >();
 
   for (const question of questions) {
@@ -169,7 +169,7 @@ export async function getQuizHistoryRepository(
     questionsByJobId.set(question.job_id, jobQuestions);
   }
 
-  const answersBySessionId = new Map<string, Map<string, string | null>>();
+  const answersBySessionId = new Map<string, Map<string, string[] | null>>();
   for (const answer of answers) {
     const sessionAnswers =
       answersBySessionId.get(answer.session_id) ?? new Map();

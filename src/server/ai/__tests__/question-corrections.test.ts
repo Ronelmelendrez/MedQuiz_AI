@@ -11,6 +11,7 @@ const approvedExplanation =
 function createQuestion(): GeneratedQuestion {
   return {
     type: "clinical-vignette",
+    answerMode: "single",
     stem: "A patient presents with reduced elastic recoil of large arteries, leading to diminished steady blood flow. Which vessel type’s structural feature is most directly responsible for this recoil?",
     choices: [
       { id: "A", text: "Tunica intima of muscular arteries" },
@@ -21,7 +22,7 @@ function createQuestion(): GeneratedQuestion {
       { id: "C", text: "Smooth muscle layers of small arteries" },
       { id: "D", text: "Adventitial collagen of veins" },
     ],
-    correct: "B",
+    correct: ["B"],
     explanation:
       "Elastic arteries rely on elastic lamellae in their thick tunica media to provide recoil and maintain steady flow.",
     distractorNotes: {},
@@ -43,8 +44,7 @@ const sourceChunks = [
   },
   {
     id: recoilSourceId,
-    content:
-      "Elastic recoil helps move blood flow under steady pressure.",
+    content: "Elastic recoil helps move blood flow under steady pressure.",
   },
 ];
 
@@ -56,7 +56,7 @@ describe("versioned question content corrections", () => {
     );
 
     expect(corrected.explanation).toBe(approvedExplanation);
-    expect(corrected.correct).toBe("B");
+    expect(corrected.correct).toEqual(["B"]);
     expect(corrected.choices).toEqual(createQuestion().choices);
     expect(corrected.stem).toBe(createQuestion().stem);
     expect(corrected.sourceChunkIds).toEqual([

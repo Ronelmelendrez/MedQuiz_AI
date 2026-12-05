@@ -35,7 +35,7 @@ export type AdminReport = {
     id: string;
     stem: string;
     choices: Array<{ id: string; text: string }>;
-    correct: string;
+    correct: string[];
     explanation: string;
     validationStatus:
       "unvalidated" | "auto-validated" | "reported" | "rejected";

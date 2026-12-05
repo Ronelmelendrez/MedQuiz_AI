@@ -21,9 +21,7 @@ function findElasticRecoilSupport(sourceChunks: CorrectionSourceChunk[]) {
   });
   const media = sourceChunks.find(({ content }) => {
     const text = content.toLowerCase();
-    return (
-      text.includes("tunica media") && /elastic lamellae?/.test(text)
-    );
+    return text.includes("tunica media") && /elastic lamellae?/.test(text);
   });
   const recoil = sourceChunks.find(({ content }) => {
     const text = content.toLowerCase();
@@ -39,17 +37,18 @@ function findElasticRecoilSupport(sourceChunks: CorrectionSourceChunk[]) {
 
 function isElasticArterialRecoilQuestion(question: GeneratedQuestion) {
   const stem = question.stem.toLowerCase();
-  const correctChoice = question.choices.find(
-    (choice) => choice.id === question.correct,
-  )?.text.toLowerCase();
+  const correctChoice = question.choices
+    .find((choice) => question.correct.includes(choice.id))
+    ?.text.toLowerCase();
 
   return (
     stem.includes("elastic recoil") &&
     /(large arteries|elastic arteries|aorta)/.test(stem) &&
-    question.correct === "B" &&
+    question.correct.length === 1 &&
+    question.correct[0] === "B" &&
     Boolean(
       correctChoice?.includes("elastic lamellae") &&
-        correctChoice.includes("tunica media"),
+      correctChoice.includes("tunica media"),
     )
   );
 }

@@ -19,7 +19,7 @@ const reportRowSchema = z.object({
         text: z.string(),
       }),
     ),
-    correct: z.string(),
+    correct: z.array(z.string()),
     explanation: z.string(),
     validation_status: z.enum([
       "unvalidated",

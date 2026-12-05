@@ -85,8 +85,9 @@ export function ReviewView({
                 <p className="font-heading text-lg leading-8">{item.stem}</p>
                 <div className="mt-5 space-y-2">
                   {item.choices.map((choice) => {
-                    const isCorrect = choice.id === item.correct;
-                    const isSelected = choice.id === item.selected;
+                    const isCorrect = item.correct.includes(choice.id);
+                    const isSelected =
+                      item.selected?.includes(choice.id) ?? false;
                     return (
                       <div
                         key={choice.id}
@@ -122,11 +123,18 @@ export function ReviewView({
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
                     {item.explanation}
                   </p>
-                  {item.distractorNotes[item.selected ?? ""] && (
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      Why not: {item.distractorNotes[item.selected ?? ""]}
-                    </p>
-                  )}
+                  {item.selected
+                    ?.filter((choiceId) => !item.correct.includes(choiceId))
+                    .map((choiceId) =>
+                      item.distractorNotes[choiceId] ? (
+                        <p
+                          key={choiceId}
+                          className="mt-3 text-sm text-muted-foreground"
+                        >
+                          Why not {choiceId}: {item.distractorNotes[choiceId]}
+                        </p>
+                      ) : null,
+                    )}
                   {item.sourceChunkIds.length > 0 && (
                     <div className="mt-4 space-y-2">
                       {sourcePassages

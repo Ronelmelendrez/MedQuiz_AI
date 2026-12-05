@@ -1,4 +1,5 @@
 import { createClient } from "@/server/supabase/server";
+import { areChoiceSetsEqual } from "@/shared/lib/answer-matching";
 import { buildTopicAccuracy } from "../services/topic-accuracy";
 
 export type ReviewItem = {
@@ -6,8 +7,9 @@ export type ReviewItem = {
   sourceDeleted: boolean;
   stem: string;
   choices: Array<{ id: string; text: string }>;
-  correct: string;
-  selected: string | null;
+  correct: string[];
+  selected: string[] | null;
+  answerMode: "single" | "multiple";
   flagged: boolean;
   explanation: string;
   distractorNotes: Record<string, string>;
@@ -43,7 +45,7 @@ export async function getResultsRepository(
   const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select(
-      "id,stem,choices,correct,explanation,distractor_notes,topic,source_chunk_ids,is_source_deleted",
+      "id,stem,choices,correct,answer_mode,explanation,distractor_notes,topic,source_chunk_ids,is_source_deleted",
     )
     .eq("job_id", session.job_id);
 
@@ -86,8 +88,9 @@ export async function getResultsRepository(
       choices: sourceDeleted
         ? []
         : (question.choices as Array<{ id: string; text: string }>),
-      correct: question.correct,
-      selected: answer?.selected ?? null,
+      correct: question.correct as string[],
+      selected: (answer?.selected as string[] | null | undefined) ?? null,
+      answerMode: question.answer_mode,
       flagged: answer?.flagged ?? false,
       explanation: sourceDeleted ? "" : question.explanation,
       distractorNotes: sourceDeleted
@@ -100,18 +103,20 @@ export async function getResultsRepository(
     };
   });
 
-  const correct = items.filter((item) => item.selected === item.correct).length;
+  const isCorrect = (item: ReviewItem) =>
+    areChoiceSetsEqual(item.selected, item.correct);
+  const correct = items.filter(isCorrect).length;
   const score =
     items.length === 0 ? 0 : Math.round((correct / items.length) * 100);
 
   const topicBreakdown = buildTopicAccuracy(items);
 
   const missed = items.filter(
-    (item) => !item.sourceDeleted && item.selected !== item.correct,
+    (item) => !item.sourceDeleted && !isCorrect(item),
   );
   const sourceDeletedCount = items.filter((item) => item.sourceDeleted).length;
   const sourceDeletedMissedCount = items.filter(
-    (item) => item.sourceDeleted && item.selected !== item.correct,
+    (item) => item.sourceDeleted && !isCorrect(item),
   ).length;
   const sourceChunkIds = Array.from(
     new Set(items.flatMap((item) => item.sourceChunkIds)),

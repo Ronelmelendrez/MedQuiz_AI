@@ -5,11 +5,11 @@ describe("quiz history scoring", () => {
   it("counts unanswered questions as incorrect in completed sessions", () => {
     const result = scoreHistorySession(
       [
-        { id: "q1", correct: "A" },
-        { id: "q2", correct: "B" },
+        { id: "q1", correct: ["A"] },
+        { id: "q2", correct: ["B"] },
       ],
       new Map([
-        ["q1", "A"],
+        ["q1", ["A"]],
         ["q2", null],
       ]),
       true,
@@ -25,8 +25,8 @@ describe("quiz history scoring", () => {
 
   it("does not display a score for an in-progress session", () => {
     const result = scoreHistorySession(
-      [{ id: "q1", correct: "A" }],
-      new Map([["q1", "A"]]),
+      [{ id: "q1", correct: ["A"] }],
+      new Map([["q1", ["A"]]]),
       false,
     );
 

@@ -29,14 +29,14 @@ export const dashboardTopicSchema = z.object({
 export const dashboardQuestionSchema = z.object({
   id: idSchema,
   job_id: idSchema,
-  correct: z.string(),
+  correct: z.array(z.string()),
   topic: z.string().nullable(),
 });
 
 export const dashboardAnswerSchema = z.object({
   session_id: idSchema,
   question_id: idSchema,
-  selected: z.string().nullable(),
+  selected: z.array(z.string()).nullable(),
 });
 
 export type DashboardSourceData = {

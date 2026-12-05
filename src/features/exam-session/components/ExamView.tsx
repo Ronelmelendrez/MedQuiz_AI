@@ -41,8 +41,9 @@ export function ExamView({
 
   const answeredCount = useMemo(
     () =>
-      Object.values(answers).filter((answer) => answer.selected !== null)
-        .length,
+      Object.values(answers).filter(
+        (answer) => (answer.selected?.length ?? 0) > 0,
+      ).length,
     [answers],
   );
 
@@ -85,6 +86,20 @@ export function ExamView({
     void persistAnswer(question.id, next);
   }
 
+  function selectChoice(choiceId: string) {
+    if (!question) return;
+    if (question.answerMode === "single") {
+      updateAnswer({ selected: [choiceId] });
+      return;
+    }
+
+    const selected = getAnswer(question.id).selected ?? [];
+    const next = selected.includes(choiceId)
+      ? selected.filter((id) => id !== choiceId)
+      : [...selected, choiceId];
+    updateAnswer({ selected: next.length > 0 ? next : null });
+  }
+
   useEffect(() => {
     const ticker = window.setInterval(() => {
       timeRef.current += 1;
@@ -103,7 +118,7 @@ export function ExamView({
       const key = event.key.toUpperCase();
       if (["A", "B", "C", "D", "E"].includes(key)) {
         const choice = question.choices.find((option) => option.id === key);
-        if (choice) updateAnswer({ selected: choice.id });
+        if (choice) selectChoice(choice.id);
       }
       if (event.key === "Enter") {
         setCurrentIndex((index) => Math.min(questions.length - 1, index + 1));
@@ -182,15 +197,21 @@ export function ExamView({
         <h1 className="max-w-[68ch] font-heading text-xl leading-[30px] sm:text-[22px]">
           {question.stem}
         </h1>
+        {question.answerMode === "multiple" && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Select all that apply.
+          </p>
+        )}
 
         <div className="mt-6 space-y-3">
           {question.choices.map((choice) => {
             const isStruck = struck[question.id]?.includes(choice.id);
+            const isSelected = answer.selected?.includes(choice.id) ?? false;
             return (
               <div
                 key={choice.id}
                 className={`grid grid-cols-[32px_minmax(0,1fr)_32px] items-center rounded-[6px] border transition-colors ${
-                  answer.selected === choice.id
+                  isSelected
                     ? "border-primary bg-primary/5"
                     : "border-border bg-card"
                 } ${isStruck ? "bg-muted/40" : ""}`}
@@ -198,8 +219,9 @@ export function ExamView({
                 <button
                   type="button"
                   className="h-full px-3 py-4 text-left font-mono text-sm"
-                  onClick={() => updateAnswer({ selected: choice.id })}
-                  aria-label={`Choose option ${choice.id}`}
+                  onClick={() => selectChoice(choice.id)}
+                  aria-pressed={isSelected}
+                  aria-label={`${question.answerMode === "multiple" ? "Toggle" : "Choose"} option ${choice.id}`}
                 >
                   {choice.id}
                 </button>
@@ -208,7 +230,7 @@ export function ExamView({
                   className={`min-w-0 py-4 text-left ${
                     isStruck ? "text-muted-foreground line-through" : ""
                   }`}
-                  onClick={() => updateAnswer({ selected: choice.id })}
+                  onClick={() => selectChoice(choice.id)}
                 >
                   {choice.text}
                 </button>
@@ -288,7 +310,7 @@ export function ExamView({
           {questions.map((item, index) => {
             const itemAnswer = getAnswer(item.id);
             const isCurrent = index === currentIndex;
-            const isAnswered = itemAnswer.selected !== null;
+            const isAnswered = (itemAnswer.selected?.length ?? 0) > 0;
             return (
               <button
                 key={item.id}

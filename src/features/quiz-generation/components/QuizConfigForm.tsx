@@ -173,13 +173,13 @@ export function QuizConfigForm({
     "recall" | "application" | "analysis"
   >("application");
   const [format, setFormat] = useState<
-    "single-best-answer" | "multiple-answer" | "mixed"
+    "single-best-answer" | "multiple-answer" | "situational" | "mixed"
   >("single-best-answer");
   const [count, setCount] = useState(20);
   const [sourceMode, setSourceMode] = useState<
     "material-only" | "reference-assisted"
   >(initialSourceMode);
-  const [vignettes, setVignettes] = useState(true);
+  const useVignettes = format === "situational" || format === "mixed";
   const [explanations, setExplanations] = useState(true);
   const [selectedSectionIndex, setSelectedSectionIndex] = useState("");
   const [pageRangeStart, setPageRangeStart] = useState("");
@@ -301,7 +301,7 @@ export function QuizConfigForm({
         format,
         count,
         sourceMode,
-        vignettes,
+        vignettes: useVignettes,
         explanations,
         sourceSections,
       });
@@ -552,6 +552,7 @@ export function QuizConfigForm({
                       [
                         ["single-best-answer", "Single best answer"],
                         ["multiple-answer", "Multiple answer"],
+                        ["situational", "Situational / Clinical Vignette"],
                         ["mixed", "Mixed"],
                       ] as const
                     ).map(([value, label]) => (
@@ -564,6 +565,12 @@ export function QuizConfigForm({
                       />
                     ))}
                   </div>
+                  {format === "mixed" && (
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      A balanced mix of standard recall and situational clinical
+                      scenarios.
+                    </p>
+                  )}
                 </fieldset>
 
                 <fieldset className="space-y-3">
@@ -607,16 +614,7 @@ export function QuizConfigForm({
                 </p>
               </fieldset>
 
-              <div className="grid gap-3 border-t pt-5 sm:grid-cols-2">
-                <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50">
-                  <Checkbox
-                    checked={vignettes}
-                    onCheckedChange={(checked) =>
-                      setVignettes(checked === true)
-                    }
-                  />
-                  Clinical vignettes
-                </label>
+              <div className="grid gap-3 border-t pt-5">
                 <label className="flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors hover:bg-muted/50">
                   <Checkbox
                     checked={explanations}
@@ -863,7 +861,7 @@ export function QuizConfigForm({
                     Estimated time
                   </dt>
                   <dd className="font-mono text-sm font-semibold tabular-nums">
-                    {estimateQuizTime(count, vignettes)}
+                    {estimateQuizTime(count, useVignettes)}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3 last:pb-0">
@@ -873,7 +871,9 @@ export function QuizConfigForm({
                       ? "Single best answer"
                       : format === "multiple-answer"
                         ? "Multiple answer"
-                        : "Mixed"}
+                        : format === "situational"
+                          ? "Situational / Clinical Vignette"
+                          : "Mixed"}
                   </dd>
                 </div>
               </dl>
@@ -890,7 +890,7 @@ export function QuizConfigForm({
                     ? "Material only"
                     : "Reference assisted"}
                 </Badge>
-                {vignettes && (
+                {useVignettes && (
                   <Badge variant="secondary">Clinical vignettes</Badge>
                 )}
                 {explanations && (

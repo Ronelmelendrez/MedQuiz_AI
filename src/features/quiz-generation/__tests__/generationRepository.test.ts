@@ -14,7 +14,8 @@ const chunkId = "00000000-0000-4000-8000-000000000003";
 const chunkSetId = "00000000-0000-4000-8000-000000000004";
 
 const question = {
-  type: "anatomy" as const,
+  type: "multiple-answer" as const,
+  answerMode: "multiple" as const,
   stem: "Which layer contains the vessel's elastic lamellae?",
   choices: [
     { id: "A" as const, text: "Tunica intima" },
@@ -22,7 +23,7 @@ const question = {
     { id: "C" as const, text: "Tunica adventitia" },
     { id: "D" as const, text: "Endothelium" },
   ],
-  correct: "B" as const,
+  correct: ["B" as const, "C" as const],
   explanation:
     "The tunica media contains elastic lamellae that support recoil.",
   distractorNotes: {},
@@ -44,10 +45,11 @@ describe("atomic generation question insertion repository", () => {
           {
             id: "00000000-0000-4000-8000-000000000005",
             job_id: jobId,
-            type: "anatomy",
+            type: "multiple-answer",
+            answer_mode: "multiple",
             stem: question.stem,
             choices: question.choices,
-            correct: "B",
+            correct: ["B", "C"],
             explanation: question.explanation,
             distractor_notes: {},
             subject: null,
@@ -78,6 +80,7 @@ describe("atomic generation question insertion repository", () => {
         p_questions: [
           {
             type: question.type,
+            answer_mode: question.answerMode,
             stem: question.stem,
             choices: question.choices,
             correct: question.correct,
@@ -95,6 +98,8 @@ describe("atomic generation question insertion repository", () => {
       value: [
         {
           jobId,
+          answerMode: "multiple",
+          correct: ["B", "C"],
           sourceDocument: "lecture.pdf",
           sourcePage: 2,
           validationStatus: "auto-validated",

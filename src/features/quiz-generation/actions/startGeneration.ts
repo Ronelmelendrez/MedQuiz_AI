@@ -8,7 +8,10 @@ import { createClient } from "@/server/supabase/server";
 import { getPublicEnv } from "@/shared/config/env";
 import { generateQuestionsWithAi } from "@/server/ai/question-generation";
 import { parseOutline, type OutlineItem } from "@/features/materials";
-import { validateGeneratedQuestion } from "../services/question-validation";
+import {
+  validateGeneratedQuestion,
+  validateGeneratedQuestionBatch,
+} from "../services/question-validation";
 import {
   filterChunksToActiveSets,
   filterChunksToSourceScope,
@@ -341,6 +344,17 @@ async function processGenerationJob(
       throw new Error("The AI provider returned an invalid question batch.");
     }
 
+    const batchValidation = validateGeneratedQuestionBatch(generated, {
+      format: config.format,
+      count: config.count,
+    });
+    if (!batchValidation.valid) {
+      throw new Error(
+        batchValidation.reason ??
+          "Generated questions do not match the quiz format.",
+      );
+    }
+
     await updateGenerationJobRepository(userId, job.id, {
       status: "running",
       stage: "Validating questions",
@@ -359,8 +373,10 @@ async function processGenerationJob(
       )
       .slice(0, config.count);
 
-    if (validQuestions.length === 0) {
-      throw new Error("No questions passed source and schema validation.");
+    if (validQuestions.length !== config.count) {
+      throw new Error(
+        "One or more generated questions failed source and schema validation.",
+      );
     }
 
     await verifyApprovedSourceSnapshot(supabase, userId, activeChunkSetIds);

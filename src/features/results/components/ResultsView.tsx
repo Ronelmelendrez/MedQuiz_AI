@@ -240,12 +240,12 @@ export function ResultsView({
           {missed.length > 0 ? (
             <ol className="divide-y">
               {missed.map((item, index) => {
-                const selectedChoice = item.choices.find(
-                  (choice) => choice.id === item.selected,
-                );
-                const correctChoice = item.choices.find(
-                  (choice) => choice.id === item.correct,
-                );
+                const selectedChoices = item.choices
+                  .filter((choice) => item.selected?.includes(choice.id))
+                  .map((choice) => `${choice.id} — ${choice.text}`);
+                const correctChoices = item.choices
+                  .filter((choice) => item.correct.includes(choice.id))
+                  .map((choice) => `${choice.id} — ${choice.text}`);
                 return (
                   <li
                     key={item.questionId}
@@ -265,11 +265,12 @@ export function ResultsView({
                       </p>
                       <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:gap-4">
                         <span>
-                          Your answer: {selectedChoice?.text ?? "Not answered"}
+                          Your answer:{" "}
+                          {selectedChoices.length > 0
+                            ? selectedChoices.join("; ")
+                            : "Not answered"}
                         </span>
-                        <span>
-                          Correct: {correctChoice?.text ?? item.correct}
-                        </span>
+                        <span>Correct: {correctChoices.join("; ")}</span>
                       </div>
                     </div>
                     <Badge

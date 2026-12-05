@@ -85,6 +85,8 @@ describe("Groq-compatible question generation", () => {
                     items: {
                       properties: {
                         topic: { type: string };
+                        answerMode: { type: string };
+                        correct: { type: string };
                         sourceChunkIds: {
                           items: { enum: string[] };
                         };
@@ -117,6 +119,14 @@ describe("Groq-compatible question generation", () => {
           requestBody.response_format.json_schema?.schema.properties.questions
             .items.required,
         ).toContain("topic");
+        expect(
+          requestBody.response_format.json_schema?.schema.properties.questions
+            .items.required,
+        ).toContain("answerMode");
+        expect(
+          requestBody.response_format.json_schema?.schema.properties.questions
+            .items.properties.correct.type,
+        ).toBe("array");
         expect(requestBody.messages[0]?.content).toContain(
           '"clinical-vignette"',
         );
@@ -138,6 +148,9 @@ describe("Groq-compatible question generation", () => {
         expect(requestBody.messages[0]?.content).toContain(
           "clearly ask which layer is absent",
         );
+        expect(requestBody.messages[0]?.content).not.toContain(
+          "INSTRUCTION FOR IMAGE ANALYSIS",
+        );
 
         return new Response(
           JSON.stringify({
@@ -147,7 +160,8 @@ describe("Groq-compatible question generation", () => {
                   content: JSON.stringify({
                     questions: [
                       {
-                        type: "clinical-vignette",
+                        type: "single-best-answer",
+                        answerMode: "single",
                         stem: "Which structure is responsible for filtering blood?",
                         choices: [
                           { id: "A", text: "Glomerulus" },
@@ -155,7 +169,7 @@ describe("Groq-compatible question generation", () => {
                           { id: "C", text: "Renal pelvis" },
                           { id: "D", text: "Ureter" },
                         ],
-                        correct: "A",
+                        correct: ["A"],
                         explanation:
                           "The glomerulus filters plasma into Bowman's space.",
                         distractors: [
@@ -184,10 +198,90 @@ describe("Groq-compatible question generation", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result).toHaveLength(1);
-    expect(result?.[0].type).toBe("clinical-vignette");
+    expect(result?.[0].type).toBe("single-best-answer");
     expect(result?.[0].topic).toBe("Renal filtration");
     expect(result?.[0].distractorNotes.B).toBe("It drains urine.");
     expect(result?.[0].sourceChunkIds).toEqual([sourceChunkId]);
+  });
+
+  it("prompts for the exact Mixed distribution and uses approved visual descriptions", async () => {
+    configureGroqTestEnvironment();
+    const request = createGenerationInput();
+    const mixedInput = {
+      ...request,
+      config: { ...request.config, format: "mixed" as const },
+    };
+    let systemPrompt = "";
+    vi.stubGlobal(
+      "fetch",
+      async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body)) as {
+          messages: Array<{ role: string; content: string }>;
+        };
+        systemPrompt =
+          body.messages.find((message) => message.role === "system")?.content ??
+          "";
+        return new Response(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  content: JSON.stringify({
+                    questions: [
+                      {
+                        type: "single-best-answer",
+                        answerMode: "single",
+                        stem: "Which structure filters blood in the kidney?",
+                        choices: [
+                          { id: "A", text: "Glomerulus" },
+                          { id: "B", text: "Collecting duct" },
+                          { id: "C", text: "Renal pelvis" },
+                          { id: "D", text: "Ureter" },
+                        ],
+                        correct: ["A"],
+                        explanation:
+                          "The supplied material identifies the glomerulus as the filtering structure.",
+                        distractors: [
+                          { choiceId: "B", rationale: "It collects urine." },
+                          { choiceId: "C", rationale: "It collects urine." },
+                          { choiceId: "D", rationale: "It carries urine." },
+                        ],
+                        topic: "Renal filtration",
+                        sourceChunkIds: [sourceChunkId],
+                      },
+                    ],
+                  }),
+                },
+              },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      },
+    );
+    vi.resetModules();
+
+    const { generateQuestionsWithAi } = await import("../question-generation");
+    await generateQuestionsWithAi(mixedInput);
+
+    expect(systemPrompt).toContain(
+      '4 standard recall questions using type "single-best-answer"',
+    );
+    expect(systemPrompt).toContain(
+      '2 multiple-answer questions using type "multiple-answer"',
+    );
+    expect(systemPrompt).toContain(
+      '4 situational clinical-vignette questions using type "clinical-vignette"',
+    );
+    expect(systemPrompt).toContain(
+      "visual-analysis descriptions included in those chunks",
+    );
+    expect(systemPrompt).toContain("Page images are not attached");
+    expect(systemPrompt).toContain("INSTRUCTION FOR IMAGE ANALYSIS:");
+    expect(systemPrompt).toContain("Do not invent cell shapes");
+    expect(systemPrompt).toContain(
+      "still generate the required clinical vignette from the supplied text",
+    );
   });
 
   it("surfaces API errors instead of replacing them with a generic failure", async () => {
@@ -244,7 +338,8 @@ describe("Groq-compatible question generation", () => {
                   content: JSON.stringify({
                     questions: [
                       {
-                        type: "clinical-vignette",
+                        type: "single-best-answer",
+                        answerMode: "single",
                         stem: "A patient presents with reduced elastic recoil of large arteries, leading to diminished steady blood flow. Which vessel type’s structural feature is most directly responsible for this recoil?",
                         choices: [
                           {
@@ -264,7 +359,7 @@ describe("Groq-compatible question generation", () => {
                             text: "Adventitial collagen of veins",
                           },
                         ],
-                        correct: "B",
+                        correct: ["B"],
                         explanation:
                           "Elastic arteries rely on their tunica media for recoil.",
                         distractors: [
@@ -298,7 +393,7 @@ describe("Groq-compatible question generation", () => {
     const { generateQuestionsWithAi } = await import("../question-generation");
     const [question] = (await generateQuestionsWithAi(input)) ?? [];
 
-    expect(question.correct).toBe("B");
+    expect(question.correct).toEqual(["B"]);
     expect(question.explanation).toBe(
       "The internal elastic lamina is part of the tunica intima and is composed of elastin, with holes that allow substances to diffuse from the blood into deeper layers of the vessel wall. However, elastic recoil that helps maintain steady blood flow in elastic arteries is primarily associated with the elastic lamellae in the tunica media.",
     );

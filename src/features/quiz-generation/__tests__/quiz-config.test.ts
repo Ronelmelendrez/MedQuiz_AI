@@ -24,6 +24,24 @@ describe("quiz configuration service", () => {
     expect(result.success).toBe(true);
   });
 
+  it("accepts the situational clinical-vignette format", () => {
+    const result = parseQuizConfig({
+      name: "Histology scenarios",
+      subjectId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
+      topicId: null,
+      difficulty: "intermediate",
+      cognitiveLevel: "application",
+      format: "situational",
+      count: 10,
+      sourceMode: "material-only",
+      vignettes: true,
+      explanations: true,
+      sourceSections: [],
+    });
+
+    expect(result.success).toBe(true);
+  });
+
   it("rejects unsupported question counts", () => {
     const result = parseQuizConfig({
       subjectId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",

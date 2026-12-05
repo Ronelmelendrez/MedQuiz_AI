@@ -255,7 +255,7 @@ export function AdminReportsView({ reports }: { reports: AdminReport[] }) {
                               key={choice.id}
                               className={cn(
                                 "rounded-md border px-3 py-2 text-sm leading-6",
-                                choice.id === report.question.correct
+                                report.question.correct.includes(choice.id)
                                   ? "border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.08)]"
                                   : "bg-card",
                               )}
@@ -264,7 +264,7 @@ export function AdminReportsView({ reports }: { reports: AdminReport[] }) {
                                 {choice.id}
                               </span>
                               {choice.text}
-                              {choice.id === report.question.correct && (
+                              {report.question.correct.includes(choice.id) && (
                                 <span className="ml-2 text-xs font-medium text-[hsl(var(--correct))]">
                                   Current answer
                                 </span>

@@ -5,10 +5,20 @@ describe("topic accuracy", () => {
   it("groups questions with counts and sorts the weakest topics first", () => {
     expect(
       buildTopicAccuracy([
-        { topic: "Renal filtration", selected: "A", correct: "A" },
-        { topic: "Renal filtration", selected: "B", correct: "A" },
-        { topic: "Cardiac cycle", selected: null, correct: "C" },
-        { topic: null, selected: "D", correct: "D" },
+        { topic: "Renal filtration", selected: ["A"], correct: ["A"] },
+        { topic: "Renal filtration", selected: ["B"], correct: ["A"] },
+        { topic: "Cardiac cycle", selected: null, correct: ["C"] },
+        { topic: null, selected: ["D"], correct: ["D"] },
+        {
+          topic: "Hematopoiesis",
+          selected: ["A", "B"],
+          correct: ["B", "A"],
+        },
+        {
+          topic: "Hematopoiesis",
+          selected: ["A"],
+          correct: ["A", "B"],
+        },
       ]),
     ).toEqual([
       {
@@ -17,6 +27,13 @@ describe("topic accuracy", () => {
         total: 1,
         missed: 1,
         score: 0,
+      },
+      {
+        topic: "Hematopoiesis",
+        correct: 1,
+        total: 2,
+        missed: 1,
+        score: 50,
       },
       {
         topic: "Renal filtration",

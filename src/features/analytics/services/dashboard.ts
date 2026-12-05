@@ -1,4 +1,5 @@
 import type { DashboardData, DashboardSourceData } from "../schemas/dashboard";
+import { areChoiceSetsEqual } from "@/shared/lib/answer-matching";
 
 type ScoreCounts = {
   correct: number;
@@ -38,7 +39,7 @@ export function buildDashboard(
     questionsByJob.set(question.job_id, jobQuestions);
   }
 
-  const answersBySession = new Map<string, Map<string, string | null>>();
+  const answersBySession = new Map<string, Map<string, string[] | null>>();
   for (const answer of source.answers) {
     const sessionAnswers = answersBySession.get(answer.session_id) ?? new Map();
     sessionAnswers.set(answer.question_id, answer.selected);
@@ -76,7 +77,7 @@ export function buildDashboard(
 
     for (const question of questions) {
       const selected = sessionAnswers?.get(question.id);
-      const isCorrect = selected === question.correct;
+      const isCorrect = areChoiceSetsEqual(selected ?? null, question.correct);
       const isConfiguredTopic = config.topic_id
         ? topicsById.get(config.topic_id)
         : undefined;

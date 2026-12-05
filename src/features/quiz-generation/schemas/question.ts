@@ -1,14 +1,23 @@
 import { z } from "zod";
 
 export const questionTypeValues = [
+  "single-best-answer",
+  "multiple-answer",
+  "clinical-vignette",
   "anatomy",
   "mechanism",
   "disease",
   "pharmacology",
+] as const;
+
+export const aiQuestionTypeValues = [
+  "single-best-answer",
+  "multiple-answer",
   "clinical-vignette",
 ] as const;
 
 export const questionChoiceIdValues = ["A", "B", "C", "D", "E"] as const;
+export const answerModeValues = ["single", "multiple"] as const;
 
 const questionTypeSchema = z.preprocess(
   (value) =>
@@ -28,9 +37,14 @@ export const questionChoiceSchema = z.object({
 
 export const generatedQuestionSchema = z.object({
   type: questionTypeSchema,
+  answerMode: z.enum(answerModeValues),
   stem: z.string().trim().min(20).max(5000),
   choices: z.array(questionChoiceSchema).min(4).max(5),
-  correct: z.enum(questionChoiceIdValues),
+  correct: z
+    .array(z.enum(questionChoiceIdValues))
+    .min(1)
+    .max(5)
+    .refine((ids) => new Set(ids).size === ids.length),
   explanation: z.string().trim().min(20).max(5000),
   distractorNotes: z.record(z.string(), z.string()),
   subject: z.string().trim().min(1).optional(),

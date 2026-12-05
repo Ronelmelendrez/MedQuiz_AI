@@ -78,7 +78,7 @@ export async function getExamSessionRepository(
   const { data: questions, error: questionsError } = await supabase
     .from("questions")
     .select(
-      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
+      "id,job_id,type,answer_mode,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
     )
     .eq("job_id", session.job_id)
     .eq("validation_status", "auto-validated")
@@ -103,9 +103,10 @@ export async function getExamSessionRepository(
     id: question.id,
     jobId: question.job_id,
     type: question.type,
+    answerMode: question.answer_mode,
     stem: question.stem,
     choices: question.choices,
-    correct: question.correct,
+    correct: question.correct as string[],
     explanation: question.explanation,
     distractorNotes: question.distractor_notes,
     subject: question.subject ?? undefined,
@@ -151,7 +152,7 @@ export async function autosaveAnswerRepository(input: {
 
   const { data: question, error: questionError } = await supabase
     .from("questions")
-    .select("id,job_id")
+    .select("id,job_id,answer_mode,choices")
     .eq("id", input.questionId)
     .eq("job_id", session.job_id)
     .eq("is_source_deleted", false)
@@ -160,6 +161,15 @@ export async function autosaveAnswerRepository(input: {
   if (questionError || !question) {
     throw new Error("Question not found in this exam");
   }
+  const selected = input.selected ?? [];
+  const choices = question.choices as Array<{ id: string }>;
+  const validChoiceIds = new Set(choices.map((choice) => choice.id));
+  if (
+    (question.answer_mode === "single" && selected.length > 1) ||
+    selected.some((choiceId) => !validChoiceIds.has(choiceId))
+  ) {
+    throw new Error("Selected answers do not match this question.");
+  }
 
   const { error } = await supabase
     .from("answers")
@@ -167,7 +177,7 @@ export async function autosaveAnswerRepository(input: {
       {
         session_id: input.sessionId,
         question_id: input.questionId,
-        selected: input.selected,
+        selected: selected.length > 0 ? selected : null,
         flagged: input.flagged,
         time_spent: input.timeSpent,
         updated_at: new Date().toISOString(),

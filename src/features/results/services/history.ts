@@ -1,18 +1,20 @@
+import { areChoiceSetsEqual } from "@/shared/lib/answer-matching";
+
 type ScorableQuestion = {
   id: string;
-  correct: string;
+  correct: string[];
 };
 
 export function scoreHistorySession(
   questions: ScorableQuestion[],
-  answers: Map<string, string | null>,
+  answers: Map<string, string[] | null>,
   submitted: boolean,
 ) {
-  const correctCount = questions.filter(
-    (question) => answers.get(question.id) === question.correct,
+  const correctCount = questions.filter((question) =>
+    areChoiceSetsEqual(answers.get(question.id) ?? null, question.correct),
   ).length;
   const answeredCount = questions.filter(
-    (question) => answers.get(question.id) != null,
+    (question) => (answers.get(question.id)?.length ?? 0) > 0,
   ).length;
 
   return {

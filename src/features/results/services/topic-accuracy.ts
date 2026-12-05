@@ -1,7 +1,9 @@
+import { areChoiceSetsEqual } from "@/shared/lib/answer-matching";
+
 type TopicAccuracyItem = {
   topic: string | null;
-  selected: string | null;
-  correct: string;
+  selected: string[] | null;
+  correct: string[];
 };
 
 export function buildTopicAccuracy(items: TopicAccuracyItem[]) {
@@ -11,7 +13,7 @@ export function buildTopicAccuracy(items: TopicAccuracyItem[]) {
     const topic = item.topic?.trim() || "Uncategorized";
     const counts = countsByTopic.get(topic) ?? { correct: 0, total: 0 };
     counts.total += 1;
-    if (item.selected === item.correct) counts.correct += 1;
+    if (areChoiceSetsEqual(item.selected, item.correct)) counts.correct += 1;
     countsByTopic.set(topic, counts);
   }
 

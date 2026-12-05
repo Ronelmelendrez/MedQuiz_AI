@@ -30,13 +30,13 @@ function makeSource(): DashboardSourceData {
       {
         id: "00000000-0000-4000-8000-000000000021",
         job_id: jobId,
-        correct: "A",
+        correct: ["A"],
         topic: "Neuroanatomy",
       },
       {
         id: "00000000-0000-4000-8000-000000000022",
         job_id: jobId,
-        correct: "B",
+        correct: ["B"],
         topic: "Neuroanatomy",
       },
     ],
@@ -44,17 +44,17 @@ function makeSource(): DashboardSourceData {
       {
         session_id: "00000000-0000-4000-8000-000000000011",
         question_id: "00000000-0000-4000-8000-000000000021",
-        selected: "A",
+        selected: ["A"],
       },
       {
         session_id: "00000000-0000-4000-8000-000000000011",
         question_id: "00000000-0000-4000-8000-000000000022",
-        selected: "A",
+        selected: ["A"],
       },
       {
         session_id: "00000000-0000-4000-8000-000000000012",
         question_id: "00000000-0000-4000-8000-000000000021",
-        selected: "A",
+        selected: ["A"],
       },
       {
         session_id: "00000000-0000-4000-8000-000000000012",

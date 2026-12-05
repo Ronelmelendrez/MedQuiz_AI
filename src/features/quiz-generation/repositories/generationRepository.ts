@@ -5,6 +5,7 @@ import {
   questionChoiceIdValues,
   questionChoiceSchema,
   questionTypeValues,
+  answerModeValues,
   type GeneratedQuestion,
   type StoredQuestion,
 } from "../schemas/question";
@@ -13,9 +14,10 @@ const insertedQuestionSchema = z.object({
   id: z.string().uuid(),
   job_id: z.string().uuid(),
   type: z.enum(questionTypeValues),
+  answer_mode: z.enum(answerModeValues),
   stem: z.string(),
   choices: z.array(questionChoiceSchema),
-  correct: z.enum(questionChoiceIdValues),
+  correct: z.array(z.enum(questionChoiceIdValues)),
   explanation: z.string(),
   distractor_notes: z.record(z.string(), z.string()),
   subject: z.string().nullable(),
@@ -64,7 +66,7 @@ export async function createGenerationJobRepository(
       status: "queued",
       stage: "Retrieving source sections",
       model,
-      prompt_version: "medquiz-question-v2",
+      prompt_version: "medquiz-question-v3",
     })
     .select("id,status,stage,produced,validated,error")
     .single();
@@ -165,6 +167,7 @@ export async function insertValidatedQuestionsRepository(
       ),
       p_questions: questions.map((question) => ({
         type: question.type,
+        answer_mode: question.answerMode,
         stem: question.stem,
         choices: question.choices,
         correct: question.correct,
@@ -199,6 +202,7 @@ export async function insertValidatedQuestionsRepository(
       id: row.id,
       jobId: row.job_id,
       type: row.type,
+      answerMode: row.answer_mode,
       stem: row.stem,
       choices: row.choices,
       correct: row.correct,

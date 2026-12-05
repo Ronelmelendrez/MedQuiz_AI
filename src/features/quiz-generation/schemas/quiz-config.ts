@@ -13,6 +13,7 @@ export const cognitiveLevelSchema = z.enum([
 export const formatSchema = z.enum([
   "single-best-answer",
   "multiple-answer",
+  "situational",
   "mixed",
 ]);
 export const sourceModeSchema = z.enum(["material-only", "reference-assisted"]);
