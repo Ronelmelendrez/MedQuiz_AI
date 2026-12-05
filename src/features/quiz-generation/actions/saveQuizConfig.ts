@@ -5,6 +5,7 @@ import type { Result } from "@/shared/lib/result";
 import { createClient } from "@/server/supabase/server";
 import { parseOutline } from "@/features/materials";
 import { parseQuizConfig } from "../services/quiz-config";
+import { getApprovedMaterialSourcesRepository } from "../repositories/materialReadinessRepository";
 import { createQuizConfigRepository } from "../repositories/quiz-configRepository";
 import type { QuizConfig } from "../schemas/quiz-config";
 
@@ -64,37 +65,16 @@ export async function saveQuizConfigAction(
   const materialIds = [
     ...new Set(parsed.data.sourceSections.map((source) => source.materialId)),
   ];
-  const { data: sourceMaterials, error: materialsError } = await supabase
-    .from("materials")
-    .select("id,topic_id,status,page_count")
-    .eq("user_id", userId)
-    .in("id", materialIds);
-
-  if (materialsError) {
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL",
-        message: "Could not verify the study source.",
-      },
-    };
-  }
-
-  const materialsById = new Map(
-    (sourceMaterials ?? []).map((material) => [material.id, material]),
+  const materialSources = await getApprovedMaterialSourcesRepository(
+    supabase,
+    userId,
+    materialIds,
   );
-  if (materialsById.size !== materialIds.length) {
-    return {
-      ok: false,
-      error: {
-        code: "FORBIDDEN",
-        message: "One or more selected materials are not available.",
-      },
-    };
-  }
+  if (!materialSources.ok) return materialSources;
+  const materialsById = materialSources.value;
 
   const topicIds = [
-    ...new Set((sourceMaterials ?? []).map((material) => material.topic_id)),
+    ...new Set([...materialsById.values()].map((material) => material.topicId)),
   ];
   const { data: sourceTopics, error: topicsError } = await supabase
     .from("topics")
@@ -115,17 +95,17 @@ export async function saveQuizConfigAction(
 
   for (const source of parsed.data.sourceSections) {
     const material = materialsById.get(source.materialId);
-    if (!material || material.status !== "ready") {
+    if (!material) {
       return {
         ok: false,
         error: {
-          code: "VALIDATION",
-          message: "Selected material is not ready for quiz generation.",
+          code: "FORBIDDEN",
+          message: "One or more selected materials are not available.",
         },
       };
     }
 
-    const materialTopic = topicsById.get(material.topic_id);
+    const materialTopic = topicsById.get(material.topicId);
     if (
       !materialTopic ||
       materialTopic.subject_id !== parsed.data.subjectId ||
@@ -142,7 +122,7 @@ export async function saveQuizConfigAction(
 
     if (
       (source.pageRangeStart !== null || source.pageRangeEnd !== null) &&
-      material.page_count === null
+      material.pageCount === null
     ) {
       return {
         ok: false,
@@ -154,9 +134,9 @@ export async function saveQuizConfigAction(
     }
 
     if (
-      material.page_count !== null &&
-      ((source.pageRangeStart ?? 1) > material.page_count ||
-        (source.pageRangeEnd ?? material.page_count) > material.page_count)
+      material.pageCount !== null &&
+      ((source.pageRangeStart ?? 1) > material.pageCount ||
+        (source.pageRangeEnd ?? material.pageCount) > material.pageCount)
     ) {
       return {
         ok: false,
@@ -215,8 +195,8 @@ export async function saveQuizConfigAction(
       source.pageRangeStart ?? 1,
     );
     const effectiveEnd = Math.min(
-      selectedSection.endPage ?? material.page_count ?? Number.MAX_SAFE_INTEGER,
-      source.pageRangeEnd ?? material.page_count ?? Number.MAX_SAFE_INTEGER,
+      selectedSection.endPage ?? material.pageCount ?? Number.MAX_SAFE_INTEGER,
+      source.pageRangeEnd ?? material.pageCount ?? Number.MAX_SAFE_INTEGER,
     );
     if (effectiveStart > effectiveEnd) {
       return {

@@ -1,8 +1,8 @@
 # Material ingestion foundation
 
 The ingestion foundation and generation approval boundary are implemented
-locally. Durable text-extraction orchestration is also implemented locally.
-No OCR worker is started, and no migration is applied to production.
+locally. Durable text extraction, OCR, and Groq visual analysis are implemented
+locally. No migration is applied to production.
 
 ## Schema and invariants
 
@@ -15,10 +15,11 @@ No OCR worker is started, and no migration is applied to production.
   fencing counter allows only its current ingestion attempt to persist results.
 - `material_pages` stores source positions, immutable completed extraction
   text and metadata, separately editable corrected text, extraction confidence,
+  separate visual-analysis status, description, provider, model, and version,
   and page review state. Confidence is normalized to the inclusive range 0–1.
   The current text parsers do not provide calibrated confidence, so their
-  confidence values remain null rather than implying certainty; OCR results
-  will provide a score.
+  confidence values remain null rather than implying certainty; Tesseract OCR
+  results provide a normalized score.
   PDF pages use `pdf_text` or `ocr`; DOCX/PPTX extraction can continue through
   `docx_text` and `pptx_text`.
 - `material_chunk_sets` separates staged, active, and obsolete index versions.
@@ -112,7 +113,7 @@ questions, answers, scores, and attempts are not read or modified by this
 migration. Existing non-ready materials remain unapproved and are not made
 generation-ready by the backfill.
 
-## State and worker contract for the next implementation phase
+## Material ingestion and visual analysis
 
 ### Ingestion job
 
@@ -126,63 +127,52 @@ source data is never overwritten.
 ### Page review
 
 Extraction creates pending page records. A user may correct
-`corrected_text` without changing `original_text`. Pages can move from
-`pending` to `needs_correction` and then to `approved`; failed or missing pages
+`corrected_text` without changing `original_text`. Visual descriptions are
+stored separately from extracted text and included in quiz chunks. The page
+reader shows the description and its provider/model. Visual-analysis pages
+remain pending until the user reviews and approves them. Pages with failed or
+pending visual analysis cannot be approved, and failed or missing text pages
 cannot be approved. The material remains unapproved until all pages for the
 job are completed and approved and its staged chunk set is activated.
 
 ### Worker boundary
 
-The Next.js server owns authorization, job creation and leasing, file access,
-database persistence, retries, review, chunk staging, and activation. It sends
-the worker a job identifier and rendered page batches; the worker has no
-Supabase credentials, direct storage access, or database write capability.
+The Next.js server owns authorization, job creation and leasing, private file
+access, database persistence, retries, review, chunk staging, and activation.
+The local PDFium/Tesseract worker has no Supabase credentials, direct storage
+access, or database write capability.
 
-The application continues using `pdf-parse` for selectable text and uses
-PDF.js (or a compatible renderer) to inspect and render only pages requiring
-OCR. Rendered page images, not database credentials or direct storage access,
-are sent to the worker.
+The application extracts selectable PDF text with `pdf-parse`, asks the worker
+to OCR only pages with fewer than 80 meaningful selectable characters, and
+asks it to identify pages containing image, shading, or sufficiently complex
+vector objects. Only candidate page images are rendered, in batches of at most
+three, at a bounded resolution and size. Groq Vision analyzes up to three
+single-page requests concurrently to reduce latency while controlling token
+use, and retries rate-limited requests using Groq's suggested delay. Groq Vision (`AI_VISION_MODEL`,
+default `qwen/qwen3.8-27b`) receives these rendered images as inline image data;
+the original PDF and private storage URL are not sent to Groq. Groq is asked to
+describe only meaningful educational visuals and not infer unreadable labels.
+The worker performs Tesseract OCR on up to four rendered pages concurrently.
 
-The worker returns a versioned result containing:
+`POST /process` accepts the PDF and `X-OCR-Pages` JSON header, and returns
+Tesseract results plus visual candidate page numbers. `POST /render` accepts
+the PDF and `X-Visual-Pages` JSON header with no more than three pages, and
+returns bounded JPEG page images as base64. Both endpoints require the worker
+bearer token when hosted off loopback. The Next.js server validates each
+response against the requested page set before it persists anything.
 
-- job identifier and worker-contract version;
-- one result per source position, with optional PDF page number;
-- OCR text and normalized confidence in `[0, 1]` for each requested page.
-  Direct `pdf_text` results remain owned by the Next.js extraction pipeline;
-- a page-level outcome and a bounded error code/message for failures.
+Visual-analysis status and the original Groq description are stored separately
+from extracted/corrected page text with provider, model, and processing version
+metadata. The generated chunk content combines the effective page text with
+the visual description; original extracted text remains unchanged. Groq
+success never approves a page automatically. Quiz generation continues to
+retrieve only from an approved active chunk set and to validate source chunk
+citations before its atomic insert.
 
-The deployment-independent transport is a service-authenticated
-`POST /v1/ocr/pages` multipart request. A JSON manifest carries the contract
-version, ingestion job ID, batch ID, and per-page page number, idempotency key,
-and part name:
-
-```json
-{
-  "contractVersion": 1,
-  "ingestionJobId": "job-uuid",
-  "batchId": "batch-uuid",
-  "pages": [
-    {
-      "pageNumber": 3,
-      "idempotencyKey": "job-uuid:page:3",
-      "partName": "page-3"
-    }
-  ]
-}
-```
-
-Each rendered image is a separate `image/png` part. The worker returns a JSON
-result with the same job/batch IDs and one outcome per requested page.
-Successful outcomes contain OCR text and normalized confidence; failed
-outcomes contain a bounded error code/message. Retries use stable per-page
-idempotency keys so an interrupted batch can be retried without duplicating
-database rows.
-
-The coordinator validates the response against the job and expected pages
-before persisting it. The worker only receives rendered page images and has no
-Supabase credentials, storage URL, or user authorization responsibility. Local
-development may run PaddleOCR on the developer machine; production can later
-run the same protocol in a dedicated service or container.
+Quiz questions use `AI_MODEL` (default `openai/gpt-oss-120b`); topic outlines
+use the faster `AI_OUTLINE_MODEL` (default `openai/gpt-oss-20b`) at the same
+Groq-compatible base URL. Keep `AI_API_KEY`, `AI_MODEL`, `AI_OUTLINE_MODEL`,
+and `AI_VISION_MODEL` server-side.
 
 ## Migration and rollback plan
 
@@ -195,7 +185,8 @@ run the same protocol in a dedicated service or container.
    history deliberately. Do not run a blanket migration push that also applies
    the unrelated pending Histology and admin-report migrations.
 4. Verify row counts, owners, active legacy sets, pending review states, and
-   unchanged chunk/question/attempt counts before enabling the OCR worker.
+   unchanged chunk/question/attempt counts before enabling worker and Groq
+   visual analysis.
 5. After a successful activation, keep the prior chunk set marked obsolete for
    historical source references; do not delete page, job, or chunk-set records
    as routine cleanup.
@@ -212,7 +203,8 @@ Historical quiz tables are outside the migration and must remain unchanged.
 
 ## Verification before deployment
 
-- Apply the migration to a disposable local Supabase database and run the
+- Apply migrations through `202612050002_material_visual_analysis.sql` to a
+  disposable local Supabase database and run the
   database lint and RLS tests.
 - Test unauthorized cross-user reads/writes, immutable completed source text,
   rejection of incomplete/unreviewed pages, rejection of invalid page or

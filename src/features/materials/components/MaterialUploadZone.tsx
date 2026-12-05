@@ -51,7 +51,13 @@ export function MaterialUploadZone({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  function getStatusClassName(status: Material["status"]) {
+  function getStatusClassName(
+    status: Material["status"],
+    reviewStatus: Material["reviewStatus"],
+  ) {
+    if (status === "ready" && reviewStatus !== "approved") {
+      return "bg-flag/10 text-flag";
+    }
     if (status === "ready") return "bg-correct/10 text-correct";
     if (status === "failed") return "bg-destructive/10 text-destructive";
     if (status === "parsing") return "bg-flag/10 text-flag";
@@ -75,6 +81,7 @@ export function MaterialUploadZone({
     setStage("Preparing signed upload");
 
     const prepared = await createSignedMaterialUploadAction({
+      requestId: crypto.randomUUID(),
       topicId,
       fileName: file.name,
       contentType,
@@ -87,34 +94,34 @@ export function MaterialUploadZone({
       return;
     }
 
-    setStage("Uploading");
-    const supabase = createClient();
-    const { error: uploadError } = await supabase.storage
-      .from("medquiz-materials")
-      .uploadToSignedUrl(prepared.value.path, prepared.value.token, file);
+    if (!prepared.value.alreadyUploaded) {
+      setStage("Uploading");
+      const supabase = createClient();
+      const { error: uploadError } = await supabase.storage
+        .from("medquiz-materials")
+        .uploadToSignedUrl(prepared.value.path, prepared.value.token, file);
 
-    if (uploadError) {
-      await updateMaterialStatusAction({
-        materialId: prepared.value.materialId,
-        status: "failed",
-      });
-      setError("Upload failed. Please try again.");
-      setStage(null);
-      return;
+      if (uploadError) {
+        const failed = await updateMaterialStatusAction({
+          materialId: prepared.value.materialId,
+          status: "failed",
+        });
+        setError(
+          failed.ok
+            ? "Upload failed. Please try again."
+            : `Upload failed. ${failed.error.message}`,
+        );
+        setStage(null);
+        router.refresh();
+        return;
+      }
     }
 
-    await updateMaterialStatusAction({
-      materialId: prepared.value.materialId,
-      status: "uploaded",
-    });
-    await updateMaterialStatusAction({
-      materialId: prepared.value.materialId,
-      status: "parsing",
-    });
-    setStage("Extracting outline");
+    setStage("Extracting text, analyzing visuals, and creating outline");
 
     const extracted = await extractMaterialOutlineAction({
       materialId: prepared.value.materialId,
+      jobId: prepared.value.jobId,
     });
     if (!extracted.ok) {
       setError(extracted.error.message);
@@ -123,9 +130,9 @@ export function MaterialUploadZone({
       return;
     }
 
-    setStage("Ready");
+    setStage("Extracted · page review required");
     router.refresh();
-    window.setTimeout(() => setStage(null), 1200);
+    window.setTimeout(() => setStage(null), 2500);
   }
 
   function handleFiles(files: FileList | null) {
@@ -248,6 +255,11 @@ export function MaterialUploadZone({
                 );
                 const selectedCount =
                   outline?.items.filter((item) => item.selected).length ?? 0;
+                const statusLabel =
+                  material.status === "ready" &&
+                  material.reviewStatus !== "approved"
+                    ? "Review required"
+                    : material.status;
 
                 return (
                   <li
@@ -273,10 +285,13 @@ export function MaterialUploadZone({
                         variant="secondary"
                         className={cn(
                           "shrink-0 capitalize",
-                          getStatusClassName(material.status),
+                          getStatusClassName(
+                            material.status,
+                            material.reviewStatus,
+                          ),
                         )}
                       >
-                        {material.status}
+                        {statusLabel}
                       </Badge>
                       <Button
                         type="button"
@@ -296,6 +311,8 @@ export function MaterialUploadZone({
                         {outline
                           ? `${selectedCount} of ${outline.items.length} sections selected · ${outline.status}`
                           : "No topic outline reviewed yet"}
+                        {material.reviewStatus !== "approved" &&
+                          " · page review required before quiz generation"}
                       </p>
                       <Button asChild size="sm" variant="outline">
                         <Link href={`/library/${material.id}`}>

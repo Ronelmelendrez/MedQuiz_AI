@@ -1,7 +1,9 @@
 export { MaterialUploadZone } from "./components/MaterialUploadZone";
 export { MaterialDetailView } from "./components/MaterialDetailView";
+export { MaterialReader } from "./components/MaterialReader";
 export type {
   Material,
+  MaterialPage,
   MaterialStatus,
   MaterialUploadInput,
 } from "./schemas/material";

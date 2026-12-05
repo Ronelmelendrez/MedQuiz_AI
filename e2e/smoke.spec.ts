@@ -22,7 +22,16 @@ test("marketing page has primary actions", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Create your account" }).first(),
   ).toBeInViewport();
-  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+  const loginLink = page.getByRole("link", {
+    name: "Log in",
+    includeHidden: true,
+  });
+  await expect(loginLink).toHaveAttribute("href", "/auth/login");
+  if ((page.viewportSize()?.width ?? 0) < 640) {
+    await expect(loginLink).toBeHidden();
+  } else {
+    await expect(loginLink).toBeVisible();
+  }
   await expect(
     page.getByRole("heading", {
       name: "Turn your course materials into an intentional study loop.",
@@ -43,7 +52,9 @@ test("marketing page has primary actions", async ({ page }) => {
 test("login page is accessible", async ({ page }) => {
   await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
 
-  await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
-  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Sign in to MedQuiz" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
 });

@@ -2,16 +2,20 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import type { Result } from "@/shared/lib/result";
+import type { AppError, Result } from "@/shared/lib/result";
 import { log } from "@/shared/lib/logger";
 import { createClient } from "@/server/supabase/server";
 import { getPublicEnv } from "@/shared/config/env";
 import { generateQuestionsWithAi } from "@/server/ai/question-generation";
 import { parseOutline, type OutlineItem } from "@/features/materials";
 import { validateGeneratedQuestion } from "../services/question-validation";
-import { filterChunksToSourceScope } from "../services/source-retrieval";
+import {
+  filterChunksToActiveSets,
+  filterChunksToSourceScope,
+} from "../services/source-retrieval";
 import { sourceSectionSchema } from "../schemas/quiz-config";
 import type { SourceChunk } from "../services/source-retrieval";
+import { getApprovedMaterialSourcesRepository } from "../repositories/materialReadinessRepository";
 import {
   cancelGenerationJobRepository,
   createGenerationJobRepository,
@@ -81,10 +85,40 @@ async function isGenerationCancelled(userId: string, jobId: string) {
   return job.status === "cancelled";
 }
 
+async function verifyApprovedSourceSnapshot(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  activeChunkSetIds: ReadonlyMap<string, string>,
+) {
+  const currentSources = await getApprovedMaterialSourcesRepository(
+    supabase,
+    userId,
+    [...activeChunkSetIds.keys()],
+  );
+  if (!currentSources.ok) {
+    throw new Error(currentSources.error.message);
+  }
+
+  for (const [materialId, chunkSetId] of activeChunkSetIds) {
+    if (currentSources.value.get(materialId)?.activeChunkSetId !== chunkSetId) {
+      throw new Error(
+        "A selected material changed during generation. Please try again.",
+      );
+    }
+  }
+}
+
 class GenerationCancelledError extends Error {
   constructor() {
     super("Generation was cancelled.");
     this.name = "GenerationCancelledError";
+  }
+}
+
+class AtomicGenerationInsertError extends Error {
+  constructor(readonly appError: AppError) {
+    super(appError.message);
+    this.name = "AtomicGenerationInsertError";
   }
 }
 
@@ -155,20 +189,28 @@ async function processGenerationJob(
     const sourceMaterialIds = [
       ...new Set(sourceSections.map((section) => section.materialId)),
     ];
+    const approvedSources = await getApprovedMaterialSourcesRepository(
+      supabase,
+      userId,
+      sourceMaterialIds,
+    );
+    if (!approvedSources.ok) {
+      throw new Error(approvedSources.error.message);
+    }
+
+    const activeChunkSetIds = new Map(
+      [...approvedSources.value.values()].map((material) => [
+        material.id,
+        material.activeChunkSetId,
+      ]),
+    );
     const sourceChunks: SourceChunk[] = [];
     const sourceOutlines = new Map<string, OutlineItem[]>();
 
     for (const materialId of sourceMaterialIds) {
-      const { data: material, error: materialError } = await supabase
-        .from("materials")
-        .select("id,status,page_count")
-        .eq("id", materialId)
-        .eq("user_id", userId)
-        .maybeSingle();
-
-      if (materialError) throw materialError;
-      if (!material || material.status !== "ready") {
-        throw new Error("A selected material is no longer ready.");
+      const material = approvedSources.value.get(materialId);
+      if (!material) {
+        throw new Error("One or more selected materials are not available.");
       }
 
       const materialScopes = sourceSections.filter(
@@ -178,11 +220,11 @@ async function processGenerationJob(
         (section) =>
           section.pageRangeStart !== null || section.pageRangeEnd !== null,
       );
-      if (hasPageRange && material.page_count === null) {
+      if (hasPageRange && material.pageCount === null) {
         throw new Error("Page ranges are not available for this material.");
       }
-      if (material.page_count !== null) {
-        const pageCount = material.page_count;
+      if (material.pageCount !== null) {
+        const pageCount = material.pageCount;
         if (
           materialScopes.some(
             (section) =>
@@ -218,8 +260,11 @@ async function processGenerationJob(
       for (let offset = 0; ; offset += 1000) {
         const { data, error: chunkError } = await supabase
           .from("material_chunks")
-          .select("id,page,content,material_id,chunk_index,section_id")
+          .select(
+            "id,page,content,material_id,chunk_index,section_id,chunk_set_id",
+          )
           .eq("material_id", materialId)
+          .eq("chunk_set_id", material.activeChunkSetId)
           .order("chunk_index", { ascending: true })
           .range(offset, offset + 999);
 
@@ -230,8 +275,14 @@ async function processGenerationJob(
       }
     }
 
-    const filteredSources = filterChunksToSourceScope(
+    await verifyApprovedSourceSnapshot(supabase, userId, activeChunkSetIds);
+
+    const activeSourceChunks = filterChunksToActiveSets(
       sourceChunks,
+      activeChunkSetIds,
+    );
+    const filteredSources = filterChunksToSourceScope(
+      activeSourceChunks,
       sourceSections,
       sourceOutlines,
     );
@@ -312,6 +363,8 @@ async function processGenerationJob(
       throw new Error("No questions passed source and schema validation.");
     }
 
+    await verifyApprovedSourceSnapshot(supabase, userId, activeChunkSetIds);
+
     if (await isGenerationCancelled(userId, job.id)) {
       throw new GenerationCancelledError();
     }
@@ -323,11 +376,14 @@ async function processGenerationJob(
       validated: validQuestions.length,
     });
 
-    await insertValidatedQuestionsRepository(
+    const insertResult = await insertValidatedQuestionsRepository(
       job.id,
       validQuestions,
-      config.source_mode,
+      activeChunkSetIds,
     );
+    if (!insertResult.ok) {
+      throw new AtomicGenerationInsertError(insertResult.error);
+    }
 
     await updateGenerationJobRepository(userId, job.id, {
       status: "completed",
@@ -373,6 +429,10 @@ async function processGenerationJob(
     }
 
     const message = getGenerationErrorMessage(caughtError);
+    const appError =
+      caughtError instanceof AtomicGenerationInsertError
+        ? caughtError.appError
+        : { code: "INTERNAL" as const, message };
     await updateGenerationJobRepository(userId, job.id, {
       status: "failed",
       stage: "Generation failed",
@@ -388,10 +448,7 @@ async function processGenerationJob(
     });
     return {
       ok: false as const,
-      error: {
-        code: "INTERNAL" as const,
-        message,
-      },
+      error: appError,
     };
   }
 }
@@ -417,6 +474,42 @@ export async function createQuizGenerationJobAction(
 
   try {
     const config = await getOwnedConfig(parsed.data.configId, auth.userId);
+    const parsedSourceSections = z
+      .array(sourceSectionSchema)
+      .max(100)
+      .safeParse(config.source_sections);
+    if (!parsedSourceSections.success) {
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "The saved source selection is invalid.",
+        },
+      };
+    }
+    if (parsedSourceSections.data.length === 0) {
+      return {
+        ok: false,
+        error: {
+          code: "VALIDATION",
+          message: "Select a study material before generating.",
+        },
+      };
+    }
+
+    const approvedSources = await getApprovedMaterialSourcesRepository(
+      auth.supabase,
+      auth.userId,
+      [
+        ...new Set(
+          parsedSourceSections.data.map((section) => section.materialId),
+        ),
+      ],
+    );
+    if (!approvedSources.ok) {
+      return { ok: false, error: approvedSources.error };
+    }
+
     const env = getPublicEnv();
     const job = await createGenerationJobRepository(
       auth.userId,

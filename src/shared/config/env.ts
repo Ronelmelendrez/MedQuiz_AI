@@ -10,6 +10,8 @@ const envSchema = z.object({
     .optional()
     .default("https://api.groq.com/openai/v1"),
   AI_MODEL: z.string().optional().default("openai/gpt-oss-120b"),
+  AI_OUTLINE_MODEL: z.string().optional().default("openai/gpt-oss-20b"),
+  AI_VISION_MODEL: z.string().optional().default("qwen/qwen3.8-27b"),
 });
 
 const parsed = envSchema.safeParse({
@@ -19,6 +21,8 @@ const parsed = envSchema.safeParse({
   AI_API_KEY: process.env.AI_API_KEY,
   AI_BASE_URL: process.env.AI_BASE_URL,
   AI_MODEL: process.env.AI_MODEL,
+  AI_OUTLINE_MODEL: process.env.AI_OUTLINE_MODEL,
+  AI_VISION_MODEL: process.env.AI_VISION_MODEL,
 });
 
 export const hasEnvVars = parsed.success;

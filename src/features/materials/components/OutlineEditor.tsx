@@ -149,10 +149,14 @@ export function OutlineEditor({
             type="button"
             variant="outline"
             onClick={extract}
-            disabled={isPending || materialStatus === "parsing"}
+            disabled={isPending}
           >
             <RefreshCw className={isPending ? "animate-spin" : undefined} />
-            {isPending ? "Extracting outline..." : "Re-extract outline"}
+            {isPending
+              ? "Extracting outline..."
+              : materialStatus === "parsing"
+                ? "Resume extraction"
+                : "Re-extract outline"}
           </Button>
         </div>
 
@@ -205,7 +209,7 @@ export function OutlineEditor({
               </div>
             </div>
 
-            <ul className="max-h-[34rem] space-y-3 overflow-y-auto pr-1">
+            <ul className="max-h-[34rem] space-y-3 overflow-y-auto contain-paint pr-1">
               {items.map((item, index) => (
                 <li
                   key={`${item.title}-${index}`}

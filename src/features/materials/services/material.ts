@@ -96,6 +96,89 @@ export function chunkMaterialPages(
   return assignMaterialChunkSections(chunks, outlineItems);
 }
 
+export function buildMaterialIngestionPayload(
+  pages: Array<{
+    page: number | null;
+    text: string;
+    visualAnalysisText?: string | null;
+    extractionMethod?: "ocr";
+    confidence?: number;
+  }>,
+  extractionMethod: "pdf_text" | "docx_text" | "pptx_text",
+  outlineItems: OutlineItem[],
+) {
+  const sourceIndexByPage = new Map<number | null, number>();
+  const pageRecords = pages.map((sourcePage, index) => {
+    const { page, text } = sourcePage;
+    if (sourceIndexByPage.has(page)) {
+      throw new Error("Source page identifiers must be unique.");
+    }
+
+    const sourceIndex = index + 1;
+    sourceIndexByPage.set(page, sourceIndex);
+    const hasText = text.trim().length > 0;
+    const isOcrPage = sourcePage.extractionMethod === "ocr";
+    const hasVisualAnalysis = Boolean(sourcePage.visualAnalysisText?.trim());
+    if (
+      isOcrPage &&
+      (sourcePage.confidence === undefined ||
+        !Number.isFinite(sourcePage.confidence) ||
+        sourcePage.confidence < 0 ||
+        sourcePage.confidence > 1)
+    ) {
+      throw new Error(
+        "OCR pages must include a confidence score between 0 and 1.",
+      );
+    }
+    return {
+      source_index: sourceIndex,
+      page_number: page,
+      extraction_status:
+        hasText || isOcrPage || hasVisualAnalysis
+          ? ("completed" as const)
+          : ("missing" as const),
+      extraction_method:
+        hasText || isOcrPage || hasVisualAnalysis
+          ? isOcrPage
+            ? "ocr"
+            : extractionMethod
+          : null,
+      original_text: hasText || isOcrPage || hasVisualAnalysis ? text : null,
+      confidence: isOcrPage ? sourcePage.confidence : null,
+    };
+  });
+
+  const chunkPages = pages.map(({ page, text, visualAnalysisText }) => ({
+    page,
+    text: [
+      text,
+      visualAnalysisText?.trim()
+        ? `Visual analysis:\n${visualAnalysisText.trim()}`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  }));
+  const chunkRecords = chunkMaterialPages(chunkPages, outlineItems).map(
+    (chunk) => {
+      const sourceIndex = sourceIndexByPage.get(chunk.page);
+      if (sourceIndex === undefined) {
+        throw new Error("A generated chunk has no matching source page.");
+      }
+
+      return {
+        source_index: sourceIndex,
+        chunk_index: chunk.chunkIndex,
+        page: chunk.page,
+        section_id: chunk.sectionId,
+        content: chunk.content,
+      };
+    },
+  );
+
+  return { pages: pageRecords, chunks: chunkRecords };
+}
+
 function normalizeHeading(value: string) {
   return value
     .toLowerCase()

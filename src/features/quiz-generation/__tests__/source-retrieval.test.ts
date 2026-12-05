@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { OutlineItem } from "@/features/materials";
-import { filterChunksToSourceScope } from "../services/source-retrieval";
+import {
+  filterChunksToActiveSets,
+  filterChunksToSourceScope,
+} from "../services/source-retrieval";
 
 const materialId = "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e";
 
@@ -51,6 +54,24 @@ const outlineItems: OutlineItem[] = [
 ];
 
 describe("source-scoped chunk retrieval", () => {
+  it("uses only chunks belonging to the active set for each material", () => {
+    const versionedChunks = [
+      { ...chunks[0], chunk_set_id: "active-set" },
+      { ...chunks[1], chunk_set_id: "obsolete-set" },
+      { ...chunks[3], chunk_set_id: "other-active-set" },
+    ];
+
+    const result = filterChunksToActiveSets(
+      versionedChunks,
+      new Map([
+        [materialId, "active-set"],
+        ["86a71ea8-d754-4f2c-aaae-a2a8e8f19272", "current-other-set"],
+      ]),
+    );
+
+    expect(result.map((chunk) => chunk.id)).toEqual(["chunk-1"]);
+  });
+
   it("uses only the selected document by default", () => {
     const result = filterChunksToSourceScope(
       chunks,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildMaterialIngestionPayload,
   canUploadMaterial,
   chunkMaterialPages,
   formatMaterialSize,
@@ -93,6 +94,132 @@ describe("material upload service", () => {
       "d05745b4-1961-4fdb-ae55-2e98f0c5f6b8",
       "d05745b4-1961-4fdb-ae55-2e98f0c5f6b8",
     ]);
+  });
+
+  it("maps chunks to durable source-page records and flags empty pages", () => {
+    const staged = buildMaterialIngestionPayload(
+      [
+        {
+          page: 1,
+          text: "Chapter 1: Cardiac Cycle\nSystole begins.",
+        },
+        { page: 2, text: " \n " },
+      ],
+      "pdf_text",
+      [
+        {
+          id: "c78e0d4b-1605-4db4-bf98-b2708e3f3c24",
+          title: "Cardiac Cycle",
+          startPage: 1,
+          endPage: 1,
+          selected: true,
+        },
+      ],
+    );
+
+    expect(staged.pages).toEqual([
+      {
+        source_index: 1,
+        page_number: 1,
+        extraction_status: "completed",
+        extraction_method: "pdf_text",
+        original_text: "Chapter 1: Cardiac Cycle\nSystole begins.",
+        confidence: null,
+      },
+      {
+        source_index: 2,
+        page_number: 2,
+        extraction_status: "missing",
+        extraction_method: null,
+        original_text: null,
+        confidence: null,
+      },
+    ]);
+    expect(staged.chunks).toHaveLength(2);
+    expect(staged.chunks.every((chunk) => chunk.source_index === 1)).toBe(true);
+    expect(staged.chunks.map((chunk) => chunk.chunk_index)).toEqual([0, 1]);
+  });
+
+  it("records an empty but completed OCR page with its confidence", () => {
+    const staged = buildMaterialIngestionPayload(
+      [
+        {
+          page: 1,
+          text: "",
+          extractionMethod: "ocr",
+          confidence: 0,
+        },
+      ],
+      "pdf_text",
+      [],
+    );
+
+    expect(staged.pages).toEqual([
+      {
+        source_index: 1,
+        page_number: 1,
+        extraction_status: "completed",
+        extraction_method: "ocr",
+        original_text: "",
+        confidence: 0,
+      },
+    ]);
+    expect(staged.chunks).toEqual([]);
+  });
+
+  it("adds visual analysis to quiz chunks without merging it into extracted text", () => {
+    const staged = buildMaterialIngestionPayload(
+      [
+        {
+          page: 1,
+          text: "The heart pumps blood.",
+          visualAnalysisText:
+            "The diagram labels the right and left ventricles.",
+        },
+      ],
+      "pdf_text",
+      [],
+    );
+
+    expect(staged.pages[0]?.original_text).toBe("The heart pumps blood.");
+    expect(staged.chunks[0]?.content).toContain(
+      "Visual analysis:\nThe diagram labels the right and left ventricles.",
+    );
+  });
+
+  it("uses visual analysis to make an otherwise image-only page reviewable", () => {
+    const staged = buildMaterialIngestionPayload(
+      [
+        {
+          page: 1,
+          text: "",
+          visualAnalysisText:
+            "The chart compares systolic and diastolic pressure.",
+        },
+      ],
+      "pdf_text",
+      [],
+    );
+
+    expect(staged.pages[0]).toMatchObject({
+      extraction_status: "completed",
+      extraction_method: "pdf_text",
+      original_text: "",
+    });
+    expect(staged.chunks[0]?.content).toContain("systolic and diastolic");
+  });
+
+  it("rejects duplicate source-page identifiers", () => {
+    expect(() =>
+      buildMaterialIngestionPayload(
+        [
+          { page: null, text: "First page" },
+          { page: null, text: "Second page" },
+        ],
+        "docx_text",
+        [],
+      ),
+    ).toThrow("Source page identifiers must be unique.");
   });
 
   it("validates material metadata", () => {

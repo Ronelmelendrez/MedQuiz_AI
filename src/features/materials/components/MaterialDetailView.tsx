@@ -6,7 +6,11 @@ import {
   CheckCircle2,
   FileText,
 } from "lucide-react";
-import type { Material, MaterialStatus } from "../schemas/material";
+import type {
+  Material,
+  MaterialPage,
+  MaterialStatus,
+} from "../schemas/material";
 import type { MaterialOutline } from "../schemas/outline";
 import { formatMaterialSize } from "../services/material";
 import { Badge } from "@/shared/ui/badge";
@@ -19,6 +23,7 @@ import {
   CardTitle,
 } from "@/shared/ui/card";
 import { OutlineEditor } from "./OutlineEditor";
+import { MaterialReader } from "./MaterialReader";
 
 type MaterialDetailViewProps = {
   material: Material;
@@ -28,6 +33,7 @@ type MaterialDetailViewProps = {
     name: string;
   };
   subjectName: string;
+  pages: MaterialPage[];
   outline: MaterialOutline | null;
 };
 
@@ -48,11 +54,15 @@ export function MaterialDetailView({
   material,
   topic,
   subjectName,
+  pages,
   outline,
 }: MaterialDetailViewProps) {
   const selectedSections =
     outline?.items.filter((item) => item.selected).length ?? 0;
-  const canGenerate = outline?.status === "confirmed" && selectedSections > 0;
+  const isApproved =
+    material.status === "ready" && material.reviewStatus === "approved";
+  const canGenerate =
+    isApproved && outline?.status === "confirmed" && selectedSections > 0;
   const generateHref = `/generate?${new URLSearchParams({
     subjectId: topic.subjectId,
     topicId: topic.id,
@@ -88,6 +98,12 @@ export function MaterialDetailView({
           {material.status}
         </Badge>
       </header>
+
+      <MaterialReader
+        materialId={material.id}
+        materialReviewStatus={material.reviewStatus ?? "pending"}
+        pages={pages}
+      />
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.75fr)]">
         <OutlineEditor
@@ -167,7 +183,9 @@ export function MaterialDetailView({
                 <CardDescription className="mt-1">
                   {canGenerate
                     ? `${selectedSections} confirmed sections are ready to study.`
-                    : "Review and confirm at least one source section before generating a quiz."}
+                    : !isApproved
+                      ? "Review and approve every extracted page before generating a quiz."
+                      : "Confirm at least one source section before generating a quiz."}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -181,8 +199,9 @@ export function MaterialDetailView({
                 </Button>
               ) : (
                 <p className="rounded-md bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
-                  Only confirmed sections from this material will be offered as
-                  quiz sources.
+                  {isApproved
+                    ? "Only confirmed sections from this material will be offered as quiz sources."
+                    : "Quiz generation stays unavailable until this material is fully reviewed and approved."}
                 </p>
               )}
             </CardContent>

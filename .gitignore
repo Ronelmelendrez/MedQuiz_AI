@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+/ocr_worker/.venv/
+__pycache__/
+*.py[cod]
 /.pnp
 .pnp.*
 .yarn/*

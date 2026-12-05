@@ -1,5 +1,54 @@
+import { z } from "zod";
 import { createClient } from "@/server/supabase/server";
-import type { GeneratedQuestion, StoredQuestion } from "../schemas/question";
+import type { Result } from "@/shared/lib/result";
+import {
+  questionChoiceIdValues,
+  questionChoiceSchema,
+  questionTypeValues,
+  type GeneratedQuestion,
+  type StoredQuestion,
+} from "../schemas/question";
+
+const insertedQuestionSchema = z.object({
+  id: z.string().uuid(),
+  job_id: z.string().uuid(),
+  type: z.enum(questionTypeValues),
+  stem: z.string(),
+  choices: z.array(questionChoiceSchema),
+  correct: z.enum(questionChoiceIdValues),
+  explanation: z.string(),
+  distractor_notes: z.record(z.string(), z.string()),
+  subject: z.string().nullable(),
+  topic: z.string().nullable(),
+  source_chunk_ids: z.array(z.string().uuid()),
+  source_document: z.string().nullable(),
+  source_page: z.number().int().nullable(),
+  source_mode: z.enum(["material-only", "reference-assisted"]),
+  validation_status: z.enum([
+    "unvalidated",
+    "auto-validated",
+    "reported",
+    "rejected",
+  ]),
+});
+
+const atomicQuestionInsertResultSchema = z.discriminatedUnion("ok", [
+  z.object({
+    ok: z.literal(true),
+    questions: z.array(insertedQuestionSchema),
+  }),
+  z.object({
+    ok: z.literal(false),
+    code: z.enum([
+      "VALIDATION",
+      "UNAUTHENTICATED",
+      "FORBIDDEN",
+      "NOT_FOUND",
+      "INTERNAL",
+    ]),
+    message: z.string(),
+  }),
+]);
 
 export async function createGenerationJobRepository(
   userId: string,
@@ -104,80 +153,64 @@ export async function cancelGenerationJobRepository(
 export async function insertValidatedQuestionsRepository(
   jobId: string,
   questions: GeneratedQuestion[],
-  sourceMode: string,
-) {
+  expectedChunkSetIds: ReadonlyMap<string, string>,
+): Promise<Result<StoredQuestion[]>> {
   const supabase = await createClient();
-  const sourceChunkIds = Array.from(
-    new Set(questions.flatMap((question) => question.sourceChunkIds)),
+  const { data, error } = await supabase.rpc(
+    "insert_generation_questions_if_sources_approved",
+    {
+      p_job_id: jobId,
+      p_expected_chunk_sets: [...expectedChunkSetIds].map(
+        ([material_id, chunk_set_id]) => ({ material_id, chunk_set_id }),
+      ),
+      p_questions: questions.map((question) => ({
+        type: question.type,
+        stem: question.stem,
+        choices: question.choices,
+        correct: question.correct,
+        explanation: question.explanation,
+        distractor_notes: question.distractorNotes,
+        subject: question.subject ?? null,
+        topic: question.topic ?? null,
+        source_chunk_ids: question.sourceChunkIds,
+      })),
+    },
   );
-  const { data: sourceChunks } =
-    sourceChunkIds.length > 0
-      ? await supabase
-          .from("material_chunks")
-          .select("id,page,materials(file_name)")
-          .in("id", sourceChunkIds)
-      : { data: [] };
-
-  const sourceMap = new Map(
-    (sourceChunks ?? []).map((chunk) => [
-      chunk.id,
-      {
-        page: chunk.page as number | null,
-        document:
-          (chunk.materials as unknown as { file_name?: string } | null)
-            ?.file_name ?? null,
-      },
-    ]),
-  );
-
-  const rows = questions.map((question) => {
-    const source = question.sourceChunkIds
-      .map((chunkId) => sourceMap.get(chunkId))
-      .find((entry) => entry !== undefined);
-    return {
-      job_id: jobId,
-      type: question.type,
-      stem: question.stem,
-      choices: question.choices,
-      correct: question.correct,
-      explanation: question.explanation,
-      distractor_notes: question.distractorNotes,
-      subject: question.subject ?? null,
-      topic: question.topic ?? null,
-      difficulty: null,
-      cognitive_level: null,
-      source_chunk_ids: question.sourceChunkIds,
-      source_document: source?.document ?? null,
-      source_page: source?.page ?? null,
-      source_mode: sourceMode,
-      validation_status: "auto-validated",
-    };
-  });
-
-  const { data, error } = await supabase
-    .from("questions")
-    .insert(rows)
-    .select(
-      "id,job_id,type,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
-    );
 
   if (error) throw error;
 
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    jobId: row.job_id,
-    type: row.type,
-    stem: row.stem,
-    choices: row.choices,
-    correct: row.correct,
-    explanation: row.explanation,
-    distractorNotes: row.distractor_notes,
-    subject: row.subject ?? undefined,
-    topic: row.topic ?? undefined,
-    sourceChunkIds: row.source_chunk_ids,
-    sourceDocument: row.source_document ?? undefined,
-    sourcePage: row.source_page ?? undefined,
-    referenceAssisted: row.source_mode === "reference-assisted",
-    validationStatus: row.validation_status,
-  })) as StoredQuestion[];
+  const parsedResult = atomicQuestionInsertResultSchema.safeParse(data);
+  if (!parsedResult.success) {
+    throw new Error("Atomic question insertion returned an invalid response.");
+  }
+  if (!parsedResult.data.ok) {
+    return {
+      ok: false,
+      error: {
+        code: parsedResult.data.code,
+        message: parsedResult.data.message,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    value: parsedResult.data.questions.map((row) => ({
+      id: row.id,
+      jobId: row.job_id,
+      type: row.type,
+      stem: row.stem,
+      choices: row.choices,
+      correct: row.correct,
+      explanation: row.explanation,
+      distractorNotes: row.distractor_notes,
+      subject: row.subject ?? undefined,
+      topic: row.topic ?? undefined,
+      sourceChunkIds: row.source_chunk_ids,
+      sourceDocument: row.source_document ?? undefined,
+      sourcePage: row.source_page ?? undefined,
+      referenceAssisted: row.source_mode === "reference-assisted",
+      validationStatus: row.validation_status,
+    })),
+  };
 }

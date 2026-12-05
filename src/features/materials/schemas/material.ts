@@ -48,6 +48,29 @@ export const materialUploadSchema = z
 export type MaterialUploadInput = z.infer<typeof materialUploadSchema>;
 
 export type MaterialStatus = "uploaded" | "parsing" | "ready" | "failed";
+export type MaterialReviewStatus = "pending" | "needs_correction" | "approved";
+export type MaterialPageReviewStatus =
+  "pending" | "needs_correction" | "approved";
+export type MaterialVisualAnalysisStatus =
+  "pending" | "completed" | "not_required" | "failed";
+export type MaterialPage = {
+  id: string;
+  sourceIndex: number;
+  pageNumber: number | null;
+  extractionStatus:
+    "pending" | "processing" | "completed" | "failed" | "missing";
+  extractionMethod: "pdf_text" | "ocr" | "docx_text" | "pptx_text" | null;
+  originalText: string | null;
+  correctedText: string | null;
+  confidence: number | null;
+  visualAnalysisStatus: MaterialVisualAnalysisStatus;
+  visualAnalysisText: string | null;
+  visualAnalysisProvider: string | null;
+  visualAnalysisModel: string | null;
+  visualAnalysisVersion: number | null;
+  visualAnalysisError: string | null;
+  reviewStatus: MaterialPageReviewStatus;
+};
 
 export type Material = {
   id: string;
@@ -57,6 +80,7 @@ export type Material = {
   byteSize: number;
   storagePath: string;
   status: MaterialStatus;
+  reviewStatus?: MaterialReviewStatus;
   pageCount: number | null;
   createdAt: string;
 };

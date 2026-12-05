@@ -121,7 +121,7 @@ export async function extractOutlineWithAi(
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      model: env.AI_MODEL,
+      model: env.AI_OUTLINE_MODEL,
       temperature: 0,
       response_format: { type: "json_object" },
       messages: [

@@ -4,6 +4,7 @@ import type { QuizConfigForm } from "../schemas/quiz-config";
 export type SourceChunk = {
   id: string;
   material_id: string;
+  chunk_set_id?: string | null;
   page: number | null;
   chunk_index: number;
   section_id?: string | null;
@@ -11,6 +12,18 @@ export type SourceChunk = {
 };
 
 type SourceSection = QuizConfigForm["sourceSections"][number];
+
+export function filterChunksToActiveSets(
+  chunks: SourceChunk[],
+  activeChunkSetIds: ReadonlyMap<string, string>,
+) {
+  return chunks.filter(
+    (chunk) =>
+      chunk.chunk_set_id !== null &&
+      chunk.chunk_set_id !== undefined &&
+      activeChunkSetIds.get(chunk.material_id) === chunk.chunk_set_id,
+  );
+}
 
 function normalizeText(value: string) {
   return value

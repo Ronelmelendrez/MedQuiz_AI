@@ -1,9 +1,11 @@
 import { createClient } from "@/server/supabase/server";
-import {
-  assignMaterialChunkSections,
-  chunkMaterialPages,
-} from "../services/material";
-import type { Material, MaterialStatus } from "../schemas/material";
+import { assignMaterialChunkSections } from "../services/material";
+import type {
+  Material,
+  MaterialPage,
+  MaterialReviewStatus,
+  MaterialStatus,
+} from "../schemas/material";
 import type { MaterialOutline, OutlineItem } from "../schemas/outline";
 
 export async function getMaterialsRepository(
@@ -13,7 +15,7 @@ export async function getMaterialsRepository(
   const { data, error } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,content_type,byte_size,storage_path,status,page_count,created_at",
+      "id,topic_id,file_name,content_type,byte_size,storage_path,status,review_status,page_count,created_at",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -28,6 +30,7 @@ export async function getMaterialsRepository(
     byteSize: material.byte_size,
     storagePath: material.storage_path,
     status: material.status as MaterialStatus,
+    reviewStatus: material.review_status as MaterialReviewStatus,
     pageCount: material.page_count,
     createdAt: material.created_at,
   }));
@@ -41,7 +44,7 @@ export async function getMaterialDetailRepository(
   const { data: material, error: materialError } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,content_type,byte_size,storage_path,status,page_count,created_at",
+      "id,topic_id,file_name,content_type,byte_size,storage_path,status,review_status,page_count,created_at,active_chunk_set_id,active_ingestion_job_id",
     )
     .eq("id", materialId)
     .eq("user_id", userId)
@@ -78,6 +81,65 @@ export async function getMaterialDetailRepository(
   if (subjectError) throw subjectError;
   if (!subject) return null;
 
+  let pageJobId = material.active_ingestion_job_id;
+  if (pageJobId) {
+    const { data: currentJob, error: currentJobError } = await supabase
+      .from("material_ingestion_jobs")
+      .select("status")
+      .eq("id", pageJobId)
+      .eq("material_id", materialId)
+      .maybeSingle();
+
+    if (currentJobError) throw currentJobError;
+    if (currentJob?.status !== "completed") pageJobId = null;
+  }
+
+  if (!pageJobId && material.active_chunk_set_id) {
+    const { data: activeChunkSet, error: chunkSetError } = await supabase
+      .from("material_chunk_sets")
+      .select("ingestion_job_id")
+      .eq("id", material.active_chunk_set_id)
+      .eq("material_id", materialId)
+      .maybeSingle();
+
+    if (chunkSetError) throw chunkSetError;
+    pageJobId = activeChunkSet?.ingestion_job_id ?? null;
+  }
+
+  let pages: MaterialPage[] = [];
+  if (pageJobId) {
+    const { data: pageRows, error: pagesError } = await supabase
+      .from("material_pages")
+      .select(
+        "id,source_index,page_number,extraction_status,extraction_method,original_text,corrected_text,confidence,visual_analysis_status,visual_analysis_text,visual_analysis_provider,visual_analysis_model,visual_analysis_version,visual_analysis_error,review_status",
+      )
+      .eq("material_id", materialId)
+      .eq("ingestion_job_id", pageJobId)
+      .order("source_index", { ascending: true });
+
+    if (pagesError) throw pagesError;
+    pages = (pageRows ?? []).map((page) => ({
+      id: page.id,
+      sourceIndex: page.source_index,
+      pageNumber: page.page_number,
+      extractionStatus:
+        page.extraction_status as MaterialPage["extractionStatus"],
+      extractionMethod:
+        page.extraction_method as MaterialPage["extractionMethod"],
+      originalText: page.original_text,
+      correctedText: page.corrected_text,
+      confidence: page.confidence,
+      visualAnalysisStatus:
+        page.visual_analysis_status as MaterialPage["visualAnalysisStatus"],
+      visualAnalysisText: page.visual_analysis_text,
+      visualAnalysisProvider: page.visual_analysis_provider,
+      visualAnalysisModel: page.visual_analysis_model,
+      visualAnalysisVersion: page.visual_analysis_version,
+      visualAnalysisError: page.visual_analysis_error,
+      reviewStatus: page.review_status as MaterialPage["reviewStatus"],
+    }));
+  }
+
   return {
     material: {
       id: material.id,
@@ -87,6 +149,7 @@ export async function getMaterialDetailRepository(
       byteSize: material.byte_size,
       storagePath: material.storage_path,
       status: material.status as MaterialStatus,
+      reviewStatus: material.review_status as MaterialReviewStatus,
       pageCount: material.page_count,
       createdAt: material.created_at,
     },
@@ -96,6 +159,7 @@ export async function getMaterialDetailRepository(
       name: topicResult.data.name,
     },
     subjectName: subject.name,
+    pages,
     outline: outlineResult.data
       ? {
           id: outlineResult.data.id,
@@ -105,48 +169,6 @@ export async function getMaterialDetailRepository(
         }
       : null,
   };
-}
-
-export async function createMaterialRepository(input: {
-  userId: string;
-  topicId: string;
-  fileName: string;
-  contentType: string;
-  byteSize: number;
-  storagePath: string;
-}) {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("materials")
-    .insert({
-      user_id: input.userId,
-      topic_id: input.topicId,
-      file_name: input.fileName,
-      content_type: input.contentType,
-      byte_size: input.byteSize,
-      storage_path: input.storagePath,
-      status: "uploaded",
-    })
-    .select("id")
-    .single();
-
-  if (error) throw error;
-  return data;
-}
-
-export async function updateMaterialStatusRepository(
-  userId: string,
-  materialId: string,
-  status: MaterialStatus,
-) {
-  const supabase = await createClient();
-  const { error } = await supabase
-    .from("materials")
-    .update({ status, updated_at: new Date().toISOString() })
-    .eq("id", materialId)
-    .eq("user_id", userId);
-
-  if (error) throw error;
 }
 
 export async function getMaterialOutlinesRepository(
@@ -198,35 +220,6 @@ export async function saveMaterialOutlineRepository(input: {
     items: data.items as OutlineItem[],
     status: data.status as MaterialOutline["status"],
   };
-}
-
-export async function replaceMaterialChunksRepository(
-  materialId: string,
-  pages: Array<{ page: number | null; text: string }>,
-  outlineItems: OutlineItem[],
-) {
-  const supabase = await createClient();
-  const { error: deleteError } = await supabase
-    .from("material_chunks")
-    .delete()
-    .eq("material_id", materialId);
-  if (deleteError) throw deleteError;
-
-  const rows = chunkMaterialPages(pages, outlineItems).map((chunk) => ({
-    material_id: materialId,
-    page: chunk.page,
-    chunk_index: chunk.chunkIndex,
-    section_id: chunk.sectionId,
-    content: chunk.content,
-  }));
-
-  for (let offset = 0; offset < rows.length; offset += 500) {
-    const { error } = await supabase
-      .from("material_chunks")
-      .insert(rows.slice(offset, offset + 500));
-
-    if (error) throw error;
-  }
 }
 
 export async function reassignMaterialChunkSectionsRepository(
