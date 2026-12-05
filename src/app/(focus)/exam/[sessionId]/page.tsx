@@ -15,19 +15,25 @@ async function ExamPageContent({
   const userId = data?.claims?.sub;
   if (!userId) redirect("/auth/login");
 
+  let exam: Awaited<ReturnType<typeof getExamSessionRepository>>;
   try {
-    const exam = await getExamSessionRepository(userId, sessionId);
-    return (
-      <ExamView
-        sessionId={sessionId}
-        questions={exam.questions}
-        initialAnswers={exam.answers}
-        initialRemainingSeconds={exam.remainingSeconds}
-      />
-    );
+    exam = await getExamSessionRepository(userId, sessionId);
   } catch {
     redirect("/dashboard");
   }
+
+  if (exam.session.submitted_at) {
+    redirect(`/review/${sessionId}`);
+  }
+
+  return (
+    <ExamView
+      sessionId={sessionId}
+      questions={exam.questions}
+      initialAnswers={exam.answers}
+      initialRemainingSeconds={exam.remainingSeconds}
+    />
+  );
 }
 
 export default function ExamPage({
