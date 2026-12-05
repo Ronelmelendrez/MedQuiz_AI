@@ -28,6 +28,7 @@ const aiQuestionBatchSchema = z.object({
           rationale: z.string(),
         }),
       ),
+      topic: z.string().trim().min(1).max(120),
       sourceChunkIds: z.array(z.string()),
     }),
   ),
@@ -57,6 +58,7 @@ const createAiQuestionBatchJsonSchema = (sourceChunkIds: string[]) => ({
           },
           correct: { type: "string", enum: questionChoiceIdValues },
           explanation: { type: "string" },
+          topic: { type: "string" },
           distractors: {
             type: "array",
             items: {
@@ -80,6 +82,7 @@ const createAiQuestionBatchJsonSchema = (sourceChunkIds: string[]) => ({
           "choices",
           "correct",
           "explanation",
+          "topic",
           "distractors",
           "sourceChunkIds",
         ],
@@ -147,6 +150,7 @@ export async function generateQuestionsWithAi(input: {
             'Return only one JSON object with a root "questions" array containing the requested number of questions. Do not add a wrapper, markdown, or prose.',
             'Every question must include "type", "stem", "choices" (an array of 4 or 5 objects with "id" and "text"), "correct", "explanation", "distractors" (an array of objects with "choiceId" and "rationale" for each incorrect choice), and "sourceChunkIds" (an array of exact supplied chunk IDs).',
             'Each "type" must be exactly one of "anatomy", "mechanism", "disease", "pharmacology", or "clinical-vignette"; do not use labels, synonyms, or other values.',
+            'Every question must include a concise, specific "topic" label. If one topic is selected, use its exact label for every question; otherwise, derive specific topic labels from the supplied source chunks and use consistent labels for related questions. Never use generic labels such as "General" or "Uncategorized".',
             "Keep explanations and distractor rationales concise.",
             "Use the narrowest structure the source attributes a function to, and make the requested answer level explicit; if asking for a containing layer, say that it contains the named structure.",
             "When the source links a vessel type to a process and separately notes an absent layer, state those facts separately and clearly ask which layer is absent.",
@@ -158,7 +162,7 @@ export async function generateQuestionsWithAi(input: {
           content: JSON.stringify({
             config: input.config,
             subject: input.subjectName,
-            topic: input.topicName,
+            topic: input.config.topicId ? input.topicName : null,
             sourceChunks: sourcePayload,
             requestedCount: input.config.count,
           }),
@@ -210,14 +214,12 @@ export async function generateQuestionsWithAi(input: {
   }
 
   const normalizedResponse = {
-    questions: aiParsed.data.questions.map(
-      ({ distractors, ...question }) => ({
-        ...question,
-        distractorNotes: Object.fromEntries(
-          distractors.map(({ choiceId, rationale }) => [choiceId, rationale]),
-        ),
-      }),
-    ),
+    questions: aiParsed.data.questions.map(({ distractors, ...question }) => ({
+      ...question,
+      distractorNotes: Object.fromEntries(
+        distractors.map(({ choiceId, rationale }) => [choiceId, rationale]),
+      ),
+    })),
   };
   const parsed = generatedQuestionBatchSchema.safeParse(normalizedResponse);
   if (!parsed.success) {

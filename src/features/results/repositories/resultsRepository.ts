@@ -1,4 +1,5 @@
 import { createClient } from "@/server/supabase/server";
+import { buildTopicAccuracy } from "../services/topic-accuracy";
 
 export type ReviewItem = {
   questionId: string;
@@ -48,6 +49,29 @@ export async function getResultsRepository(
 
   if (questionsError) throw questionsError;
 
+  let configuredTopicName: string | null = null;
+  if (
+    session.config_id &&
+    (questions ?? []).some((question) => !question.topic?.trim())
+  ) {
+    const { data: config, error: configError } = await supabase
+      .from("quiz_configs")
+      .select("topic_id")
+      .eq("id", session.config_id)
+      .maybeSingle();
+    if (configError) throw configError;
+
+    if (config?.topic_id) {
+      const { data: configuredTopic, error: topicError } = await supabase
+        .from("topics")
+        .select("name")
+        .eq("id", config.topic_id)
+        .maybeSingle();
+      if (topicError) throw topicError;
+      configuredTopicName = configuredTopic?.name ?? null;
+    }
+  }
+
   const answerMap = new Map(
     (sessionAnswers ?? []).map((answer) => [answer.question_id, answer]),
   );
@@ -69,7 +93,7 @@ export async function getResultsRepository(
       distractorNotes: sourceDeleted
         ? {}
         : ((question.distractor_notes as Record<string, string>) ?? {}),
-      topic: question.topic,
+      topic: question.topic?.trim() || configuredTopicName,
       sourceChunkIds: sourceDeleted
         ? []
         : (question.source_chunk_ids as string[]),
@@ -80,24 +104,7 @@ export async function getResultsRepository(
   const score =
     items.length === 0 ? 0 : Math.round((correct / items.length) * 100);
 
-  const topicCounts = new Map<string, { correct: number; total: number }>();
-  for (const item of items) {
-    const topicName = item.topic ?? "Uncategorized";
-    const current = topicCounts.get(topicName) ?? { correct: 0, total: 0 };
-    current.total += 1;
-    if (item.selected === item.correct) current.correct += 1;
-    topicCounts.set(topicName, current);
-  }
-
-  const topicBreakdown = Array.from(topicCounts.entries())
-    .map(([topic, counts]) => ({
-      topic,
-      score:
-        counts.total === 0
-          ? 0
-          : Math.round((counts.correct / counts.total) * 100),
-    }))
-    .sort((a, b) => a.score - b.score);
+  const topicBreakdown = buildTopicAccuracy(items);
 
   const missed = items.filter(
     (item) => !item.sourceDeleted && item.selected !== item.correct,

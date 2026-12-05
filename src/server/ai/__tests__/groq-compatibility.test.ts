@@ -84,10 +84,12 @@ describe("Groq-compatible question generation", () => {
                   questions: {
                     items: {
                       properties: {
+                        topic: { type: string };
                         sourceChunkIds: {
                           items: { enum: string[] };
                         };
                       };
+                      required: string[];
                     };
                   };
                 };
@@ -107,6 +109,14 @@ describe("Groq-compatible question generation", () => {
           requestBody.response_format.json_schema?.schema.properties.questions
             .items.properties.sourceChunkIds.items.enum,
         ).toEqual([sourceChunkId]);
+        expect(
+          requestBody.response_format.json_schema?.schema.properties.questions
+            .items.properties.topic,
+        ).toEqual({ type: "string" });
+        expect(
+          requestBody.response_format.json_schema?.schema.properties.questions
+            .items.required,
+        ).toContain("topic");
         expect(requestBody.messages[0]?.content).toContain(
           '"clinical-vignette"',
         );
@@ -116,6 +126,12 @@ describe("Groq-compatible question generation", () => {
         expect(requestBody.messages[0]?.content).toContain(
           '"sourceChunkIds" (an array',
         );
+        expect(requestBody.messages[0]?.content).toContain(
+          'a concise, specific "topic" label',
+        );
+        expect(
+          JSON.parse(requestBody.messages[1]?.content ?? "{}").topic,
+        ).toBeNull();
         expect(requestBody.messages[0]?.content).toContain(
           "make the requested answer level explicit",
         );
@@ -147,6 +163,7 @@ describe("Groq-compatible question generation", () => {
                           { choiceId: "C", rationale: "It collects urine." },
                           { choiceId: "D", rationale: "It carries urine." },
                         ],
+                        topic: "Renal filtration",
                         sourceChunkIds: [sourceChunkId],
                       },
                     ],
@@ -168,6 +185,7 @@ describe("Groq-compatible question generation", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result).toHaveLength(1);
     expect(result?.[0].type).toBe("clinical-vignette");
+    expect(result?.[0].topic).toBe("Renal filtration");
     expect(result?.[0].distractorNotes.B).toBe("It drains urine.");
     expect(result?.[0].sourceChunkIds).toEqual([sourceChunkId]);
   });
@@ -212,8 +230,7 @@ describe("Groq-compatible question generation", () => {
       {
         id: recoilSourceId,
         page: 4,
-        content:
-          "Elastic recoil helps move blood flow under steady pressure.",
+        content: "Elastic recoil helps move blood flow under steady pressure.",
       },
     ];
     vi.stubGlobal(
@@ -230,7 +247,10 @@ describe("Groq-compatible question generation", () => {
                         type: "clinical-vignette",
                         stem: "A patient presents with reduced elastic recoil of large arteries, leading to diminished steady blood flow. Which vessel type’s structural feature is most directly responsible for this recoil?",
                         choices: [
-                          { id: "A", text: "Tunica intima of muscular arteries" },
+                          {
+                            id: "A",
+                            text: "Tunica intima of muscular arteries",
+                          },
                           {
                             id: "B",
                             text: "Elastic lamellae in the tunica media of elastic arteries",
@@ -248,10 +268,20 @@ describe("Groq-compatible question generation", () => {
                         explanation:
                           "Elastic arteries rely on their tunica media for recoil.",
                         distractors: [
-                          { choiceId: "A", rationale: "It is not the recoil layer." },
-                          { choiceId: "C", rationale: "These are not elastic lamellae." },
-                          { choiceId: "D", rationale: "This is not the elastic media." },
+                          {
+                            choiceId: "A",
+                            rationale: "It is not the recoil layer.",
+                          },
+                          {
+                            choiceId: "C",
+                            rationale: "These are not elastic lamellae.",
+                          },
+                          {
+                            choiceId: "D",
+                            rationale: "This is not the elastic media.",
+                          },
                         ],
+                        topic: "Elastic artery structure",
                         sourceChunkIds: [mediaSourceId, recoilSourceId],
                       },
                     ],

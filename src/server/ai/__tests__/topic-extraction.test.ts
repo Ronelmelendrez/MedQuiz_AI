@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("pdf-parse/lib/pdf-parse.js", () => ({ default: vi.fn() }));
+vi.mock("mammoth", () => ({ extractRawText: vi.fn() }));
+vi.mock("jszip", () => ({ default: { loadAsync: vi.fn() } }));
 
 afterEach(() => {
   vi.unstubAllEnvs();

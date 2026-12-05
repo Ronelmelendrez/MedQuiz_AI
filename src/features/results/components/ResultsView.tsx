@@ -19,7 +19,13 @@ type ResultsViewProps = {
   missed: ReviewItem[];
   sourceDeletedCount: number;
   sourceDeletedMissedCount: number;
-  topicBreakdown: Array<{ topic: string; score: number }>;
+  topicBreakdown: Array<{
+    topic: string;
+    correct: number;
+    total: number;
+    missed: number;
+    score: number;
+  }>;
 };
 
 export function ResultsView({
@@ -146,6 +152,12 @@ export function ResultsView({
           />
         </CardHeader>
         <CardContent>
+          {topicBreakdown.some((topic) => topic.topic === "Uncategorized") && (
+            <p className="mb-4 rounded-lg border border-dashed bg-muted/30 p-3 text-sm text-muted-foreground">
+              Questions without a stored topic label are grouped under
+              Uncategorized.
+            </p>
+          )}
           {weakestTopics.length > 0 ? (
             <ol className="space-y-4">
               {topicBreakdown.map((topic, index) => (
@@ -158,9 +170,15 @@ export function ResultsView({
                       <span className="font-mono text-xs text-muted-foreground">
                         {String(index + 1).padStart(2, "0")}
                       </span>
-                      <span className="truncate text-sm font-medium">
-                        {topic.topic}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="truncate text-sm font-medium">
+                          {topic.topic}
+                        </span>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {topic.correct} of {topic.total} correct ·{" "}
+                          {topic.missed} to review
+                        </p>
+                      </div>
                       {index < 3 && (
                         <Badge variant="secondary" className="shrink-0">
                           Needs focus
