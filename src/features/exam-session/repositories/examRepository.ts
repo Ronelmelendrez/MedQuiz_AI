@@ -1,6 +1,10 @@
 import { createClient } from "@/server/supabase/server";
 import type { StoredQuestion } from "@/features/quiz-generation";
 import type { ExamAnswer } from "../schemas/exam";
+import {
+  getExamTimeLimitSeconds,
+  getRemainingExamSeconds,
+} from "../services/exam-time";
 
 export async function createExamSessionRepository(
   userId: string,
@@ -45,9 +49,10 @@ export async function createExamSessionRepository(
       user_id: userId,
       config_id: configId,
       job_id: jobId,
-      time_limit: config?.count
-        ? config.count * (config.vignettes ? 105 : 65) * 60
-        : null,
+      time_limit: getExamTimeLimitSeconds(
+        config?.count ?? null,
+        config?.vignettes ?? false,
+      ),
     })
     .select("id")
     .single();
@@ -112,7 +117,15 @@ export async function getExamSessionRepository(
     validationStatus: question.validation_status,
   })) as StoredQuestion[];
 
-  return { session, questions: storedQuestions, answers };
+  return {
+    session,
+    questions: storedQuestions,
+    answers,
+    remainingSeconds: getRemainingExamSeconds(
+      session.time_limit,
+      session.started_at,
+    ),
+  };
 }
 
 export async function autosaveAnswerRepository(input: {

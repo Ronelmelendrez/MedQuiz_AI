@@ -22,7 +22,7 @@ async function ExamPageContent({
         sessionId={sessionId}
         questions={exam.questions}
         initialAnswers={exam.answers}
-        timeLimit={exam.session.time_limit}
+        initialRemainingSeconds={exam.remainingSeconds}
       />
     );
   } catch {

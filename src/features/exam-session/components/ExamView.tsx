@@ -2,24 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Flag, Strikethrough } from "lucide-react";
+import { CircleMinus, Flag, Timer } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import type { StoredQuestion } from "@/features/quiz-generation";
 import type { ExamAnswer } from "../schemas/exam";
 import { autosaveAnswerAction, submitExamAction } from "../actions/examActions";
+import { formatRemainingExamTime } from "../services/exam-time";
 
 type ExamViewProps = {
   sessionId: string;
   questions: StoredQuestion[];
   initialAnswers: ExamAnswer[];
-  timeLimit: number | null;
+  initialRemainingSeconds: number | null;
 };
 
 export function ExamView({
   sessionId,
   questions,
   initialAnswers,
-  timeLimit,
+  initialRemainingSeconds,
 }: ExamViewProps) {
   const router = useRouter();
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -29,7 +30,9 @@ export function ExamView({
     ),
   );
   const [struck, setStruck] = useState<Record<string, string[]>>({});
-  const [remainingSeconds, setRemainingSeconds] = useState(timeLimit);
+  const [remainingSeconds, setRemainingSeconds] = useState(
+    initialRemainingSeconds,
+  );
   const [saveError, setSaveError] = useState<string | null>(null);
   const timeRef = useRef(0);
   const submittedRef = useRef(false);
@@ -85,14 +88,14 @@ export function ExamView({
   useEffect(() => {
     const ticker = window.setInterval(() => {
       timeRef.current += 1;
-      if (timeLimit !== null) {
+      if (initialRemainingSeconds !== null) {
         setRemainingSeconds((current) =>
           current === null ? null : Math.max(0, current - 1),
         );
       }
     }, 1000);
     return () => window.clearInterval(ticker);
-  }, [timeLimit]);
+  }, [initialRemainingSeconds]);
 
   useEffect(() => {
     function handleKeyboard(event: KeyboardEvent) {
@@ -145,22 +148,35 @@ export function ExamView({
   const timer =
     remainingSeconds === null
       ? "No timer"
-      : `${Math.floor(remainingSeconds / 60)
-          .toString()
-          .padStart(2, "0")}:${(remainingSeconds % 60)
-          .toString()
-          .padStart(2, "0")}`;
+      : formatRemainingExamTime(remainingSeconds);
+  const isLowTime = remainingSeconds !== null && remainingSeconds <= 5 * 60;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,720px)_220px] lg:justify-center">
       <section>
-        <div className="mb-5 flex items-center justify-between border-b pb-4">
+        <div className="mb-5 flex items-center justify-between gap-4 border-b pb-4">
           <p className="font-mono text-xs uppercase text-muted-foreground">
             Question {currentIndex + 1} of {questions.length}
           </p>
-          <p className="font-mono text-sm" aria-live="polite">
-            {timer}
-          </p>
+          <div
+            role="timer"
+            aria-label={
+              remainingSeconds === null
+                ? "No time limit"
+                : `Time remaining ${timer}`
+            }
+            className={`flex shrink-0 items-center gap-2 rounded-md border px-3 py-1.5 ${
+              isLowTime
+                ? "border-destructive/40 bg-destructive/5 text-destructive"
+                : "border-border bg-card text-foreground"
+            }`}
+          >
+            <Timer className="h-4 w-4" aria-hidden="true" />
+            <span className="text-xs text-muted-foreground">Time left</span>
+            <span className="font-mono text-sm font-semibold tabular-nums">
+              {timer}
+            </span>
+          </div>
         </div>
 
         <h1 className="max-w-[68ch] font-heading text-xl leading-[30px] sm:text-[22px]">
@@ -177,7 +193,7 @@ export function ExamView({
                   answer.selected === choice.id
                     ? "border-primary bg-primary/5"
                     : "border-border bg-card"
-                } ${isStruck ? "opacity-50" : ""}`}
+                } ${isStruck ? "bg-muted/40" : ""}`}
               >
                 <button
                   type="button"
@@ -189,15 +205,23 @@ export function ExamView({
                 </button>
                 <button
                   type="button"
-                  className={`py-4 text-left ${isStruck ? "line-through" : ""}`}
+                  className={`min-w-0 py-4 text-left ${
+                    isStruck ? "text-muted-foreground line-through" : ""
+                  }`}
                   onClick={() => updateAnswer({ selected: choice.id })}
                 >
                   {choice.text}
                 </button>
                 <button
                   type="button"
-                  aria-label={`Strike out option ${choice.id}`}
-                  className="h-full"
+                  aria-label={`${isStruck ? "Restore" : "Eliminate"} option ${choice.id}`}
+                  aria-pressed={isStruck}
+                  title={isStruck ? "Restore option" : "Eliminate option"}
+                  className={`flex h-full w-full items-center justify-center rounded-r-[5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring ${
+                    isStruck
+                      ? "bg-primary/10 text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
                   onClick={() =>
                     setStruck((current) => ({
                       ...current,
@@ -209,7 +233,7 @@ export function ExamView({
                     }))
                   }
                 >
-                  <Strikethrough className="mx-auto h-4 w-4" />
+                  <CircleMinus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
             );
@@ -263,19 +287,22 @@ export function ExamView({
         <div className="mt-3 grid grid-cols-5 gap-2 lg:grid-cols-4">
           {questions.map((item, index) => {
             const itemAnswer = getAnswer(item.id);
+            const isCurrent = index === currentIndex;
+            const isAnswered = itemAnswer.selected !== null;
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setCurrentIndex(index)}
-                className={`h-9 rounded-md border text-sm ${
-                  index === currentIndex
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : itemAnswer.selected
-                      ? "bg-secondary"
-                      : ""
+                className={`h-9 rounded-md border font-mono text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isCurrent
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : isAnswered
+                      ? "border-correct/50 bg-correct/10 text-foreground hover:bg-correct/20"
+                      : "border-border bg-background text-foreground hover:bg-muted"
                 }`}
-                aria-label={`Go to question ${index + 1}`}
+                aria-label={`Go to question ${index + 1}, ${isAnswered ? "answered" : "unanswered"}`}
+                aria-current={isCurrent ? "step" : undefined}
               >
                 {index + 1}
               </button>
