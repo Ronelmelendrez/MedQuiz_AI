@@ -9,6 +9,7 @@ import {
   type GeneratedQuestion,
   type StoredQuestion,
 } from "../schemas/question";
+import { QUESTION_GENERATION_PROMPT_VERSION } from "@/server/ai/prompts/question-generation";
 
 const insertedQuestionSchema = z.object({
   id: z.string().uuid(),
@@ -66,7 +67,7 @@ export async function createGenerationJobRepository(
       status: "queued",
       stage: "Retrieving source sections",
       model,
-      prompt_version: "medquiz-question-v3",
+      prompt_version: QUESTION_GENERATION_PROMPT_VERSION,
     })
     .select("id,status,stage,produced,validated,error")
     .single();
