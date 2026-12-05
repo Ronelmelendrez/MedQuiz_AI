@@ -83,7 +83,8 @@ export async function getExamSessionRepository(
     .eq("job_id", session.job_id)
     .eq("validation_status", "auto-validated")
     .eq("is_source_deleted", false)
-    .order("created_at");
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
 
   if (questionsError) throw questionsError;
 

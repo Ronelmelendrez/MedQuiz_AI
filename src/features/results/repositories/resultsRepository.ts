@@ -4,6 +4,7 @@ import { buildTopicAccuracy } from "../services/topic-accuracy";
 
 export type ReviewItem = {
   questionId: string;
+  questionNumber: number;
   sourceDeleted: boolean;
   stem: string;
   choices: Array<{ id: string; text: string }>;
@@ -47,7 +48,9 @@ export async function getResultsRepository(
     .select(
       "id,stem,choices,correct,answer_mode,explanation,distractor_notes,topic,source_chunk_ids,is_source_deleted",
     )
-    .eq("job_id", session.job_id);
+    .eq("job_id", session.job_id)
+    .order("created_at", { ascending: true })
+    .order("id", { ascending: true });
 
   if (questionsError) throw questionsError;
 
@@ -78,11 +81,12 @@ export async function getResultsRepository(
     (sessionAnswers ?? []).map((answer) => [answer.question_id, answer]),
   );
 
-  const items: ReviewItem[] = (questions ?? []).map((question) => {
+  const items: ReviewItem[] = (questions ?? []).map((question, index) => {
     const answer = answerMap.get(question.id);
     const sourceDeleted = question.is_source_deleted;
     return {
       questionId: question.id,
+      questionNumber: index + 1,
       sourceDeleted,
       stem: sourceDeleted ? "Source deleted" : question.stem,
       choices: sourceDeleted

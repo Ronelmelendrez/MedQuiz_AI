@@ -239,7 +239,7 @@ export function ResultsView({
           )}
           {missed.length > 0 ? (
             <ol className="divide-y">
-              {missed.map((item, index) => {
+              {missed.map((item) => {
                 const selectedChoices = item.choices
                   .filter((choice) => item.selected?.includes(choice.id))
                   .map((choice) => `${choice.id} — ${choice.text}`);
@@ -252,7 +252,7 @@ export function ResultsView({
                     className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start"
                   >
                     <span className="font-mono text-xs text-muted-foreground">
-                      {String(index + 1).padStart(2, "0")}
+                      {String(item.questionNumber).padStart(2, "0")}
                     </span>
                     <div className="min-w-0">
                       {item.topic && (
