@@ -1,6 +1,6 @@
 import type { QuizConfigFormValue } from "@/features/quiz-generation";
 
-export const QUESTION_GENERATION_PROMPT_VERSION = "medquiz-question-v4";
+export const QUESTION_GENERATION_PROMPT_VERSION = "medquiz-question-v5";
 
 type QuestionGenerationPromptInput = {
   config: QuizConfigFormValue;
@@ -19,7 +19,8 @@ const itemWritingInstructions = [
   "Use each choice ID exactly once within a question. For single-answer items, make one choice unambiguously best.",
   "Make distractors plausible and closely related to the tested concept, based on common confusions or neighboring concepts in the supplied material.",
   "For multiple-answer items, explicitly say 'Select all that apply' and ensure each choice is independently correct or incorrect.",
-  "Give a concise explanation of why the answer is correct and the key takeaway. Give each incorrect choice a specific, concise rationale.",
+  "Keep the explanation focused on the tested fact: use 1-3 sentences and no more than 75 words. Explain only the decisive evidence and key takeaway; never summarize the whole source chunk or document. Give each incorrect choice a specific, concise rationale.",
+  "For every question, cite only the smallest set of supplied source chunks that directly support its tested fact; do not cite unrelated pages or the whole document.",
   "Do not add fields to the required JSON response.",
 ].join(" ");
 
@@ -125,7 +126,7 @@ export function buildQuestionGenerationSystemPrompt(
     levelInstructions[input.config.difficulty][input.config.cognitiveLevel],
     categoryInstructions,
     'Return only one JSON object with a root "questions" array containing the requested number of questions. Do not add a wrapper, markdown, or prose.',
-    'Every question must include "type", "answerMode" ("single" or "multiple"), "stem", "choices" (an array of 4 or 5 objects with "id" and "text"), "correct" (an array of choice IDs), "explanation", "distractors" (an array of objects with "choiceId" and "rationale" for each incorrect choice), "sourceChunkIds" (an array of exact supplied chunk IDs), and a concise, specific "topic" label.',
+    'Every question must include "type", "answerMode" ("single" or "multiple"), "stem", "choices" (an array of 4 or 5 objects with "id" and "text"), "correct" (an array of choice IDs), "explanation", "distractors" (an array of objects with "choiceId" and "rationale" for each incorrect choice), "sourceChunkIds" (one or more exact supplied chunk IDs that directly support the question), and a concise, specific "topic" label.',
     'Each "type" must exactly match the question format: "single-best-answer", "multiple-answer", or "clinical-vignette". Do not use labels, synonyms, or other values.',
     'Use "answerMode": "single" for one correct choice and "multiple" for select-all-that-apply questions; it must agree with "type". For Mixed, use "clinical-vignette" only for the situational portion.',
     'When a topic is selected, use it when appropriate but prefer accurate subtopics; otherwise, derive consistent labels from the source chunks. Never use generic labels such as "General" or "Uncategorized".',

@@ -83,12 +83,19 @@ describe("Groq-compatible question generation", () => {
       },
     });
 
-    expect(QUESTION_GENERATION_PROMPT_VERSION).toBe("medquiz-question-v4");
+    expect(QUESTION_GENERATION_PROMPT_VERSION).toBe("medquiz-question-v5");
     expect(foundationalPrompt).toContain(
       "one-step question about an essential definition",
     );
     expect(advancedPrompt).toContain("integration of multiple supplied facts");
     expect(advancedPrompt).toContain("Reference context:'");
+    expect(foundationalPrompt).toContain("1-3 sentences and no more than 75 words");
+    expect(foundationalPrompt).toContain(
+      "never summarize the whole source chunk or document",
+    );
+    expect(foundationalPrompt).toContain(
+      "cite only the smallest set of supplied source chunks",
+    );
     expect(advancedPrompt).not.toContain(
       "Material-only mode forbids outside medical facts",
     );
@@ -172,7 +179,7 @@ describe("Groq-compatible question generation", () => {
           'a root "questions" array',
         );
         expect(requestBody.messages[0]?.content).toContain(
-          '"sourceChunkIds" (an array',
+          '"sourceChunkIds" (one or more exact supplied chunk IDs',
         );
         expect(requestBody.messages[0]?.content).toContain(
           'a concise, specific "topic" label',

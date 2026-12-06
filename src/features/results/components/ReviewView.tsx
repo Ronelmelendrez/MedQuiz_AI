@@ -26,6 +26,11 @@ export function ReviewView({
   const [reportStatus, setReportStatus] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const item = items[activeIndex];
+  const explanationWords = item?.explanation.trim().split(/\s+/) ?? [];
+  const hasLongExplanation = explanationWords.length > 75;
+  const explanationPreview = hasLongExplanation
+    ? `${explanationWords.slice(0, 75).join(" ")}…`
+    : item?.explanation;
 
   function report(questionId: string) {
     setReportStatus(null);
@@ -51,8 +56,8 @@ export function ReviewView({
             Review every answer
           </h1>
           <p className="max-w-2xl text-muted-foreground">
-            Compare your response with the correct answer, rationale, and
-            supporting source passage.
+            Compare your response with the correct answer, rationale, and the
+            specific source page supporting each question.
           </p>
         </div>
         <Button asChild variant="outline" className="shrink-0">
@@ -121,8 +126,18 @@ export function ReviewView({
                 <div className="mt-5 border-t pt-5">
                   <p className="text-sm font-semibold">Explanation</p>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {item.explanation}
+                    {explanationPreview}
                   </p>
+                  {hasLongExplanation && (
+                    <details className="mt-2">
+                      <summary className="cursor-pointer text-sm font-medium text-primary">
+                        Show full explanation
+                      </summary>
+                      <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                        {item.explanation}
+                      </p>
+                    </details>
+                  )}
                   {item.selected
                     ?.filter((choiceId) => !item.correct.includes(choiceId))
                     .map((choiceId) =>
@@ -135,6 +150,14 @@ export function ReviewView({
                         </p>
                       ) : null,
                     )}
+                  {item.sourceDocument || item.sourcePage !== null ? (
+                    <p className="mt-4 font-mono text-xs text-muted-foreground">
+                      Source: {item.sourceDocument ?? "Uploaded material"}
+                      {item.sourcePage !== null
+                        ? ` · Page ${item.sourcePage}`
+                        : ""}
+                    </p>
+                  ) : null}
                   {item.sourceChunkIds.length > 0 && (
                     <div className="mt-4 space-y-2">
                       {sourcePassages
@@ -147,16 +170,28 @@ export function ReviewView({
                             className="rounded-[6px] border-l-2 border-primary bg-secondary px-4 py-3"
                           >
                             <p className="font-mono text-xs text-muted-foreground">
-                              Source passage
+                              Supporting passage
                               {passage.page ? ` · Page ${passage.page}` : ""}
                             </p>
-                            <p className="mt-2 text-sm leading-6">
-                              {passage.content}
-                            </p>
+                            <details className="mt-2">
+                              <summary className="cursor-pointer text-sm font-medium text-primary">
+                                View cited passage
+                              </summary>
+                              <p className="mt-2 whitespace-pre-wrap text-sm leading-6">
+                                {passage.content}
+                              </p>
+                            </details>
                           </aside>
                         ))}
                     </div>
                   )}
+                  {item.sourceChunkIds.length === 0 &&
+                    !item.sourceDocument &&
+                    item.sourcePage === null && (
+                      <p className="mt-4 text-sm text-muted-foreground">
+                        No source citation is available for this question.
+                      </p>
+                    )}
                 </div>
               </>
             )}

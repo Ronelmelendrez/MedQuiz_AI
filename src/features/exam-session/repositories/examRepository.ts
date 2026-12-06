@@ -75,32 +75,34 @@ export async function getExamSessionRepository(
 
   if (sessionError) throw sessionError;
 
-  const { data: questions, error: questionsError } = await supabase
-    .from("questions")
-    .select(
-      "id,job_id,type,answer_mode,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
-    )
-    .eq("job_id", session.job_id)
-    .eq("validation_status", "auto-validated")
-    .eq("is_source_deleted", false)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
+  const [questionsResult, answersResult] = await Promise.all([
+    supabase
+      .from("questions")
+      .select(
+        "id,job_id,type,answer_mode,stem,choices,correct,explanation,distractor_notes,subject,topic,source_chunk_ids,source_document,source_page,source_mode,validation_status",
+      )
+      .eq("job_id", session.job_id)
+      .eq("validation_status", "auto-validated")
+      .eq("is_source_deleted", false)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
+    supabase
+      .from("answers")
+      .select("question_id,selected,flagged,time_spent")
+      .eq("session_id", sessionId),
+  ]);
 
-  if (questionsError) throw questionsError;
+  if (questionsResult.error) throw questionsResult.error;
+  if (answersResult.error) throw answersResult.error;
 
-  const { data: answerRows } = await supabase
-    .from("answers")
-    .select("question_id,selected,flagged,time_spent")
-    .eq("session_id", sessionId);
-
-  const answers: ExamAnswer[] = (answerRows ?? []).map((answer) => ({
+  const answers: ExamAnswer[] = (answersResult.data ?? []).map((answer) => ({
     questionId: answer.question_id,
     selected: answer.selected as ExamAnswer["selected"],
     flagged: answer.flagged,
     timeSpent: answer.time_spent,
   }));
 
-  const storedQuestions = (questions ?? []).map((question) => ({
+  const storedQuestions = (questionsResult.data ?? []).map((question) => ({
     id: question.id,
     jobId: question.job_id,
     type: question.type,

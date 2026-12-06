@@ -16,6 +16,8 @@ export type ReviewItem = {
   distractorNotes: Record<string, string>;
   topic: string | null;
   sourceChunkIds: string[];
+  sourceDocument: string | null;
+  sourcePage: number | null;
 };
 
 export async function getResultsRepository(
@@ -36,23 +38,25 @@ export async function getResultsRepository(
     throw new Error("Results are available after the exam is submitted.");
   }
 
-  const { data: sessionAnswers, error: answersError } = await supabase
-    .from("answers")
-    .select("question_id,selected,flagged")
-    .eq("session_id", sessionId);
+  const [answersResult, questionsResult] = await Promise.all([
+    supabase
+      .from("answers")
+      .select("question_id,selected,flagged")
+      .eq("session_id", sessionId),
+    supabase
+      .from("questions")
+      .select(
+        "id,stem,choices,correct,answer_mode,explanation,distractor_notes,topic,source_chunk_ids,source_document,source_page,is_source_deleted",
+      )
+      .eq("job_id", session.job_id)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true }),
+  ]);
 
-  if (answersError) throw answersError;
-
-  const { data: questions, error: questionsError } = await supabase
-    .from("questions")
-    .select(
-      "id,stem,choices,correct,answer_mode,explanation,distractor_notes,topic,source_chunk_ids,is_source_deleted",
-    )
-    .eq("job_id", session.job_id)
-    .order("created_at", { ascending: true })
-    .order("id", { ascending: true });
-
-  if (questionsError) throw questionsError;
+  if (answersResult.error) throw answersResult.error;
+  if (questionsResult.error) throw questionsResult.error;
+  const sessionAnswers = answersResult.data;
+  const questions = questionsResult.data;
 
   let configuredTopicName: string | null = null;
   if (
@@ -104,6 +108,8 @@ export async function getResultsRepository(
       sourceChunkIds: sourceDeleted
         ? []
         : (question.source_chunk_ids as string[]),
+      sourceDocument: sourceDeleted ? null : question.source_document,
+      sourcePage: sourceDeleted ? null : question.source_page,
     };
   });
 
@@ -125,13 +131,15 @@ export async function getResultsRepository(
   const sourceChunkIds = Array.from(
     new Set(items.flatMap((item) => item.sourceChunkIds)),
   );
-  const { data: sourceChunks } =
+  const { data: sourceChunks, error: sourceChunksError } =
     options.includeSourcePassages !== false && sourceChunkIds.length > 0
       ? await supabase
           .from("material_chunks")
           .select("id,page,content")
           .in("id", sourceChunkIds)
       : { data: [] };
+
+  if (sourceChunksError) throw sourceChunksError;
 
   return {
     session,
