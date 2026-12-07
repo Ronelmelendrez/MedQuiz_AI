@@ -3,9 +3,11 @@ import { cn } from "@/shared/lib/utils";
 export function UserChip({
   email,
   className,
+  compact = false,
 }: {
   email?: string | null;
   className?: string;
+  compact?: boolean;
 }) {
   const initial = email?.trim().charAt(0).toUpperCase() ?? "U";
 
@@ -19,7 +21,12 @@ export function UserChip({
       >
         {initial}
       </span>
-      <p className="min-w-0 truncate text-sm font-medium">
+      <p
+        className={cn(
+          "min-w-0 truncate text-sm font-medium",
+          compact && "sr-only",
+        )}
+      >
         {email ?? "Signed in"}
       </p>
     </div>

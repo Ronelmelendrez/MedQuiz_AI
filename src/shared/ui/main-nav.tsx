@@ -32,10 +32,12 @@ export function MainNav({
   className,
   onNavigate,
   isAdmin = false,
+  collapsed = false,
 }: {
   className?: string;
   onNavigate?: () => void;
   isAdmin?: boolean;
+  collapsed?: boolean;
 }) {
   const pathname = usePathname();
   const navItems = isAdmin
@@ -64,13 +66,15 @@ export function MainNav({
             onClick={onNavigate}
             className={cn(
               "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              collapsed && "w-12 justify-center px-0",
               isActive
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground",
             )}
+            title={collapsed ? label : undefined}
           >
             <Icon className="h-4 w-4 shrink-0" />
-            {label}
+            <span className={collapsed ? "sr-only" : undefined}>{label}</span>
           </Link>
         );
       })}

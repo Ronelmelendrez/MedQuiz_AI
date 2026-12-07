@@ -4,7 +4,7 @@ import { SignOutButton } from "@/features/auth";
 import { getAdminRole } from "@/features/admin-reports";
 import { createClient } from "@/server/supabase/server";
 import { BrandLink } from "@/shared/ui/brand";
-import { MainNav } from "@/shared/ui/main-nav";
+import { DesktopSidebar } from "@/shared/ui/desktop-sidebar";
 import { MobileNav } from "@/shared/ui/mobile-nav";
 import { PageTitle } from "@/shared/ui/page-title";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
@@ -36,23 +36,7 @@ async function AuthenticatedApp({
 
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r bg-card lg:flex">
-        <div className="flex h-16 items-center border-b px-5">
-          <BrandLink />
-        </div>
-
-        <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Sidebar">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Study
-          </p>
-          <MainNav className="flex-col items-stretch gap-1" isAdmin={isAdmin} />
-        </nav>
-
-        <div className="border-t p-3">
-          <UserChip email={email} className="px-3 pb-2" />
-          <SignOutButton />
-        </div>
-      </aside>
+      <DesktopSidebar email={email} isAdmin={isAdmin} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-6">
