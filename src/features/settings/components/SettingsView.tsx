@@ -40,6 +40,8 @@ import type {
   SourceMode,
 } from "../schemas/settings";
 
+const MATERIALS_PER_PAGE = 10;
+
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -102,9 +104,35 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
   const [fileConfirmations, setFileConfirmations] = useState<
     Record<string, string>
   >({});
+  const [materialSearch, setMaterialSearch] = useState("");
+  const [materialPage, setMaterialPage] = useState(1);
   const [studyConfirmation, setStudyConfirmation] = useState("");
   const [accountConfirmation, setAccountConfirmation] = useState("");
   const [retryConfirmation, setRetryConfirmation] = useState("");
+
+  const normalizedMaterialSearch = materialSearch.trim().toLowerCase();
+  const filteredMaterials = initialData.summary.materials.filter((material) =>
+    material.fileName.toLowerCase().includes(normalizedMaterialSearch),
+  );
+  const totalMaterialPages = Math.ceil(
+    filteredMaterials.length / MATERIALS_PER_PAGE,
+  );
+  const currentMaterialPage = Math.min(
+    materialPage,
+    Math.max(totalMaterialPages, 1),
+  );
+  const visibleMaterials = filteredMaterials.slice(
+    (currentMaterialPage - 1) * MATERIALS_PER_PAGE,
+    currentMaterialPage * MATERIALS_PER_PAGE,
+  );
+  const firstVisibleMaterial =
+    filteredMaterials.length === 0
+      ? 0
+      : (currentMaterialPage - 1) * MATERIALS_PER_PAGE + 1;
+  const lastVisibleMaterial = Math.min(
+    currentMaterialPage * MATERIALS_PER_PAGE,
+    filteredMaterials.length,
+  );
 
   const hasOpenJob = activeJob !== null && activeJob.status !== "completed";
   const blocksNewDeletion = hasOpenJob;
@@ -444,65 +472,127 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
           </p>
         </div>
         {initialData.summary.materials.length > 0 ? (
-          <ul className="space-y-3">
-            {initialData.summary.materials.map((material) => (
-              <li key={material.id} id={`material-${material.id}`}>
-                <Card className="shadow-sm">
-                  <CardContent className="space-y-4 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
-                        <FileText className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="break-all font-medium">
-                          {material.fileName}
-                        </p>
-                        <p className="mt-1 text-xs text-muted-foreground">
-                          {formatBytes(material.byteSize)} ·{" "}
-                          {new Date(material.createdAt).toLocaleDateString()} ·{" "}
-                          {material.hasOutline ? "1 outline" : "No outline"} ·{" "}
-                          {material.chunkCount} extracted chunks ·{" "}
-                          {material.questionCount} questions
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-end sm:justify-between">
-                      <ConfirmationField
-                        id={`delete-file-${material.id}`}
-                        value={fileConfirmations[material.id] ?? ""}
-                        onChange={(value) =>
-                          setFileConfirmations((current) => ({
-                            ...current,
-                            [material.id]: value,
-                          }))
-                        }
-                        disabled={processing || blocksNewDeletion}
-                      />
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={
-                          processing ||
-                          blocksNewDeletion ||
-                          fileConfirmations[material.id] !== "DELETE"
-                        }
-                        onClick={() =>
-                          void startDeletion(
-                            "material",
-                            fileConfirmations[material.id] ?? "",
-                            material.id,
-                          )
-                        }
-                      >
-                        <Trash2 />
-                        Delete file
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </li>
-            ))}
-          </ul>
+          <>
+            <Input
+              type="search"
+              aria-label="Search uploaded files"
+              placeholder="Search by file name"
+              value={materialSearch}
+              onChange={(event) => {
+                setMaterialSearch(event.target.value);
+                setMaterialPage(1);
+              }}
+              className="max-w-md"
+            />
+            {visibleMaterials.length > 0 ? (
+              <ul className="space-y-3">
+                {visibleMaterials.map((material) => (
+                  <li key={material.id} id={`material-${material.id}`}>
+                    <Card className="shadow-sm">
+                      <CardContent className="space-y-4 p-4 sm:p-5">
+                        <div className="flex flex-wrap items-start gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+                            <FileText className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <p className="break-all font-medium">
+                              {material.fileName}
+                            </p>
+                            <p className="mt-1 text-xs text-muted-foreground">
+                              {formatBytes(material.byteSize)} ·{" "}
+                              {new Date(
+                                material.createdAt,
+                              ).toLocaleDateString()}{" "}
+                              ·{" "}
+                              {material.hasOutline ? "1 outline" : "No outline"}{" "}
+                              · {material.chunkCount} extracted chunks ·{" "}
+                              {material.questionCount} questions
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex flex-col gap-3 border-t pt-3 sm:flex-row sm:items-end sm:justify-between">
+                          <ConfirmationField
+                            id={`delete-file-${material.id}`}
+                            value={fileConfirmations[material.id] ?? ""}
+                            onChange={(value) =>
+                              setFileConfirmations((current) => ({
+                                ...current,
+                                [material.id]: value,
+                              }))
+                            }
+                            disabled={processing || blocksNewDeletion}
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={
+                              processing ||
+                              blocksNewDeletion ||
+                              fileConfirmations[material.id] !== "DELETE"
+                            }
+                            onClick={() =>
+                              void startDeletion(
+                                "material",
+                                fileConfirmations[material.id] ?? "",
+                                material.id,
+                              )
+                            }
+                          >
+                            <Trash2 />
+                            Delete file
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Card className="shadow-sm">
+                <CardContent className="p-5 text-sm text-muted-foreground">
+                  No uploaded files match your search.
+                </CardContent>
+              </Card>
+            )}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-muted-foreground" aria-live="polite">
+                {filteredMaterials.length === 0
+                  ? "0 matching files"
+                  : `Showing ${firstVisibleMaterial}-${lastVisibleMaterial} of ${filteredMaterials.length} files`}
+              </p>
+              {totalMaterialPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={currentMaterialPage === 1}
+                    onClick={() =>
+                      setMaterialPage((page) => Math.max(1, page - 1))
+                    }
+                  >
+                    Previous
+                  </Button>
+                  <span className="text-sm text-muted-foreground">
+                    Page {currentMaterialPage} of {totalMaterialPages}
+                  </span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={currentMaterialPage === totalMaterialPages}
+                    onClick={() =>
+                      setMaterialPage((page) =>
+                        Math.min(totalMaterialPages, page + 1),
+                      )
+                    }
+                  >
+                    Next
+                  </Button>
+                </div>
+              )}
+            </div>
+          </>
         ) : (
           <Card className="shadow-sm">
             <CardContent className="p-5 text-sm text-muted-foreground">
