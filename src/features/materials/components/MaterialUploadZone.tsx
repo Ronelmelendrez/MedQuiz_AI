@@ -15,6 +15,7 @@ import {
   CardTitle,
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
+import { notify } from "@/shared/ui/toast";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
 import { deleteMaterialAction } from "../actions/deleteMaterial";
 import { extractMaterialOutlineAction } from "../actions/extractOutline";
@@ -156,6 +157,7 @@ export function MaterialUploadZone({
         return;
       }
 
+      notify.success(`${materialToDelete.fileName} deleted.`);
       setMaterialToDelete(null);
       router.refresh();
     } catch {

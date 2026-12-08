@@ -11,6 +11,8 @@ import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { UserChip } from "@/shared/ui/user-chip";
 import { LegalLinks } from "@/features/legal";
 import { HeaderSearch } from "@/features/search";
+import { RealtimeNotifications } from "./realtime-notifications";
+import { ToastViewport } from "@/shared/ui/toast-viewport";
 
 export const instant = false;
 
@@ -72,6 +74,8 @@ async function AuthenticatedApp({
           </div>
         </footer>
       </div>
+      <ToastViewport />
+      <RealtimeNotifications userId={userId} />
     </div>
   );
 }

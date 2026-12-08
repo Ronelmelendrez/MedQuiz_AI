@@ -62,3 +62,18 @@
     @apply bg-background text-foreground;
   }
 }
+
+[data-sonner-toaster],
+[data-sonner-toast],
+[data-sonner-toast] > * {
+  transition-duration: 200ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toaster],
+  [data-sonner-toast],
+  [data-sonner-toast] > * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

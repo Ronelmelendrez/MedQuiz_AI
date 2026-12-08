@@ -27,6 +27,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/lib/utils";
+import { notify } from "@/shared/ui/toast";
 import {
   advancePrivacyDeletionJobAction,
   retryPrivacyDeletionJobAction,
@@ -97,7 +98,6 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
   const router = useRouter();
   const [sourceMode, setSourceMode] = useState(initialData.defaultSourceMode);
   const [sourceSaving, setSourceSaving] = useState(false);
-  const [sourceMessage, setSourceMessage] = useState<string | null>(null);
   const [activeJob, setActiveJob] = useState(initialData.deletionJob);
   const [processing, setProcessing] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -139,7 +139,6 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
 
   async function saveSourcePreference() {
     setPageError(null);
-    setSourceMessage(null);
     setSourceSaving(true);
     const result = await savePreferencesAction({
       defaultSourceMode: sourceMode,
@@ -149,11 +148,11 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
       setPageError(result.error.message);
       return;
     }
-    setSourceMessage("Your default source mode has been saved.");
+    notify.success("Default source mode saved.");
     router.refresh();
   }
 
-  async function runDeletionJob(jobId: string) {
+  async function runDeletionJob(jobId: string, scope: PrivacyDeletionScope) {
     setProcessing(true);
     setPageError(null);
     let completed = false;
@@ -198,7 +197,12 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
       router.replace("/auth/login?accountDeleted=1");
       return;
     }
-    if (completed) router.refresh();
+    if (completed) {
+      notify.success(
+        scope === "material" ? "Source file deleted." : "Study data deleted.",
+      );
+      router.refresh();
+    }
   }
 
   async function startDeletion(
@@ -223,7 +227,7 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
     if (materialId) {
       setFileConfirmations((current) => ({ ...current, [materialId]: "" }));
     }
-    await runDeletionJob(result.value.id);
+    await runDeletionJob(result.value.id, scope);
   }
 
   async function retryDeletion(job: PrivacyDeletionProgress) {
@@ -239,7 +243,7 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
 
     setActiveJob(result.value);
     setRetryConfirmation("");
-    await runDeletionJob(job.id);
+    await runDeletionJob(job.id, job.scope);
   }
 
   return (
@@ -310,7 +314,6 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
                 aria-pressed={sourceMode === option.value}
                 onClick={() => {
                   setSourceMode(option.value);
-                  setSourceMessage(null);
                 }}
                 className={cn(
                   "rounded-lg border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
@@ -346,11 +349,6 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
               )}
               Save preference
             </Button>
-            {sourceMessage && (
-              <p className="text-sm text-correct" role="status">
-                {sourceMessage}
-              </p>
-            )}
           </div>
         </CardContent>
       </Card>
@@ -448,7 +446,9 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
                 type="button"
                 variant="outline"
                 disabled={processing}
-                onClick={() => void runDeletionJob(activeJob.id)}
+                onClick={() =>
+                  void runDeletionJob(activeJob.id, activeJob.scope)
+                }
               >
                 {processing ? (
                   <LoaderCircle className="animate-spin" />

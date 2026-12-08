@@ -29,6 +29,7 @@ import {
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/lib/utils";
+import { notify } from "@/shared/ui/toast";
 import type { Subject, Topic } from "@/features/subjects";
 import type {
   Material,
@@ -310,6 +311,9 @@ export function QuizConfigForm({
         setError(result.error.message);
         return;
       }
+
+      const savedQuizName = result.value.name.trim() || `${subjectName} quiz`;
+      notify.success(`${savedQuizName} saved.`);
 
       const generation = await createQuizGenerationJobAction({
         configId: result.value.id,

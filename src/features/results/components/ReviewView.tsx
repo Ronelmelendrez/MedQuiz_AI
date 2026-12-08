@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Button } from "@/shared/ui/button";
+import { notify } from "@/shared/ui/toast";
 import { reportQuestionAction } from "../actions/reportQuestion";
 import type { ReviewItem } from "../repositories/resultsRepository";
 
@@ -39,9 +40,11 @@ export function ReviewView({
         questionId,
         reason: "wrong-answer",
       });
-      setReportStatus(
-        result.ok ? "Question reported. Thank you." : result.error.message,
-      );
+      if (result.ok) {
+        notify.success("Question reported. Thank you.");
+        return;
+      }
+      setReportStatus(result.error.message);
     });
   }
 
@@ -227,7 +230,7 @@ export function ReviewView({
               </div>
             </div>
             {reportStatus && (
-              <p className="mt-3 text-sm text-muted-foreground" role="status">
+              <p className="mt-3 text-sm text-destructive" role="alert">
                 {reportStatus}
               </p>
             )}
