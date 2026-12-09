@@ -1,11 +1,5 @@
 import Link from "next/link";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CheckCircle2,
-  FileText,
-} from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, FileText } from "lucide-react";
 import type {
   Material,
   MaterialPage,
@@ -15,6 +9,7 @@ import type { MaterialOutline } from "../schemas/outline";
 import { formatMaterialSize } from "../services/material";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { PageHeader } from "@/shared/ui/page-header";
 import {
   Card,
   CardContent,
@@ -71,33 +66,23 @@ export function MaterialDetailView({
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-2">
-          <Button asChild variant="ghost" size="sm" className="-ml-3 w-fit">
-            <Link href="/library">
-              <ArrowLeft />
-              Back to library
-            </Link>
-          </Button>
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Material detail
-          </p>
-          <h1 className="break-words font-heading text-3xl tracking-tight sm:text-4xl">
-            {material.fileName}
-          </h1>
-          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-            <span>{subjectName}</span>
-            <span aria-hidden="true">/</span>
-            <span>{topic.name}</span>
-          </p>
-        </div>
-        <Badge
-          variant="secondary"
-          className={`w-fit shrink-0 capitalize ${statusClassName(material.status)}`}
-        >
-          {material.status}
-        </Badge>
-      </header>
+      <PageHeader
+        title={material.fileName}
+        breadcrumb={[
+          { label: "Library", href: "/library" },
+          { label: subjectName, href: "/library" },
+          { label: topic.name, href: "/library" },
+          { label: material.fileName, truncate: true },
+        ]}
+        actions={
+          <Badge
+            variant="secondary"
+            className={`w-fit shrink-0 capitalize ${statusClassName(material.status)}`}
+          >
+            {material.status}
+          </Badge>
+        }
+      />
 
       <MaterialReader
         materialId={material.id}

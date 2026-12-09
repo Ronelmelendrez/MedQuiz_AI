@@ -22,6 +22,7 @@ async function ResultsPageContent({
     return (
       <ResultsView
         sessionId={sessionId}
+        attemptLabel={results.attemptLabel}
         score={results.score}
         correct={results.correct}
         total={results.total}

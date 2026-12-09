@@ -10,9 +10,11 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import type { ReviewItem } from "../repositories/resultsRepository";
+import { PageHeader } from "@/shared/ui/page-header";
 
 type ResultsViewProps = {
   sessionId: string;
+  attemptLabel: string;
   score: number;
   correct: number;
   total: number;
@@ -30,6 +32,7 @@ type ResultsViewProps = {
 
 export function ResultsView({
   sessionId,
+  attemptLabel,
   score,
   correct,
   total,
@@ -45,31 +48,33 @@ export function ResultsView({
 
   return (
     <section className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Session results
-          </p>
-          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
-            {leadTopic
-              ? `Focus next on ${leadTopic.topic}`
-              : "Your session is complete"}
-          </h1>
-          <p className="text-muted-foreground">
-            You answered{" "}
-            <strong className="text-foreground">
-              {correct} of {total}
-            </strong>{" "}
-            questions correctly.
-          </p>
-        </div>
-        <Button asChild variant="outline" className="shrink-0">
-          <Link href="/dashboard">
-            Back to dashboard
-            <ArrowRight />
-          </Link>
-        </Button>
-      </header>
+      <PageHeader
+        breadcrumb={[
+          { label: "History", href: "/history" },
+          { label: attemptLabel, href: `/results/${sessionId}` },
+          { label: "Results" },
+        ]}
+        title={
+          leadTopic
+            ? `Focus next on ${leadTopic.topic}`
+            : "Your session is complete"
+        }
+        actions={
+          <Button asChild variant="outline" className="shrink-0">
+            <Link href="/dashboard">
+              Back to dashboard
+              <ArrowRight />
+            </Link>
+          </Button>
+        }
+      />
+      <p className="text-muted-foreground">
+        You answered{" "}
+        <strong className="text-foreground">
+          {correct} of {total}
+        </strong>{" "}
+        questions correctly.
+      </p>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]">
         <Card className="border-primary/20 shadow-sm">

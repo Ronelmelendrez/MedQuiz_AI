@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 
 import { SignOutButton } from "@/features/auth";
 import { BrandLink, BrandMark } from "@/shared/ui/brand";
-import { Button } from "@/shared/ui/button";
 import { MainNav } from "@/shared/ui/main-nav";
 import { UserChip } from "@/shared/ui/user-chip";
 import { cn } from "@/shared/lib/utils";
@@ -14,12 +11,12 @@ import { cn } from "@/shared/lib/utils";
 export function DesktopSidebar({
   email,
   isAdmin,
+  collapsed = false,
 }: {
   email: string | null;
   isAdmin: boolean;
+  collapsed?: boolean;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-
   return (
     <aside
       aria-label="Primary sidebar"
@@ -47,23 +44,12 @@ export function DesktopSidebar({
         )}
       </div>
 
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        aria-expanded={!collapsed}
-        aria-controls="desktop-sidebar-navigation"
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        className="absolute right-0 top-1/2 z-10 translate-x-1/2 -translate-y-1/2 rounded-full border bg-card shadow-sm"
-        onClick={() => setCollapsed((value) => !value)}
-      >
-        {collapsed ? <ChevronRight /> : <ChevronLeft />}
-      </Button>
-
       <nav
         id="desktop-sidebar-navigation"
-        className={cn("flex-1 overflow-y-auto py-4", collapsed ? "px-2" : "px-3")}
+        className={cn(
+          "flex-1 overflow-y-auto py-4",
+          collapsed ? "px-2" : "px-3",
+        )}
         aria-label="Sidebar"
       >
         {!collapsed && (

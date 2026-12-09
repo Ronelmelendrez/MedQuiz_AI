@@ -7,9 +7,11 @@ import { Button } from "@/shared/ui/button";
 import { notify } from "@/shared/ui/toast";
 import { reportQuestionAction } from "../actions/reportQuestion";
 import type { ReviewItem } from "../repositories/resultsRepository";
+import { PageHeader } from "@/shared/ui/page-header";
 
 type ReviewViewProps = {
   sessionId: string;
+  attemptLabel: string;
   items: ReviewItem[];
   sourcePassages: Array<{
     id: string;
@@ -20,6 +22,7 @@ type ReviewViewProps = {
 
 export function ReviewView({
   sessionId,
+  attemptLabel,
   items,
   sourcePassages,
 }: ReviewViewProps) {
@@ -50,26 +53,26 @@ export function ReviewView({
 
   return (
     <div className="space-y-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-2">
-          <p className="font-mono text-xs uppercase text-muted-foreground">
-            Answer review
-          </p>
-          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
-            Review every answer
-          </h1>
-          <p className="max-w-2xl text-muted-foreground">
-            Compare your response with the correct answer, rationale, and the
-            specific source page supporting each question.
-          </p>
-        </div>
-        <Button asChild variant="outline" className="shrink-0">
-          <Link href={`/results/${sessionId}`}>
-            <ArrowLeft />
-            Back to results
-          </Link>
-        </Button>
-      </header>
+      <PageHeader
+        breadcrumb={[
+          { label: "History", href: "/history" },
+          { label: attemptLabel, href: `/results/${sessionId}` },
+          { label: "Review" },
+        ]}
+        title="Review every answer"
+        actions={
+          <Button asChild variant="outline" className="shrink-0">
+            <Link href={`/results/${sessionId}`}>
+              <ArrowLeft />
+              Back to results
+            </Link>
+          </Button>
+        }
+      />
+      <p className="-mt-5 max-w-2xl text-muted-foreground">
+        Compare your response with the correct answer, rationale, and the
+        specific source page supporting each question.
+      </p>
 
       {item ? (
         <section>

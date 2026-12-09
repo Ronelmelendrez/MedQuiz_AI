@@ -22,6 +22,7 @@ import {
 } from "@/shared/ui/card";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/lib/utils";
+import { PageHeader } from "@/shared/ui/page-header";
 
 type ReportFilter = "all" | ReportStatus;
 
@@ -129,18 +130,17 @@ export function AdminReportsView({ reports }: { reports: AdminReport[] }) {
 
   return (
     <section className="space-y-6">
-      <header className="space-y-2">
-        <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-          Administration
-        </p>
-        <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
-          Reported questions
-        </h1>
-        <p className="max-w-2xl text-muted-foreground">
-          Review student feedback and decide whether a reported question should
-          stay in the study pool.
-        </p>
-      </header>
+      <PageHeader
+        breadcrumb={[
+          { label: "Admin", href: "/dashboard" },
+          { label: "Reports" },
+        ]}
+        title="Reported questions"
+      />
+      <p className="max-w-2xl text-muted-foreground">
+        Review student feedback and decide whether a reported question should
+        stay in the study pool.
+      </p>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatusSummary status="open" count={counts.open} icon={ClipboardList} />

@@ -20,6 +20,7 @@ async function ReviewPageContent({
     return (
       <ReviewView
         sessionId={sessionId}
+        attemptLabel={results.attemptLabel}
         items={results.items}
         sourcePassages={results.sourcePassages}
       />

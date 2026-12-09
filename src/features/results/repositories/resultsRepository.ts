@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/server/supabase/server";
 import { areChoiceSetsEqual } from "@/shared/lib/answer-matching";
 import { buildTopicAccuracy } from "../services/topic-accuracy";
@@ -20,15 +21,15 @@ export type ReviewItem = {
   sourcePage: number | null;
 };
 
-export async function getResultsRepository(
+async function getResultsRepositoryImpl(
   userId: string,
   sessionId: string,
-  options: { includeSourcePassages?: boolean } = {},
+  includeSourcePassages: boolean,
 ) {
   const supabase = await createClient();
   const { data: session, error: sessionError } = await supabase
     .from("exam_sessions")
-    .select("id,submitted_at,config_id,job_id")
+    .select("id,started_at,submitted_at,config_id,job_id")
     .eq("id", sessionId)
     .eq("user_id", userId)
     .single();
@@ -38,7 +39,7 @@ export async function getResultsRepository(
     throw new Error("Results are available after the exam is submitted.");
   }
 
-  const [answersResult, questionsResult] = await Promise.all([
+  const [answersResult, questionsResult, configResult] = await Promise.all([
     supabase
       .from("answers")
       .select("question_id,selected,flagged")
@@ -51,34 +52,54 @@ export async function getResultsRepository(
       .eq("job_id", session.job_id)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true }),
+    session.config_id
+      ? supabase
+          .from("quiz_configs")
+          .select("name,count,subject_id,topic_id")
+          .eq("id", session.config_id)
+          .eq("user_id", userId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   if (answersResult.error) throw answersResult.error;
   if (questionsResult.error) throw questionsResult.error;
+  if (configResult.error) throw configResult.error;
   const sessionAnswers = answersResult.data;
   const questions = questionsResult.data;
+  const config = configResult.data;
+  let attemptTitle = config?.name?.trim() ?? "";
+  if (!attemptTitle && config?.subject_id) {
+    const { data: subject, error: subjectError } = await supabase
+      .from("subjects")
+      .select("name")
+      .eq("id", config.subject_id)
+      .maybeSingle();
+    if (subjectError) throw subjectError;
+    attemptTitle = subject?.name ? `${subject.name} quiz` : "";
+  }
+  if (!attemptTitle) {
+    attemptTitle = `${config?.count ?? questions.length}-question quiz`;
+  }
+  const attemptDate = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(session.started_at ?? session.submitted_at));
 
   let configuredTopicName: string | null = null;
   if (
     session.config_id &&
+    config?.topic_id &&
     (questions ?? []).some((question) => !question.topic?.trim())
   ) {
-    const { data: config, error: configError } = await supabase
-      .from("quiz_configs")
-      .select("topic_id")
-      .eq("id", session.config_id)
+    const { data: configuredTopic, error: topicError } = await supabase
+      .from("topics")
+      .select("name")
+      .eq("id", config.topic_id)
       .maybeSingle();
-    if (configError) throw configError;
-
-    if (config?.topic_id) {
-      const { data: configuredTopic, error: topicError } = await supabase
-        .from("topics")
-        .select("name")
-        .eq("id", config.topic_id)
-        .maybeSingle();
-      if (topicError) throw topicError;
-      configuredTopicName = configuredTopic?.name ?? null;
-    }
+    if (topicError) throw topicError;
+    configuredTopicName = configuredTopic?.name ?? null;
   }
 
   const answerMap = new Map(
@@ -132,7 +153,7 @@ export async function getResultsRepository(
     new Set(items.flatMap((item) => item.sourceChunkIds)),
   );
   const { data: sourceChunks, error: sourceChunksError } =
-    options.includeSourcePassages !== false && sourceChunkIds.length > 0
+    includeSourcePassages && sourceChunkIds.length > 0
       ? await supabase
           .from("material_chunks")
           .select("id,page,content")
@@ -143,6 +164,7 @@ export async function getResultsRepository(
 
   return {
     session,
+    attemptLabel: `${attemptTitle}, ${attemptDate}`,
     score,
     correct,
     total: items.length,
@@ -157,4 +179,18 @@ export async function getResultsRepository(
       content: chunk.content,
     })),
   };
+}
+
+const getCachedResultsRepository = cache(getResultsRepositoryImpl);
+
+export function getResultsRepository(
+  userId: string,
+  sessionId: string,
+  options: { includeSourcePassages?: boolean } = {},
+) {
+  return getCachedResultsRepository(
+    userId,
+    sessionId,
+    options.includeSourcePassages !== false,
+  );
 }
