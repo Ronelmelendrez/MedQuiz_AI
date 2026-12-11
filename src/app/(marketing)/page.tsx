@@ -17,6 +17,7 @@ import { Badge } from "@/shared/ui/badge";
 import { BrandMark } from "@/shared/ui/brand";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
+import { Reveal } from "@/shared/ui/reveal";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { AmbientBackground } from "@/shared/ui/ambient-background";
 import styles from "./landing.module.css";
@@ -291,40 +292,44 @@ export default function MarketingPage() {
         className="scroll-mt-24 py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-              How it works
-            </p>
-            <h2
-              id="steps-title"
-              className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
-            >
-              Turn your course materials into an intentional study loop.
-            </h2>
-            <p className="mt-4 leading-7 text-muted-foreground">
-              Built for medical students who want exam practice that follows
-              what they are learning.
-            </p>
-          </div>
+          <Reveal>
+            <div className="mx-auto max-w-2xl text-center">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+                How it works
+              </p>
+              <h2
+                id="steps-title"
+                className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
+              >
+                Turn your course materials into an intentional study loop.
+              </h2>
+              <p className="mt-4 leading-7 text-muted-foreground">
+                Built for medical students who want exam practice that follows
+                what they are learning.
+              </p>
+            </div>
+          </Reveal>
 
           <ol className="mt-12 grid gap-4 md:grid-cols-3">
-            {steps.map(({ number, icon: Icon, title, description }) => (
+            {steps.map(({ number, icon: Icon, title, description }, index) => (
               <li
                 key={number}
                 className="group rounded-xl border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:transform-none"
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                    <Icon aria-hidden="true" className="h-5 w-5" />
-                  </span>
-                  <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                    {number}
-                  </span>
-                </div>
-                <h3 className="mt-6 font-heading text-xl">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {description}
-                </p>
+                <Reveal delay={index * 120}>
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Icon aria-hidden="true" className="h-5 w-5" />
+                    </span>
+                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                      {number}
+                    </span>
+                  </div>
+                  <h3 className="mt-6 font-heading text-xl">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {description}
+                  </p>
+                </Reveal>
               </li>
             ))}
           </ol>
@@ -337,38 +342,39 @@ export default function MarketingPage() {
         className="scroll-mt-24 border-y bg-muted/45 py-20 sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="max-w-2xl">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                Why MedQuiz AI
+          <Reveal>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-2xl">
+                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+                  Why MedQuiz AI
+                </p>
+                <h2
+                  id="benefits-title"
+                  className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
+                >
+                  Spend less time guessing what to study next.
+                </h2>
+              </div>
+              <p className="max-w-md leading-7 text-muted-foreground">
+                Course-based questions, clear explanations, and topic feedback
+                help you practice with purpose and focus on learning gaps.
               </p>
-              <h2
-                id="benefits-title"
-                className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
-              >
-                Spend less time guessing what to study next.
-              </h2>
             </div>
-            <p className="max-w-md leading-7 text-muted-foreground">
-              Course-based questions, clear explanations, and topic feedback
-              help you practice with purpose and focus on learning gaps.
-            </p>
-          </div>
+          </Reveal>
 
           <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {benefits.map(({ icon: Icon, title, description }) => (
-              <Card
-                key={title}
-                className="border-border/80 bg-card/90 p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:transform-none"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Icon aria-hidden="true" className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 font-heading text-xl">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                  {description}
-                </p>
-              </Card>
+            {benefits.map(({ icon: Icon, title, description }, index) => (
+              <Reveal key={title} delay={index * 120} className="h-full">
+                <Card className="h-full border-border/80 bg-card/90 p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:transform-none">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon aria-hidden="true" className="h-5 w-5" />
+                  </span>
+                  <h3 className="mt-5 font-heading text-xl">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                    {description}
+                  </p>
+                </Card>
+              </Reveal>
             ))}
           </div>
         </div>
@@ -384,29 +390,31 @@ export default function MarketingPage() {
             aria-hidden="true"
             className="absolute -right-10 -top-16 h-52 w-52 rounded-full border border-primary-foreground/10"
           />
-          <div className="relative z-10 max-w-2xl">
-            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] opacity-80">
-              Start with one topic
-            </p>
-            <h2 className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl">
-              Get focused practice from the materials you already have.
-            </h2>
-            <p className="mt-4 max-w-xl leading-7 opacity-85">
-              Create an account, add your course files, and start with a topic
-              you want to strengthen.
-            </p>
-            <Button
-              asChild
-              size="lg"
-              variant="secondary"
-              className="mt-7 h-12 px-5 shadow-sm transition-transform hover:-translate-y-0.5"
-            >
-              <Link href="/auth/sign-up">
-                Create your account
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
+          <Reveal>
+            <div className="relative z-10 max-w-2xl">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] opacity-80">
+                Start with one topic
+              </p>
+              <h2 className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl">
+                Get focused practice from the materials you already have.
+              </h2>
+              <p className="mt-4 max-w-xl leading-7 opacity-85">
+                Create an account, add your course files, and start with a topic
+                you want to strengthen.
+              </p>
+              <Button
+                asChild
+                size="lg"
+                variant="secondary"
+                className="mt-7 h-12 px-5 shadow-sm transition-transform hover:-translate-y-0.5"
+              >
+                <Link href="/auth/sign-up">
+                  Create your account
+                  <ArrowRight aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+          </Reveal>
         </div>
       </section>
 
