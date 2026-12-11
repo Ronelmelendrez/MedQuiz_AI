@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { DashboardView, getDashboard } from "@/features/analytics";
 import { createClient } from "@/server/supabase/server";
 
 async function DashboardContent() {
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -16,6 +18,8 @@ async function DashboardContent() {
 
   return <DashboardView data={dashboard} />;
 }
+
+export const instant = false;
 
 export default function DashboardPage() {
   return (

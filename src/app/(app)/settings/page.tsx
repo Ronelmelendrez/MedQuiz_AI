@@ -1,19 +1,47 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { SettingsView } from "@/features/settings";
 import { getSettings } from "@/features/settings/server";
 import { createClient } from "@/server/supabase/server";
 
 async function SettingsPageContent() {
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
 
   if (!userId) redirect("/auth/login");
 
+  const claims = data.claims as {
+    email?: string;
+    user_metadata?: {
+      avatar_url?: string;
+      picture?: string;
+      full_name?: string;
+      name?: string;
+    };
+  };
   const initialData = await getSettings(userId);
-  return <SettingsView initialData={initialData} />;
+  return (
+    <SettingsView
+      initialData={initialData}
+      account={{
+        email: claims.email ?? null,
+        name:
+          claims.user_metadata?.full_name ??
+          claims.user_metadata?.name ??
+          null,
+        avatarUrl:
+          claims.user_metadata?.avatar_url ??
+          claims.user_metadata?.picture ??
+          null,
+      }}
+    />
+  );
 }
+
+export const instant = false;
 
 export default function SettingsPage() {
   return (

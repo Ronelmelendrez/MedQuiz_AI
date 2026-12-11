@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { getOnboarding, OnboardingView } from "@/features/onboarding";
 import { createClient } from "@/server/supabase/server";
 
 async function OnboardingContent() {
+  await connection();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   if (error) throw error;
@@ -26,6 +28,8 @@ async function OnboardingContent() {
     />
   );
 }
+
+export const instant = false;
 
 export default function OnboardingPage() {
   return (

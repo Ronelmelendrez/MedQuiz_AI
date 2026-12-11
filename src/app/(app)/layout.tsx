@@ -32,7 +32,24 @@ async function AuthenticatedApp({
     redirect("/auth/login");
   }
 
-  const email = (data.claims as { email?: string }).email ?? null;
+  const claims = data.claims as {
+    email?: string;
+    user_metadata?: {
+      avatar_url?: string;
+      picture?: string;
+      full_name?: string;
+      name?: string;
+    };
+  };
+  const email = claims.email ?? null;
+  const name =
+    claims.user_metadata?.full_name ??
+    claims.user_metadata?.name ??
+    null;
+  const avatarUrl =
+    claims.user_metadata?.avatar_url ??
+    claims.user_metadata?.picture ??
+    null;
   const userId = data.claims.sub;
   if (typeof userId !== "string") {
     redirect("/auth/login");
@@ -45,6 +62,8 @@ async function AuthenticatedApp({
     <div className="flex min-h-screen">
       <DesktopSidebar
         email={email}
+        name={name}
+        avatarUrl={avatarUrl}
         isAdmin={isAdmin}
         subjects={sidebarSubjects}
       />
@@ -56,7 +75,12 @@ async function AuthenticatedApp({
             subjects={sidebarSubjects}
             footer={
               <>
-                <UserChip email={email} className="px-3 pb-2" />
+                <UserChip
+                  email={email}
+                  name={name}
+                  avatarUrl={avatarUrl}
+                  className="w-full px-3 pb-2"
+                />
                 <SignOutButton />
               </>
             }

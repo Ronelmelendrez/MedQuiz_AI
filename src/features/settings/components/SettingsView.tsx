@@ -10,10 +10,12 @@ import {
   FileText,
   LoaderCircle,
   LockKeyhole,
+  Mail,
   Save,
   Settings2,
   ShieldCheck,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -46,6 +48,10 @@ const MATERIALS_PER_PAGE = 10;
 function formatBytes(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function safeAvatarUrl(value: string | null) {
+  return value && /^https?:\/\//i.test(value) ? value : null;
 }
 
 function deletionStageLabel(stage: PrivacyDeletionProgress["stage"]) {
@@ -94,7 +100,17 @@ function ConfirmationField({
   );
 }
 
-export function SettingsView({ initialData }: { initialData: SettingsData }) {
+export function SettingsView({
+  initialData,
+  account,
+}: {
+  initialData: SettingsData;
+  account: {
+    email: string | null;
+    name: string | null;
+    avatarUrl: string | null;
+  };
+}) {
   const router = useRouter();
   const [sourceMode, setSourceMode] = useState(initialData.defaultSourceMode);
   const [sourceSaving, setSourceSaving] = useState(false);
@@ -260,6 +276,53 @@ export function SettingsView({ initialData }: { initialData: SettingsData }) {
           stored study data.
         </p>
       </header>
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+              <UserRound className="h-4 w-4" />
+            </span>
+            <div>
+              <CardTitle className="text-base">Account</CardTitle>
+              <CardDescription className="mt-1">
+                Your signed-in MedQuiz AI identity.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <div className="flex items-center gap-4">
+            {safeAvatarUrl(account.avatarUrl) ? (
+              <img
+                src={safeAvatarUrl(account.avatarUrl) ?? undefined}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="h-14 w-14 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground"
+              >
+                {(account.name ?? account.email ?? "U")
+                  .trim()
+                  .charAt(0)
+                  .toUpperCase()}
+              </span>
+            )}
+            <div className="min-w-0">
+              {account.name && (
+                <p className="truncate font-medium">{account.name}</p>
+              )}
+              <p className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+                <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span className="truncate">{account.email ?? "Signed in"}</span>
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {pageError && (
         <p

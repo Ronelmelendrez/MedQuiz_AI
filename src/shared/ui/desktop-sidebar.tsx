@@ -11,11 +11,15 @@ import { cn } from "@/shared/lib/utils";
 
 export function DesktopSidebar({
   email,
+  name,
+  avatarUrl,
   isAdmin,
   collapsed = false,
   subjects,
 }: {
   email: string | null;
+  name?: string | null;
+  avatarUrl?: string | null;
   isAdmin: boolean;
   collapsed?: boolean;
   subjects: Array<{ slug: string; name: string; topicCount: number }>;
@@ -74,6 +78,8 @@ export function DesktopSidebar({
       <div className={cn("border-t", collapsed ? "p-2" : "p-3")}>
         <UserChip
           email={email}
+          name={name}
+          avatarUrl={avatarUrl}
           compact={collapsed}
           className={cn("pb-2", collapsed ? "justify-center px-0" : "px-3")}
         />
