@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { BrandLink, BrandMark } from "@/shared/ui/brand";
-import ambientStyles from "@/shared/ui/ambient-background.module.css";
+import { AmbientBackground } from "@/shared/ui/ambient-background";
 
 export function AuthPageShell({ children }: { children: ReactNode }) {
   return (
@@ -8,7 +8,7 @@ export function AuthPageShell({ children }: { children: ReactNode }) {
       id="main-content"
       className="relative isolate grid min-h-svh overflow-hidden bg-background lg:grid-cols-2"
     >
-      <div className={`${ambientStyles.ambient} z-0`} aria-hidden="true" />
+      <AmbientBackground className="z-0" />
 
       <section className="relative z-10 hidden min-h-svh overflow-hidden border-r bg-muted/50 px-10 py-9 lg:flex lg:flex-col xl:px-16">
         <div className="relative z-10">

@@ -1,17 +1,27 @@
+/*
+ * AmbientBackground — animated colour-field gradient.
+ *
+ * Soft, saturated fields drift like a calm hero video: a blue field
+ * anchored right, teal/green at the top-left, a sweeping curved light
+ * band, deep vignette edges, and fine film grain over everything.
+ *
+ * Colours derive from the theme tokens (--primary / --correct) mixed
+ * toward the reference palette, so light/dark both work. Motion is a
+ * single GPU-composited transform per layer — a fast wave sweep
+ * (~6s) over drifting fields (~8s / ~11s); layers pause off-screen
+ * via [data-paused] (ambient-background.tsx).
+ */
+
 .ambient {
-  --ambient-speed: 0.15;
-  --ambient-ease: cubic-bezier(0.37, 0, 0.63, 1);
-  --blob-a: hsl(var(--primary) / 0.46);
-  --blob-b: color-mix(in oklab, hsl(var(--primary)) 60%, hsl(var(--secondary)));
-  --blob-c: hsl(var(--primary) / 0.34);
-  --blob-d: color-mix(
+  --field-blue: color-mix(in oklab, hsl(var(--primary)) 55%, hsl(205 82% 46%));
+  --field-teal: color-mix(
     in oklab,
-    hsl(var(--primary)) 45%,
-    hsl(var(--background))
+    hsl(var(--correct)) 55%,
+    hsl(var(--primary)) 45%
   );
-  --blob-e: hsl(var(--primary) / 0.34);
-  --blob-sage: hsl(158 42% 58% / 0.5);
-  --blob-warm: hsl(38 54% 66% / 0.7);
+  --field-deep: color-mix(in oklab, hsl(var(--primary)) 40%, hsl(230 55% 16%));
+  --edge: hsl(222 48% 14% / 0.34);
+  --grain-opacity: 0.1;
 
   position: absolute;
   inset: 0;
@@ -20,142 +30,134 @@
   contain: paint;
   pointer-events: none;
   background: linear-gradient(
-    135deg,
-    hsl(var(--primary) / 0.06),
-    hsl(var(--background) / 0.88) 54%,
-    hsl(var(--secondary) / 0.5)
+    120deg,
+    color-mix(in oklab, var(--field-teal) 26%, hsl(var(--background))),
+    hsl(var(--background)) 46%,
+    color-mix(in oklab, var(--field-blue) 24%, hsl(var(--background)))
   );
-  animation: ambient-in 1.6s ease-out both;
+  animation: ambient-in 1.2s ease-out both;
+}
+
+/* Dark theme — the deep navy field from the reference image. */
+:global(.dark) .ambient {
+  --field-blue: color-mix(in oklab, hsl(var(--primary)) 42%, hsl(200 92% 56%));
+  --edge: rgb(2 6 18 / 0.62);
+  --grain-opacity: 0.16;
+
+  background: linear-gradient(
+    120deg,
+    hsl(168 55% 10%),
+    hsl(212 62% 13%) 48%,
+    hsl(232 58% 9%)
+  );
 }
 
 .ambient::before,
-.ambient::after {
+.ambient::after,
+.band,
+.vignette,
+.grain {
   position: absolute;
-  inset: -35%;
   content: "";
-  will-change: translate, rotate, scale, opacity;
 }
 
+/* Front field — big saturated blue mass anchored right. */
 .ambient::before {
+  inset: -25%;
   background:
     radial-gradient(
-      ellipse at 22% 30%,
-      var(--blob-a) 0%,
-      color-mix(in oklab, var(--blob-a) 45%, transparent) 22%,
-      transparent 43%
+      ellipse 46rem 32rem circle at 78% 42%,
+      color-mix(in oklab, var(--field-blue) 62%, transparent) 0%,
+      color-mix(in oklab, var(--field-blue) 34%, transparent) 42%,
+      transparent 72%
     ),
     radial-gradient(
-      ellipse at 74% 66%,
-      var(--blob-b) 0%,
-      color-mix(in oklab, var(--blob-b) 45%, transparent) 24%,
-      transparent 46%
-    ),
-    radial-gradient(
-      ellipse at 76% 24%,
-      var(--blob-c) 0%,
-      color-mix(in oklab, var(--blob-c) 45%, transparent) 20%,
-      transparent 38%
+      ellipse 30rem 22rem circle at 58% 92%,
+      color-mix(in oklab, var(--field-blue) 30%, transparent) 0%,
+      transparent 68%
     );
-  animation:
-    ambient-drift-a calc(31s * var(--ambient-speed)) var(--ambient-ease) -9s
-      infinite alternate,
-    ambient-turn-a calc(47s * var(--ambient-speed)) var(--ambient-ease) -21s
-      infinite alternate,
-    ambient-breathe-a calc(23s * var(--ambient-speed)) var(--ambient-ease) -4s
-      infinite alternate;
+  will-change: transform;
+  animation: ambient-drift-a 8s ease-in-out -4s infinite alternate;
 }
 
+/* Back field — teal/green top-left with a deep navy counterweight. */
 .ambient::after {
+  inset: -25%;
   background:
     radial-gradient(
-      ellipse at 68% 38%,
-      var(--blob-warm) 0%,
-      color-mix(in oklab, var(--blob-warm) 45%, transparent) 24%,
-      transparent 48%
+      ellipse 34rem 26rem circle at 6% 6%,
+      color-mix(in oklab, var(--field-teal) 52%, transparent) 0%,
+      color-mix(in oklab, var(--field-teal) 26%, transparent) 42%,
+      transparent 72%
     ),
     radial-gradient(
-      ellipse at 38% 52%,
-      var(--blob-sage) 0%,
-      color-mix(in oklab, var(--blob-sage) 45%, transparent) 24%,
-      transparent 46%
-    ),
-    radial-gradient(
-      ellipse at 55% 22%,
-      var(--blob-d) 0%,
-      color-mix(in oklab, var(--blob-d) 45%, transparent) 22%,
-      transparent 42%
-    ),
-    radial-gradient(
-      ellipse at 28% 78%,
-      var(--blob-e) 0%,
-      color-mix(in oklab, var(--blob-e) 45%, transparent) 24%,
-      transparent 48%
+      ellipse 36rem 28rem circle at 4% 88%,
+      color-mix(in oklab, var(--field-deep) 44%, transparent) 0%,
+      transparent 70%
     );
-  filter: blur(30px);
-  animation:
-    ambient-drift-b calc(43s * var(--ambient-speed)) var(--ambient-ease) -17s
-      infinite alternate,
-    ambient-turn-b calc(59s * var(--ambient-speed)) var(--ambient-ease) -33s
-      infinite alternate,
-    ambient-breathe-b calc(37s * var(--ambient-speed)) var(--ambient-ease) -12s
-      infinite alternate;
+  will-change: transform;
+  animation: ambient-drift-b 11s ease-in-out -5.5s infinite alternate;
+}
+
+/* Sweeping curved band of light across the fields (the swirl arc). */
+.band {
+  z-index: 1;
+  inset: -30%;
+  background: radial-gradient(
+    ellipse 62% 46% at 38% 52%,
+    transparent 56%,
+    color-mix(in oklab, var(--field-blue) 42%, white) 63%,
+    transparent 74%
+  );
+  opacity: 0.7;
+  will-change: transform;
+  animation: ambient-sweep 6s ease-in-out -3s infinite alternate;
+}
+
+/* Deep vignette pulling the corners down, as in the reference. */
+.vignette {
+  z-index: 2;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 115% 105% at 50% 42%,
+    transparent 58%,
+    var(--edge) 100%
+  );
+}
+
+/* Fine film grain — kills gradient banding, adds printed texture. */
+.grain {
+  z-index: 3;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: var(--grain-opacity);
+  mix-blend-mode: overlay;
 }
 
 @keyframes ambient-drift-a {
   from {
-    translate: -14% -9%;
+    transform: translate3d(-4%, -2%, 0) scale(1);
   }
   to {
-    translate: 14% 9%;
-  }
-}
-
-@keyframes ambient-turn-a {
-  from {
-    rotate: -9deg;
-  }
-  to {
-    rotate: 9deg;
-  }
-}
-
-@keyframes ambient-breathe-a {
-  from {
-    scale: 0.86;
-    opacity: 0.5;
-  }
-  to {
-    scale: 1.14;
-    opacity: 1;
+    transform: translate3d(4%, 3%, 0) scale(1.08);
   }
 }
 
 @keyframes ambient-drift-b {
   from {
-    translate: 14% 10%;
+    transform: translate3d(4%, 3%, 0) scale(1.06);
   }
   to {
-    translate: -14% -10%;
+    transform: translate3d(-4%, -3%, 0) scale(0.97);
   }
 }
 
-@keyframes ambient-turn-b {
+@keyframes ambient-sweep {
   from {
-    rotate: 10deg;
+    transform: rotate(-7deg) translate3d(-7%, 2%, 0);
   }
   to {
-    rotate: -12deg;
-  }
-}
-
-@keyframes ambient-breathe-b {
-  from {
-    scale: 0.84;
-    opacity: 0.5;
-  }
-  to {
-    scale: 1.16;
-    opacity: 0.95;
+    transform: rotate(7deg) translate3d(7%, -3%, 0);
   }
 }
 
@@ -168,15 +170,18 @@
   }
 }
 
+/* Paused by AmbientBackground when off-screen or the tab is hidden. */
 .ambient[data-paused="true"]::before,
-.ambient[data-paused="true"]::after {
+.ambient[data-paused="true"]::after,
+.ambient[data-paused="true"] .band {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ambient,
   .ambient::before,
-  .ambient::after {
+  .ambient::after,
+  .band {
     animation: none;
     will-change: auto;
   }

@@ -18,7 +18,7 @@ import { BrandMark } from "@/shared/ui/brand";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
-import ambientStyles from "@/shared/ui/ambient-background.module.css";
+import { AmbientBackground } from "@/shared/ui/ambient-background";
 import styles from "./landing.module.css";
 
 const steps: {
@@ -132,7 +132,7 @@ export default function MarketingPage() {
         aria-labelledby="hero-title"
         className="relative isolate overflow-hidden border-b"
       >
-        <div className={`${ambientStyles.ambient} z-0`} aria-hidden="true" />
+        <AmbientBackground className="z-0" />
         <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8 lg:py-24">
           <div className={styles.heroCopy}>
             <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary shadow-sm">
