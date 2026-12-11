@@ -1,4 +1,9 @@
 begin;
+~
+drop view if exists public.subject_summary cascade;
+drop view if exists public.topic_summary cascade;
+drop view if exists public.subject_review_questions cascade;
+drop view if exists public.subject_quizzes cascade;
 
 alter table public.quiz_configs
   drop constraint if exists quiz_configs_format_check;
@@ -12,9 +17,21 @@ alter table public.quiz_configs
     'mixed'
   ));
 
-alter table public.questions
-  alter column correct type text[]
-  using array[correct];
+do $type$
+begin
+  if (
+    select udt_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'questions'
+      and column_name = 'correct'
+  ) = 'text' then
+    alter table public.questions
+      alter column correct type text[]
+      using array[correct];
+  end if;
+end;
+$type$;
 
 alter table public.questions
   drop constraint if exists questions_type_check;
@@ -32,7 +49,14 @@ alter table public.questions
   ));
 
 alter table public.questions
-  add column answer_mode text not null default 'single',
+  add column if not exists answer_mode text not null default 'single';
+
+alter table public.questions
+  drop constraint if exists questions_answer_mode_check,
+  drop constraint if exists questions_correct_cardinality_check,
+  drop constraint if exists questions_correct_mode_check;
+
+alter table public.questions
   add constraint questions_answer_mode_check
     check (answer_mode in ('single', 'multiple')),
   add constraint questions_correct_cardinality_check
@@ -43,12 +67,29 @@ alter table public.questions
       or (answer_mode = 'multiple' and cardinality(correct) >= 2)
     );
 
+do $type$
+begin
+  if (
+    select udt_name
+    from information_schema.columns
+    where table_schema = 'public'
+      and table_name = 'answers'
+      and column_name = 'selected'
+  ) = 'text' then
+    alter table public.answers
+      alter column selected type text[]
+      using case
+        when selected is null then null
+        else array[selected]
+      end;
+  end if;
+end;
+$type$;
+
 alter table public.answers
-  alter column selected type text[]
-  using case
-    when selected is null then null
-    else array[selected]
-  end,
+  drop constraint if exists answers_selected_cardinality_check;
+
+alter table public.answers
   add constraint answers_selected_cardinality_check
     check (selected is null or cardinality(selected) between 1 and 5);
 
