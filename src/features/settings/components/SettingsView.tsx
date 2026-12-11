@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -294,10 +295,12 @@ export function SettingsView({
         <CardContent>
           <div className="flex items-center gap-4">
             {safeAvatarUrl(account.avatarUrl) ? (
-              <img
-                src={safeAvatarUrl(account.avatarUrl) ?? undefined}
+              <Image
+                src={safeAvatarUrl(account.avatarUrl) ?? ""}
                 alt=""
-                referrerPolicy="no-referrer"
+                width={56}
+                height={56}
+                unoptimized
                 className="h-14 w-14 shrink-0 rounded-full object-cover"
               />
             ) : (

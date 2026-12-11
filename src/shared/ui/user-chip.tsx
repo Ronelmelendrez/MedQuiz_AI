@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { ShieldCheck, Settings } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -46,10 +47,12 @@ export function UserChip({
           }
         >
           {safeAvatarUrl ? (
-            <img
+            <Image
               src={safeAvatarUrl}
               alt=""
-              referrerPolicy="no-referrer"
+              width={32}
+              height={32}
+              unoptimized
               className="h-8 w-8 shrink-0 rounded-full object-cover"
             />
           ) : (
