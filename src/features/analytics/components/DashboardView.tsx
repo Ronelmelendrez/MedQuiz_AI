@@ -152,7 +152,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" asChild>
-            <Link href="/library">Browse library</Link>
+            <Link href="/subjects">Browse subjects</Link>
           </Button>
           <Button asChild>
             <Link href="/generate">

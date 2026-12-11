@@ -22,7 +22,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/library", label: "Library", icon: BookOpen },
+  { href: "/subjects", label: "Subjects", icon: BookOpen },
   { href: "/generate", label: "Generate quiz", icon: Sparkles },
   { href: "/history", label: "Quiz history", icon: History },
   { href: "/settings", label: "Settings & privacy", icon: Settings },

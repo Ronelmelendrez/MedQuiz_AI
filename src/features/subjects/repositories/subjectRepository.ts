@@ -14,12 +14,12 @@ export async function getLibraryRepository(
   const [systemResult, customResult, topicsResult] = await Promise.all([
     supabase
       .from("subjects")
-      .select("id,name,is_system")
+      .select("id,name,slug,is_system")
       .eq("is_system", true)
       .order("name"),
     supabase
       .from("subjects")
-      .select("id,name,is_system")
+      .select("id,name,slug,is_system")
       .eq("user_id", userId)
       .eq("is_system", false)
       .order("name"),
@@ -38,11 +38,13 @@ export async function getLibraryRepository(
     ...(systemResult.data ?? []).map((subject) => ({
       id: subject.id,
       name: subject.name,
+      slug: subject.slug,
       isSystem: subject.is_system,
     })),
     ...(customResult.data ?? []).map((subject) => ({
       id: subject.id,
       name: subject.name,
+      slug: subject.slug,
       isSystem: subject.is_system,
     })),
   ];

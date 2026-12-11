@@ -81,5 +81,6 @@ export async function updateMaterialStatusAction(
 
   revalidatePath("/library");
   revalidatePath(`/library/${parsed.data.materialId}`);
+  revalidatePath("/subjects/[slug]", "layout");
   return { ok: true, value: null };
 }

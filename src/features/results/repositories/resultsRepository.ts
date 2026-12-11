@@ -55,7 +55,7 @@ async function getResultsRepositoryImpl(
     session.config_id
       ? supabase
           .from("quiz_configs")
-          .select("name,count,subject_id,topic_id")
+          .select("name,count,subject_id,topic_id,topic_deleted")
           .eq("id", session.config_id)
           .eq("user_id", userId)
           .maybeSingle()
@@ -87,7 +87,9 @@ async function getResultsRepositoryImpl(
     timeZone: "UTC",
   }).format(new Date(session.started_at ?? session.submitted_at));
 
-  let configuredTopicName: string | null = null;
+  let configuredTopicName: string | null = config?.topic_deleted
+    ? "Topic deleted"
+    : null;
   if (
     session.config_id &&
     config?.topic_id &&
@@ -125,7 +127,9 @@ async function getResultsRepositoryImpl(
       distractorNotes: sourceDeleted
         ? {}
         : ((question.distractor_notes as Record<string, string>) ?? {}),
-      topic: question.topic?.trim() || configuredTopicName,
+      topic: config?.topic_deleted
+        ? "Topic deleted"
+        : question.topic?.trim() || configuredTopicName,
       sourceChunkIds: sourceDeleted
         ? []
         : (question.source_chunk_ids as string[]),

@@ -96,7 +96,7 @@ export async function getQuizHistoryRepository(
 
   const { data: configs, error: configsError } = await supabase
     .from("quiz_configs")
-    .select("id,name,subject_id,topic_id,count,difficulty")
+    .select("id,name,subject_id,topic_id,topic_deleted,count,difficulty")
     .eq("user_id", userId)
     .in("id", configIds);
 
@@ -202,9 +202,11 @@ export async function getQuizHistoryRepository(
       jobId: session.job_id,
       title: config.name || `${config.count}-question quiz`,
       subject: subjectById.get(config.subject_id) ?? "Subject",
-      topic: config.topic_id
-        ? (topicById.get(config.topic_id) ?? "Topic")
-        : "All topics",
+      topic: config.topic_deleted
+        ? "Topic deleted"
+        : config.topic_id
+          ? (topicById.get(config.topic_id) ?? "Topic")
+          : "All topics",
       difficulty: config.difficulty,
       startedAt: session.started_at,
       submittedAt: session.submitted_at,

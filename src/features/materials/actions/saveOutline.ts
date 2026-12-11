@@ -58,6 +58,7 @@ export async function saveMaterialOutlineAction(
     );
     revalidatePath("/library");
     revalidatePath(`/library/${parsed.data.materialId}`);
+    revalidatePath("/subjects/[slug]", "layout");
     revalidatePath("/generate");
     return { ok: true, value: null };
   } catch {

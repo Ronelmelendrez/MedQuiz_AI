@@ -52,7 +52,11 @@ export function RealtimeNotifications({ userId }: { userId: string }) {
           }
 
           notifiedMaterialIds.add(parsed.data.id);
-          if (pathnameRef.current.startsWith("/library")) return;
+          if (
+            pathnameRef.current.startsWith("/library") ||
+            pathnameRef.current.startsWith("/subjects")
+          )
+            return;
           notify.success(`${parsed.data.file_name} is ready.`);
         },
       )

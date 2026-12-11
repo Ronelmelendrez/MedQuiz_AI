@@ -5,6 +5,7 @@ import {
   chunkMaterialPages,
   formatMaterialSize,
   inferMaterialContentType,
+  topicNameFromFileName,
 } from "../services/material";
 import { validateMaterialInput } from "../services/material";
 
@@ -36,6 +37,13 @@ describe("material upload service", () => {
   it("formats upload sizes", () => {
     expect(formatMaterialSize(1024)).toBe("1 KB");
     expect(formatMaterialSize(5 * 1024 * 1024)).toBe("5.0 MB");
+  });
+
+  it("uses a title-cased file name as the default topic name", () => {
+    expect(topicNameFromFileName("cardiac-cycle_notes.pdf")).toBe(
+      "Cardiac Cycle Notes",
+    );
+    expect(topicNameFromFileName(".pdf")).toBe("New Topic");
   });
 
   it("preserves page numbers and ordered section-heading chunks", () => {

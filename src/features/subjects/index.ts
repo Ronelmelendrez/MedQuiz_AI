@@ -1,4 +1,41 @@
 export { createTopicAction } from "./actions/createTopic";
+export { createSubjectAction } from "./actions/createSubject";
+export { deleteTopicAction } from "./actions/deleteTopic";
+export { renameTopicAction } from "./actions/renameTopic";
+export { getLibraryBreadcrumbAction } from "./actions/getLibraryBreadcrumb";
 export { LibraryView } from "./components/LibraryView";
+export { LibraryAppBreadcrumb } from "./components/LibraryAppBreadcrumb";
+export { SubjectLibraryView } from "./components/SubjectLibraryView";
+export { SubjectDetailView } from "./components/SubjectDetailView";
+export { SubjectWorkspaceHeader } from "./components/SubjectWorkspaceHeader";
+export { SubjectOverviewView } from "./components/SubjectOverviewView";
+export { SubjectQuizzesView } from "./components/SubjectQuizzesView";
+export { SubjectReviewView } from "./components/SubjectReviewView";
+export { TopicDetailView } from "./components/TopicDetailView";
 export { getLibrary } from "./queries/getLibrary";
-export type { Subject, Topic, CreateTopicInput } from "./schemas/subject";
+export {
+  getSidebarSubjects,
+  getSubjectBySlug,
+  getSubjectOverview,
+} from "./queries/getSubjectOverview";
+export { getTopicsWithCounts } from "./queries/getTopicsWithCounts";
+export {
+  getSubjectSummaries,
+  getSubjectWorkspaceBySlug,
+  getWorkspaceTopics,
+  getSubjectQuizzes,
+  getSubjectReviewQuestions,
+} from "./queries/getSubjectWorkspace";
+export type {
+  SubjectWorkspaceSummary,
+  WorkspaceTopic,
+  SubjectQuiz,
+  SubjectReviewQuestion,
+} from "./queries/getSubjectWorkspace";
+export type {
+  Subject,
+  SubjectOverview,
+  Topic,
+  TopicOverview,
+  CreateTopicInput,
+} from "./schemas/subject";

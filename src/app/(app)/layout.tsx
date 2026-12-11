@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignOutButton } from "@/features/auth";
 import { getAdminRole } from "@/features/admin-reports";
@@ -7,12 +8,14 @@ import { BrandLink } from "@/shared/ui/brand";
 import { DesktopSidebar } from "@/shared/ui/desktop-sidebar";
 import { MobileNav } from "@/shared/ui/mobile-nav";
 import { PageTitle } from "@/shared/ui/page-title";
+import { LibraryAppBreadcrumb } from "@/features/subjects";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { UserChip } from "@/shared/ui/user-chip";
 import { LegalLinks } from "@/features/legal";
 import { HeaderSearch } from "@/features/search";
 import { RealtimeNotifications } from "./realtime-notifications";
 import { ToastViewport } from "@/shared/ui/toast-viewport";
+import { getSidebarSubjects } from "@/features/subjects";
 
 export const instant = false;
 
@@ -21,6 +24,7 @@ async function AuthenticatedApp({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
 
@@ -35,15 +39,21 @@ async function AuthenticatedApp({
   }
 
   const isAdmin = await getAdminRole(userId);
+  const sidebarSubjects = await getSidebarSubjects();
 
   return (
     <div className="flex min-h-screen">
-      <DesktopSidebar email={email} isAdmin={isAdmin} />
+      <DesktopSidebar
+        email={email}
+        isAdmin={isAdmin}
+        subjects={sidebarSubjects}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-6">
           <MobileNav
             isAdmin={isAdmin}
+            subjects={sidebarSubjects}
             footer={
               <>
                 <UserChip email={email} className="px-3 pb-2" />
@@ -53,6 +63,7 @@ async function AuthenticatedApp({
           />
           <BrandLink className="lg:hidden" />
           <PageTitle />
+          <LibraryAppBreadcrumb />
           <HeaderSearch className="md:ml-auto" />
           <div className="ml-auto md:ml-0">
             <ThemeToggle />
@@ -65,7 +76,7 @@ async function AuthenticatedApp({
 
         <footer className="border-t px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
-            <p>© {new Date().getFullYear()} MedQuiz AI</p>
+            <p>© MedQuiz AI</p>
             <p className="text-center">
               Independent AI study practice—not official board-exam material or
               medical advice.

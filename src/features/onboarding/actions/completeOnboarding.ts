@@ -43,6 +43,7 @@ export async function completeOnboardingAction(
     const completed = await completeOnboardingRepository(userId, parsed.data);
     revalidatePath("/onboarding");
     revalidatePath("/library");
+    revalidatePath("/subjects");
     revalidatePath("/generate");
     return { ok: true, value: { subjectId: completed.subjectId } };
   } catch (error) {

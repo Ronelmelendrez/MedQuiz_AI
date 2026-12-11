@@ -1,0 +1,64 @@
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
+import { z } from "zod";
+import { getMaterials, getOutlines } from "@/features/materials/server";
+import {
+  getSubjectWorkspaceBySlug,
+  getWorkspaceTopics,
+  TopicDetailView,
+} from "@/features/subjects";
+import { createClient } from "@/server/supabase/server";
+
+export const instant = false;
+
+export default async function SubjectTopicPage({
+  params,
+}: {
+  params: Promise<{ slug: string; topicId: string }>;
+}) {
+  await connection();
+  const { slug, topicId } = await params;
+  if (!z.string().uuid().safeParse(topicId).success) notFound();
+
+  const subject = await getSubjectWorkspaceBySlug(slug);
+  if (!subject) notFound();
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (typeof userId !== "string") redirect("/auth/login");
+
+  const [workspaceTopics, allMaterials, allOutlines] = await Promise.all([
+    getWorkspaceTopics(subject.id),
+    getMaterials(userId),
+    getOutlines(userId),
+  ]);
+  const workspaceTopic = workspaceTopics.find((topic) => topic.id === topicId);
+  if (!workspaceTopic) notFound();
+
+  const materials = allMaterials.filter(
+    (material) => material.topicId === workspaceTopic.id,
+  );
+  const outlines = allOutlines.filter((outline) =>
+    materials.some((material) => material.id === outline.materialId),
+  );
+
+  return (
+    <TopicDetailView
+      subject={subject}
+      topic={{
+        id: workspaceTopic.id,
+        subjectId: workspaceTopic.subjectId,
+        name: workspaceTopic.name,
+        materialCount: workspaceTopic.materialCount,
+        readyCount: workspaceTopic.readyCount,
+        processingCount: workspaceTopic.processingCount,
+        lastActivity: workspaceTopic.lastActivity,
+        lastQuizAt: workspaceTopic.latestAttemptAt,
+      }}
+      materials={materials}
+      outlines={outlines}
+      showHeading={false}
+    />
+  );
+}

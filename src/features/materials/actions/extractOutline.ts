@@ -583,6 +583,7 @@ export async function extractMaterialOutlineAction(
 
     revalidatePath("/library");
     revalidatePath(`/library/${material.id}`);
+    revalidatePath("/subjects/[slug]", "layout");
     revalidatePath("/generate");
     return {
       ok: true,
@@ -617,6 +618,7 @@ export async function extractMaterialOutlineAction(
         );
     revalidatePath("/library");
     revalidatePath(`/library/${material.id}`);
+    revalidatePath("/subjects/[slug]", "layout");
 
     return {
       ok: false,

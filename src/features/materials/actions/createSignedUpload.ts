@@ -165,6 +165,7 @@ export async function createSignedMaterialUploadAction(
   }
 
   revalidatePath("/library");
+  revalidatePath("/subjects/[slug]", "layout");
   return {
     ok: true,
     value: {

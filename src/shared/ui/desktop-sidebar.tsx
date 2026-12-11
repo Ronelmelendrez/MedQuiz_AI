@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SignOutButton } from "@/features/auth";
 import { BrandLink, BrandMark } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
+import { SidebarSubjects } from "@/shared/ui/sidebar-subjects";
 import { UserChip } from "@/shared/ui/user-chip";
 import { cn } from "@/shared/lib/utils";
 
@@ -12,10 +13,12 @@ export function DesktopSidebar({
   email,
   isAdmin,
   collapsed = false,
+  subjects,
 }: {
   email: string | null;
   isAdmin: boolean;
   collapsed?: boolean;
+  subjects: Array<{ slug: string; name: string; topicCount: number }>;
 }) {
   return (
     <aside
@@ -65,6 +68,7 @@ export function DesktopSidebar({
           isAdmin={isAdmin}
           collapsed={collapsed}
         />
+        <SidebarSubjects subjects={subjects} collapsed={collapsed} />
       </nav>
 
       <div className={cn("border-t", collapsed ? "p-2" : "p-3")}>

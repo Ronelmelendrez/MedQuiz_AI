@@ -408,8 +408,8 @@ export function QuizConfigForm({
           </p>
         </div>
         <Button variant="outline" asChild>
-          <Link href="/library">
-            Browse library
+          <Link href="/subjects">
+            Browse subjects
             <ArrowRight />
           </Link>
         </Button>
@@ -471,7 +471,7 @@ export function QuizConfigForm({
                       variant="outline"
                       className="ml-3"
                     >
-                      <Link href="/library">Open library</Link>
+                      <Link href="/subjects">Open subjects</Link>
                     </Button>
                   </div>
                 )}
@@ -743,7 +743,7 @@ export function QuizConfigForm({
                       variant="outline"
                       className="ml-3"
                     >
-                      <Link href="/library">Open library</Link>
+                      <Link href="/subjects">Open subjects</Link>
                     </Button>
                   </div>
                 )}
@@ -826,7 +826,7 @@ export function QuizConfigForm({
                     No outlined source sections are ready yet.
                   </p>
                   <Button asChild size="sm" variant="outline" className="mt-3">
-                    <Link href="/library">Add study materials</Link>
+                    <Link href="/subjects">Add study materials</Link>
                   </Button>
                 </div>
               )}

@@ -281,6 +281,7 @@ export async function reviewMaterialPageAction(
 
   revalidatePath("/library");
   revalidatePath(`/library/${material.id}`);
+  revalidatePath("/subjects/[slug]", "layout");
   revalidatePath("/generate");
 
   return {

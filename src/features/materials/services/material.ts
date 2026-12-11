@@ -36,6 +36,16 @@ export function canUploadMaterial(byteSize: number) {
   return byteSize > 0 && byteSize <= MAX_MATERIAL_SIZE;
 }
 
+export function topicNameFromFileName(fileName: string) {
+  const name = fileName
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
+  return (
+    name.replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) || "New Topic"
+  );
+}
+
 export function chunkMaterialPages(
   pages: Array<{ page: number | null; text: string }>,
   outlineItems: OutlineItem[] = [],

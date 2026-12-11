@@ -68,12 +68,6 @@ export function MaterialDetailView({
     <section className="space-y-6">
       <PageHeader
         title={material.fileName}
-        breadcrumb={[
-          { label: "Library", href: "/library" },
-          { label: subjectName, href: "/library" },
-          { label: topic.name, href: "/library" },
-          { label: material.fileName, truncate: true },
-        ]}
         actions={
           <Badge
             variant="secondary"

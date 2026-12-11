@@ -1,16 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
 import { createClient } from "@/server/supabase/server";
 import type { Result } from "@/shared/lib/result";
-import { addTopicRepository } from "../repositories/subjectRepository";
-import { normalizeTopicInput, isDuplicateTopic } from "../services/topic";
+import { normalizeTopicInput } from "../services/topic";
 import type { Topic } from "../schemas/subject";
-
-const subjectAccessSchema = z.object({
-  subjectId: z.string().uuid(),
-});
 
 export async function createTopicAction(
   input: unknown,
@@ -26,61 +20,48 @@ export async function createTopicAction(
     };
   }
 
-  const access = subjectAccessSchema.safeParse(parsed.data);
-  if (!access.success) {
-    return {
-      ok: false,
-      error: { code: "VALIDATION", message: "Invalid subject" },
-    };
-  }
-
   const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims?.sub) {
+  const { data: authData } = await supabase.auth.getClaims();
+  const userId = authData?.claims?.sub;
+  if (typeof userId !== "string") {
     return {
       ok: false,
       error: { code: "UNAUTHENTICATED", message: "Please sign in again." },
     };
   }
 
-  const userId = data.claims.sub;
-  const { data: existingTopics } = await supabase
+  const { data: topic, error } = await supabase
     .from("topics")
-    .select("subject_id,name")
-    .eq("user_id", userId)
-    .eq("subject_id", access.data.subjectId);
+    .insert({
+      subject_id: parsed.data.subjectId,
+      name: parsed.data.name,
+      user_id: userId,
+    })
+    .select("id,subject_id,name")
+    .single();
 
-  const mappedTopics =
-    existingTopics?.map((topic) => ({
+  if (error) {
+    return {
+      ok: false,
+      error: {
+        code: error.code === "23505" ? "VALIDATION" : "INTERNAL",
+        message:
+          error.code === "23505"
+            ? "That topic already exists in this subject."
+            : "Could not add the topic. Please try again.",
+      },
+    };
+  }
+
+  revalidatePath("/library");
+  revalidatePath("/library/[slugOrMaterialId]", "page");
+  revalidatePath("/subjects/[slug]", "layout");
+  return {
+    ok: true,
+    value: {
+      id: topic.id,
       subjectId: topic.subject_id,
       name: topic.name,
-    })) ?? [];
-
-  if (isDuplicateTopic(mappedTopics, parsed.data)) {
-    return {
-      ok: false,
-      error: {
-        code: "VALIDATION",
-        message: "That topic already exists in this subject.",
-      },
-    };
-  }
-
-  try {
-    const topic = await addTopicRepository(
-      userId,
-      access.data.subjectId,
-      parsed.data.name,
-    );
-    revalidatePath("/library");
-    return { ok: true, value: topic };
-  } catch {
-    return {
-      ok: false,
-      error: {
-        code: "INTERNAL",
-        message: "Could not add the topic. Please try again.",
-      },
-    };
-  }
+    },
+  };
 }

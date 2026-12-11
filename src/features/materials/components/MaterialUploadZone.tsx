@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, FileText, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
 import {
   Card,
   CardContent,
@@ -24,15 +25,23 @@ import {
   inferMaterialContentType,
   formatMaterialSize,
   canUploadMaterial,
+  topicNameFromFileName,
 } from "../services/material";
 import type { Material } from "../schemas/material";
 import type { MaterialOutline } from "../schemas/outline";
+import type { Result } from "@/shared/lib/result";
 
 type MaterialUploadZoneProps = {
   topicId: string;
   topicName: string;
   materials: Material[];
   outlines: MaterialOutline[];
+  subjectId?: string;
+  topics?: Array<{ id: string; name: string }>;
+  createTopic?: (input: {
+    subjectId: string;
+    name: string;
+  }) => Promise<Result<{ id: string }>>;
 };
 
 export function MaterialUploadZone({
@@ -40,6 +49,9 @@ export function MaterialUploadZone({
   topicName,
   materials,
   outlines,
+  subjectId,
+  topics,
+  createTopic,
 }: MaterialUploadZoneProps) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -51,6 +63,32 @@ export function MaterialUploadZone({
   );
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [selectedTopicId, setSelectedTopicId] = useState(
+    topicId || topics?.[0]?.id || "__new_topic__",
+  );
+  const [newTopicName, setNewTopicName] = useState("");
+
+  const isNewTopic = selectedTopicId === "__new_topic__";
+  const effectiveTopicId = isNewTopic ? "" : selectedTopicId;
+  const selectedTopicName =
+    topics?.find((topic) => topic.id === selectedTopicId)?.name ??
+    (isNewTopic ? newTopicName || "New topic" : topicName);
+  const visibleMaterials = materials.filter(
+    (material) => material.topicId === effectiveTopicId,
+  );
+  const visibleOutlines = outlines.filter((outline) =>
+    visibleMaterials.some((material) => material.id === outline.materialId),
+  );
+
+  useEffect(() => {
+    if (
+      topics &&
+      selectedTopicId !== "__new_topic__" &&
+      !topics.some((topic) => topic.id === selectedTopicId)
+    ) {
+      setSelectedTopicId(topics[0]?.id ?? "__new_topic__");
+    }
+  }, [selectedTopicId, topics]);
 
   function getStatusClassName(
     status: Material["status"],
@@ -79,11 +117,41 @@ export function MaterialUploadZone({
       return;
     }
 
+    let uploadTopicId = effectiveTopicId;
+    if (subjectId && isNewTopic && createTopic) {
+      const name = newTopicName.trim() || topicNameFromFileName(file.name);
+      setNewTopicName(name);
+      setStage("Creating topic");
+      let createdTopic: Awaited<ReturnType<typeof createTopic>>;
+      try {
+        createdTopic = await createTopic({ subjectId, name });
+      } catch {
+        setError("Could not create the topic. Please try again.");
+        setStage(null);
+        return;
+      }
+
+      if (!createdTopic.ok) {
+        setError(createdTopic.error.message);
+        setStage(null);
+        return;
+      }
+      uploadTopicId = createdTopic.value.id;
+      setSelectedTopicId(uploadTopicId);
+      router.refresh();
+    }
+
+    if (!uploadTopicId) {
+      setError("Choose a topic before uploading.");
+      setStage(null);
+      return;
+    }
+
     setStage("Preparing signed upload");
 
     const prepared = await createSignedMaterialUploadAction({
       requestId: crypto.randomUUID(),
-      topicId,
+      topicId: uploadTopicId,
       fileName: file.name,
       contentType,
       byteSize: file.size,
@@ -179,9 +247,10 @@ export function MaterialUploadZone({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-3">
-              <CardTitle className="text-base">{topicName}</CardTitle>
+              <CardTitle className="text-base">{selectedTopicName}</CardTitle>
               <Badge variant="secondary" className="shrink-0 font-mono">
-                {materials.length} {materials.length === 1 ? "file" : "files"}
+                {visibleMaterials.length}{" "}
+                {visibleMaterials.length === 1 ? "file" : "files"}
               </Badge>
             </div>
             <CardDescription className="mt-1">
@@ -190,10 +259,48 @@ export function MaterialUploadZone({
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
+          {subjectId && topics && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="upload-topic">Topic</Label>
+                <select
+                  id="upload-topic"
+                  value={selectedTopicId}
+                  onChange={(event) => {
+                    setSelectedTopicId(event.target.value);
+                    setError(null);
+                  }}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  {topics.map((topic) => (
+                    <option key={topic.id} value={topic.id}>
+                      {topic.name}
+                    </option>
+                  ))}
+                  <option value="__new_topic__">
+                    Create topic from file name
+                  </option>
+                </select>
+              </div>
+              {isNewTopic && (
+                <div className="grid gap-2">
+                  <Label htmlFor="upload-new-topic-name">New topic name</Label>
+                  <input
+                    id="upload-new-topic-name"
+                    value={newTopicName}
+                    onChange={(event) => setNewTopicName(event.target.value)}
+                    maxLength={80}
+                    placeholder="Defaults to the selected file name"
+                    className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
+              )}
+            </div>
+          )}
           <div
             role="button"
             tabIndex={0}
-            aria-label={`Upload material for ${topicName}`}
+            aria-label={`Upload material for ${selectedTopicName}`}
             onClick={() => inputRef.current?.click()}
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
@@ -249,10 +356,10 @@ export function MaterialUploadZone({
             </p>
           )}
 
-          {materials.length > 0 ? (
+          {visibleMaterials.length > 0 ? (
             <ul className="space-y-3">
-              {materials.map((material) => {
-                const outline = outlines.find(
+              {visibleMaterials.map((material) => {
+                const outline = visibleOutlines.find(
                   (item) => item.materialId === material.id,
                 );
                 const selectedCount =

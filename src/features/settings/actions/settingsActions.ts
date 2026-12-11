@@ -356,6 +356,7 @@ export async function advancePrivacyDeletionJobAction(
     const updatedJob = await getPrivacyDeletionJobRepository(userId, jobId);
     revalidatePath("/settings");
     revalidatePath("/library");
+    revalidatePath("/subjects");
     revalidatePath("/dashboard");
     revalidatePath("/history");
     return { ok: true, value: toPrivacyDeletionProgress(updatedJob) };

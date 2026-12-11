@@ -1,0 +1,225 @@
+import { cache } from "react";
+import { createClient } from "@/server/supabase/server";
+
+export type SubjectWorkspaceSummary = {
+  id: string;
+  slug: string;
+  name: string;
+  isSystem: boolean;
+  topicCount: number;
+  quizCount: number;
+  submittedAttemptCount: number;
+  averageScore: number | null;
+  needsReviewCount: number;
+  materialCount: number;
+  readyCount: number;
+  lastActivity: string | null;
+};
+
+export type WorkspaceTopic = {
+  id: string;
+  subjectId: string;
+  name: string;
+  materialCount: number;
+  readyCount: number;
+  processingCount: number;
+  quizCount: number;
+  latestScore: number | null;
+  latestAttemptAt: string | null;
+  lastActivity: string | null;
+};
+
+export type SubjectQuiz = {
+  id: string;
+  topicId: string | null;
+  topicName: string | null;
+  topicDeleted: boolean;
+  name: string | null;
+  configuredQuestionCount: number;
+  questionCount: number;
+  attemptCount: number;
+  latestScore: number | null;
+  latestJobId: string | null;
+  bestScore: number | null;
+  lastAttemptAt: string | null;
+  createdAt: string;
+};
+
+export type SubjectReviewQuestion = {
+  id: string;
+  topicId: string | null;
+  quizId: string;
+  quizName: string | null;
+  jobId: string;
+  stem: string;
+  choices: Array<{ id: string; text: string }>;
+  correct: string[];
+  selected: string[] | null;
+  flagged: boolean;
+  explanation: string;
+  sourceDocument: string | null;
+  sourcePage: number | null;
+  sourceDeleted: boolean;
+  topic: string | null;
+  lastAttemptAt: string;
+};
+
+type SummaryRow = {
+  subject_id: string;
+  subject_slug: string;
+  subject_name: string;
+  is_system: boolean;
+  topic_count: number;
+  quiz_count: number;
+  submitted_attempt_count: number;
+  average_score: number | null;
+  needs_review_count: number;
+  material_count: number;
+  ready_count: number;
+  last_activity: string | null;
+};
+
+function mapSubjectSummary(row: SummaryRow): SubjectWorkspaceSummary {
+  return {
+    id: row.subject_id,
+    slug: row.subject_slug,
+    name: row.subject_name,
+    isSystem: row.is_system,
+    topicCount: row.topic_count,
+    quizCount: row.quiz_count,
+    submittedAttemptCount: row.submitted_attempt_count,
+    averageScore: row.average_score,
+    needsReviewCount: row.needs_review_count,
+    materialCount: row.material_count,
+    readyCount: row.ready_count,
+    lastActivity: row.last_activity,
+  };
+}
+
+async function getSubjectSummariesImpl(): Promise<SubjectWorkspaceSummary[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subject_summary")
+    .select(
+      "subject_id,subject_slug,subject_name,is_system,topic_count,quiz_count,submitted_attempt_count,average_score,needs_review_count,material_count,ready_count,last_activity",
+    )
+    .order("last_activity", { ascending: false, nullsFirst: false })
+    .order("subject_name");
+
+  if (error) throw error;
+  return (data ?? []).map(mapSubjectSummary);
+}
+
+export const getSubjectSummaries = cache(getSubjectSummariesImpl);
+
+async function getSubjectWorkspaceBySlugImpl(
+  slug: string,
+): Promise<SubjectWorkspaceSummary | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subject_summary")
+    .select(
+      "subject_id,subject_slug,subject_name,is_system,topic_count,quiz_count,submitted_attempt_count,average_score,needs_review_count,material_count,ready_count,last_activity",
+    )
+    .eq("subject_slug", slug)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? mapSubjectSummary(data) : null;
+}
+
+export const getSubjectWorkspaceBySlug = cache(getSubjectWorkspaceBySlugImpl);
+
+export async function getWorkspaceTopics(
+  subjectId: string,
+): Promise<WorkspaceTopic[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("topic_summary")
+    .select(
+      "topic_id,subject_id,topic_name,material_count,ready_count,processing_count,quiz_count,latest_score,latest_attempt_at,last_activity",
+    )
+    .eq("subject_id", subjectId)
+    .order("topic_name");
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    id: row.topic_id,
+    subjectId: row.subject_id,
+    name: row.topic_name,
+    materialCount: row.material_count,
+    readyCount: row.ready_count,
+    processingCount: row.processing_count,
+    quizCount: row.quiz_count,
+    latestScore: row.latest_score,
+    latestAttemptAt: row.latest_attempt_at,
+    lastActivity: row.last_activity,
+  }));
+}
+
+export async function getSubjectQuizzes(
+  subjectId: string,
+): Promise<SubjectQuiz[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subject_quizzes")
+    .select(
+      "quiz_id,topic_id,topic_name,topic_deleted,quiz_name,configured_question_count,question_count,attempt_count,latest_score,latest_job_id,best_score,last_attempt_at,created_at",
+    )
+    .eq("subject_id", subjectId)
+    .order("last_attempt_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    id: row.quiz_id,
+    topicId: row.topic_id,
+    topicName: row.topic_name,
+    topicDeleted: row.topic_deleted,
+    name: row.quiz_name,
+    configuredQuestionCount: row.configured_question_count,
+    questionCount: row.question_count,
+    attemptCount: row.attempt_count,
+    latestScore: row.latest_score,
+    latestJobId: row.latest_job_id,
+    bestScore: row.best_score,
+    lastAttemptAt: row.last_attempt_at,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function getSubjectReviewQuestions(
+  subjectId: string,
+): Promise<SubjectReviewQuestion[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subject_review_questions")
+    .select(
+      "question_id,topic_id,quiz_id,quiz_name,job_id,stem,choices,correct,selected,flagged,explanation,source_document,source_page,is_source_deleted,topic_name,last_attempt_at",
+    )
+    .eq("subject_id", subjectId)
+    .order("last_attempt_at", { ascending: false });
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => ({
+    id: row.question_id,
+    topicId: row.topic_id,
+    quizId: row.quiz_id,
+    quizName: row.quiz_name,
+    jobId: row.job_id,
+    stem: row.stem,
+    choices: (row.choices ?? []) as Array<{ id: string; text: string }>,
+    correct: row.correct,
+    selected: row.selected,
+    flagged: row.flagged,
+    explanation: row.explanation,
+    sourceDocument: row.source_document,
+    sourcePage: row.source_page,
+    sourceDeleted: row.is_source_deleted,
+    topic: row.topic_name,
+    lastAttemptAt: row.last_attempt_at,
+  }));
+}

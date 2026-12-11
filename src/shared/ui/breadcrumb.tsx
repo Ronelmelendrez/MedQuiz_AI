@@ -1,6 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -17,9 +17,20 @@ export function Breadcrumb({
   items: BreadcrumbItem[];
   className?: string;
 }) {
+  const backItem = items.length > 1 ? items[items.length - 2] : null;
+
   return (
     <nav aria-label="Breadcrumb" className={cn("min-w-0", className)}>
-      <ol className="flex min-w-0 items-center gap-1.5 text-xs sm:text-sm">
+      {backItem?.href && (
+        <Link
+          href={backItem.href}
+          className="inline-flex min-h-8 items-center text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:hidden"
+        >
+          <ArrowLeft className="mr-1 h-3.5 w-3.5" aria-hidden />
+          Back to {backItem.label}
+        </Link>
+      )}
+      <ol className="hidden min-w-0 items-center gap-1.5 text-xs sm:flex sm:text-sm">
         {items.map((item, index) => {
           const isCurrent = index === items.length - 1;
           return (

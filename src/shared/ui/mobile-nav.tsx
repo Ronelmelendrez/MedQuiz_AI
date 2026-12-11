@@ -8,14 +8,17 @@ import { Menu, X } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { BrandMark } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
+import { SidebarSubjects } from "@/shared/ui/sidebar-subjects";
 import { cn } from "@/shared/lib/utils";
 
 export function MobileNav({
   footer,
   isAdmin = false,
+  subjects,
 }: {
   footer?: ReactNode;
   isAdmin?: boolean;
+  subjects: Array<{ slug: string; name: string; topicCount: number }>;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -104,6 +107,7 @@ export function MobileNav({
             onNavigate={() => setOpen(false)}
             isAdmin={isAdmin}
           />
+          <SidebarSubjects subjects={subjects} />
         </nav>
 
         {footer ? <div className="border-t p-3">{footer}</div> : null}

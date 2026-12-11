@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/history": "Quiz history",
-  "/library": "Library",
+  "/library": "Subjects",
+  "/subjects": "Subjects",
   "/generate": "Generate quiz",
   "/admin/reports": "Reported questions",
 };
@@ -13,7 +14,7 @@ const PAGE_TITLES: Record<string, string> = {
 function titleFromPathname(pathname: string) {
   const known = PAGE_TITLES[pathname];
   if (known) return known;
-  if (pathname.startsWith("/library/")) return "Material outline";
+  if (pathname.startsWith("/library/")) return "Subjects";
 
   const segment = pathname.split("/").filter(Boolean).pop();
   if (!segment) return "";
@@ -24,6 +25,9 @@ function titleFromPathname(pathname: string) {
 
 export function PageTitle() {
   const pathname = usePathname();
+  if (pathname.startsWith("/library") || pathname.startsWith("/subjects"))
+    return null;
+
   const title = titleFromPathname(pathname);
 
   if (!title) return null;
