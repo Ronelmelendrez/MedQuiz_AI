@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ResultsView } from "@/features/results";
 import { getResultsRepository } from "@/features/results/server";
 import { createClient } from "@/server/supabase/server";
@@ -9,6 +10,7 @@ async function ResultsPageContent({
 }: {
   params: Promise<{ sessionId: string }>;
 }) {
+  await connection();
   const { sessionId } = await params;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -36,6 +38,8 @@ async function ResultsPageContent({
     redirect(`/exam/${sessionId}`);
   }
 }
+
+export const instant = false;
 
 export default function ResultsPage({
   params,

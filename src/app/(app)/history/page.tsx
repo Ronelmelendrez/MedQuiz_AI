@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { HistoryView } from "@/features/results";
 import { getQuizHistory } from "@/features/results/server";
 import { createClient } from "@/server/supabase/server";
 
 async function HistoryPageContent() {
+  await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
@@ -14,6 +16,8 @@ async function HistoryPageContent() {
   const items = await getQuizHistory(userId);
   return <HistoryView items={items} />;
 }
+
+export const instant = false;
 
 export default function HistoryPage() {
   return (

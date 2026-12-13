@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { getResultsRepository } from "@/features/results/server";
 import { ReviewView } from "@/features/results";
@@ -9,6 +10,7 @@ async function ReviewPageContent({
 }: {
   params: Promise<{ sessionId: string }>;
 }) {
+  await connection();
   const { sessionId } = await params;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -29,6 +31,8 @@ async function ReviewPageContent({
     redirect(`/exam/${sessionId}`);
   }
 }
+
+export const instant = false;
 
 export default function ReviewPage({
   params,
