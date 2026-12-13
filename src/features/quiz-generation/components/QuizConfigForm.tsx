@@ -11,7 +11,6 @@ import {
   Clock3,
   FileStack,
   ListChecks,
-  LoaderCircle,
   SlidersHorizontal,
   Sparkles,
   type LucideIcon,
@@ -28,6 +27,7 @@ import {
 } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { OrbitLoader } from "@/shared/ui/orbit-loader";
 import { cn } from "@/shared/lib/utils";
 import { notify } from "@/shared/ui/toast";
 import type { Subject, Topic } from "@/features/subjects";
@@ -80,6 +80,27 @@ type QuizConfigFormProps = {
   initialMaterialId?: string;
   initialSourceMode?: SourceMode;
 };
+
+/** Friendly present-tense verb for the orbit loader, from the job stage. */
+function generationStatusLabel(stage: string, status: string): string {
+  const text = stage.toLowerCase();
+  if (status === "queued" || text.includes("waiting")) {
+    return "Preparing your quiz";
+  }
+  if (text.includes("retriev") || text.includes("search")) {
+    return "Searching your materials";
+  }
+  if (text.includes("saving")) {
+    return "Saving your quiz";
+  }
+  if (text.includes("validat")) {
+    return "Validating your questions";
+  }
+  if (text.includes("writing")) {
+    return "Writing your questions";
+  }
+  return "Working on your quiz";
+}
 
 function SectionHeading({
   icon: Icon,
@@ -934,14 +955,21 @@ export function QuizConfigForm({
           </Card>
 
           {generationProgress && (
-            <Card className="shadow-sm">
+            <Card
+              className={
+                generationProgress.status === "running" ||
+                generationProgress.status === "queued"
+                  ? "border-primary/40 shadow-md"
+                  : "shadow-sm"
+              }
+            >
               <SectionHeading
                 icon={
                   generationProgress.status === "completed"
                     ? CheckCircle2
                     : generationProgress.status === "cancelled"
                       ? Ban
-                      : LoaderCircle
+                      : Sparkles
                 }
                 title={
                   generationProgress.status === "completed"
@@ -967,6 +995,18 @@ export function QuizConfigForm({
                 }
               />
               <CardContent className="space-y-4">
+                {(generationProgress.status === "running" ||
+                  generationProgress.status === "queued") && (
+                  <div className="flex justify-center pb-2 pt-2">
+                    <OrbitLoader
+                      size={176}
+                      label={generationStatusLabel(
+                        generationProgress.stage,
+                        generationProgress.status,
+                      )}
+                    />
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-md bg-muted/60 p-3">
                     <p className="text-xs text-muted-foreground">
