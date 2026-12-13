@@ -1,6 +1,12 @@
 FROM python:3.13-slim
 
 # --- Install Tesseract OCR Engine ---
+# Clean any partial lists and update apt
+RUN apt-get update && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+# Install system dependencies
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
         tesseract-ocr \
