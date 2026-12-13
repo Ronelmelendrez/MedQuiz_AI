@@ -52,5 +52,7 @@ export function LibraryAppBreadcrumb() {
   }
 
   if (items.length === 0) return null;
-  return <Breadcrumb items={items} className="min-w-0 flex-1" />;
+  return (
+    <Breadcrumb items={items} className="min-w-0 flex-1" collapseMiddle />
+  );
 }

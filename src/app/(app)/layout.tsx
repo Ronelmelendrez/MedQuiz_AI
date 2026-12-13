@@ -69,7 +69,7 @@ async function AuthenticatedApp({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background px-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b bg-background px-4 sm:gap-4 sm:px-6">
           <MobileNav
             isAdmin={isAdmin}
             subjects={sidebarSubjects}
@@ -89,7 +89,7 @@ async function AuthenticatedApp({
           <PageTitle />
           <LibraryAppBreadcrumb />
           <HeaderSearch className="md:ml-auto" />
-          <div className="ml-auto md:ml-0">
+          <div className="ml-auto shrink-0 md:ml-0">
             <ThemeToggle />
           </div>
         </header>

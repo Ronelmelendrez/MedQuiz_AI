@@ -154,7 +154,9 @@ export function HeaderSearch({ className }: { className?: string }) {
     <div
       ref={containerRef}
       className={cn(
-        "relative flex-none md:min-w-0 md:flex-1 md:max-w-md",
+        // Fixed width on md+ so search never squeezes the breadcrumb trail;
+        // the breadcrumb (flex-1 min-w-0) absorbs the remaining space.
+        "relative flex-none md:w-72 lg:w-80 xl:w-96",
         className,
       )}
     >
