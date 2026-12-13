@@ -1,0 +1,11 @@
+services:
+- type: web
+  name: medquiz-ocr-worker
+  env: docker
+  dockerfile: Dockerfile
+  plan: starter  # Use free for testing, starter/pro for production
+  autoDeploy: true
+  healthCheckPath: /health
+  healthCheckInterval: 30s
+  healthCheckTimeout: 5s
+  healthCheckAttempts: 3
