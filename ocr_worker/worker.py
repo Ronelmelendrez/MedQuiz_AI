@@ -441,8 +441,17 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
-    host = os.environ.get("OCR_WORKER_HOST", "127.0.0.1").strip()
-    port = int(os.environ.get("OCR_WORKER_PORT", "8765"))
+
+    # Render provides a PORT environment variable; bind to 0.0.0.0 externally
+    # Fall back to OCR_WORKER_PORT for local development
+    port = int(os.environ.get("PORT", os.environ.get("OCR_WORKER_PORT", "10000")))
+
+    # If Render's PORT is set, bind to 0.0.0.0; otherwise use OCR_WORKER_HOST (default: 127.0.0.1)
+    if os.environ.get("PORT"):
+        host = "0.0.0.0"  # Accept external connections on Render
+    else:
+        host = os.environ.get("OCR_WORKER_HOST", "127.0.0.1").strip()
+
     token = os.environ.get("OCR_WORKER_TOKEN", "").strip() or None
 
     version = configure_tesseract()
