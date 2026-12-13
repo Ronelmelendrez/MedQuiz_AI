@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { getLibrary } from "@/features/subjects";
 import { getOutlines, getMaterials } from "@/features/materials/server";
@@ -13,6 +14,7 @@ async function GeneratePageContent({
 }: {
   searchParams: Promise<GenerateSearchParams>;
 }) {
+  await connection();
   const params = await searchParams;
   const initialSubjectId =
     typeof params.subjectId === "string" ? params.subjectId : undefined;
@@ -64,6 +66,8 @@ async function GeneratePageContent({
     />
   );
 }
+
+export const instant = false;
 
 export default function GeneratePage({
   searchParams,
