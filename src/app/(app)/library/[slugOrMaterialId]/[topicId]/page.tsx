@@ -1,5 +1,10 @@
 import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { z } from "zod";
+
+export const metadata: Metadata = {
+  title: "Library topic",
+};
 
 export default async function LegacyTopicRedirect({
   params,

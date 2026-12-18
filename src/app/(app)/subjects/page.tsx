@@ -1,5 +1,10 @@
 import { connection } from "next/server";
+import type { Metadata } from "next";
 import { getSubjectSummaries, SubjectLibraryView } from "@/features/subjects";
+
+export const metadata: Metadata = {
+  title: "Subjects",
+};
 
 export const instant = false;
 

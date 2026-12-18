@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/features/legal";
 
 export const metadata: Metadata = {
-  title: "Privacy | MedQuiz AI",
+  title: "Privacy",
   description:
     "Learn how MedQuiz AI handles account information, study materials, and AI processing.",
 };

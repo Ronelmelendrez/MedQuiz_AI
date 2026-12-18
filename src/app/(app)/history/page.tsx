@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { HistoryView } from "@/features/results";
 import { getQuizHistory } from "@/features/results/server";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Quiz history",
+};
 
 async function HistoryPageContent() {
   await connection();

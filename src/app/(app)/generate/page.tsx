@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
@@ -6,6 +7,10 @@ import { getLibrary } from "@/features/subjects";
 import { getOutlines, getMaterials } from "@/features/materials/server";
 import { getQuizConfigs, QuizConfigForm } from "@/features/quiz-generation";
 import { getSettings } from "@/features/settings/server";
+
+export const metadata: Metadata = {
+  title: "Generate quiz",
+};
 
 type GenerateSearchParams = Record<string, string | string[] | undefined>;
 

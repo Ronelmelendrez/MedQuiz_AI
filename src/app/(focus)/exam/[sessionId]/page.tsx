@@ -1,8 +1,13 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/server/supabase/server";
 import { getExamSessionRepository } from "@/features/exam-session/server";
 import { ExamView } from "@/features/exam-session";
+
+export const metadata: Metadata = {
+  title: "Exam",
+};
 
 async function ExamPageContent({
   params,

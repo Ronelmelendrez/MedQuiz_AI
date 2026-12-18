@@ -1,5 +1,10 @@
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Library",
+};
 
 export default async function LibraryPage({
   searchParams,

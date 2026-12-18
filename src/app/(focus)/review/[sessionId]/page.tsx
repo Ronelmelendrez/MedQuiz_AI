@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { getResultsRepository } from "@/features/results/server";
 import { ReviewView } from "@/features/results";
+
+export const metadata: Metadata = {
+  title: "Question review",
+};
 
 async function ReviewPageContent({
   params,

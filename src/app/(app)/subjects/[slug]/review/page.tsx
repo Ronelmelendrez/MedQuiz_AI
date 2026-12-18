@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import {
   getSubjectReviewQuestions,
@@ -6,6 +7,10 @@ import {
   getSubjectWorkspaceBySlug,
   SubjectReviewView,
 } from "@/features/subjects";
+
+export const metadata: Metadata = {
+  title: "Subject review",
+};
 
 export const instant = false;
 

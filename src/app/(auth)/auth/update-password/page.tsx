@@ -1,4 +1,9 @@
 import { UpdatePasswordForm } from "@/features/auth";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Update password",
+};
 
 export default function Page() {
   return (

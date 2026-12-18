@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Plus } from "lucide-react";
@@ -11,6 +12,10 @@ import {
 } from "@/features/subjects";
 import { createClient } from "@/server/supabase/server";
 import { Button } from "@/shared/ui/button";
+
+export const metadata: Metadata = {
+  title: "Subject topics",
+};
 
 export const instant = false;
 

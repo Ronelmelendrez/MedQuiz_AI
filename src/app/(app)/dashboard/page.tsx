@@ -1,8 +1,13 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { DashboardView, getDashboard } from "@/features/analytics";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
 
 async function DashboardContent() {
   await connection();

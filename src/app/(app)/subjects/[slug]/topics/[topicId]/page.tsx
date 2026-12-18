@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { connection } from "next/server";
 import { z } from "zod";
 import { getMaterials, getOutlines } from "@/features/materials/server";
@@ -8,6 +9,10 @@ import {
   TopicDetailView,
 } from "@/features/subjects";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Topic",
+};
 
 export const instant = false;
 

@@ -9,7 +9,10 @@ const defaultUrl = process.env.VERCEL_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
-  title: "MedQuiz AI",
+  title: {
+    default: "MedQuiz AI",
+    template: "%s | MedQuiz AI",
+  },
   description: "Your AI-powered medical study workspace",
   icons: {
     icon: "/medical-study-essentials-emblem.svg",

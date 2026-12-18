@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { MaterialDetailView } from "@/features/materials";
 import { getMaterialDetail } from "@/features/materials/server";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Library item",
+};
 
 async function LibrarySegmentContent({
   params,

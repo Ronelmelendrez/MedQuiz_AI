@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { ResultsView } from "@/features/results";
 import { getResultsRepository } from "@/features/results/server";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Exam results",
+};
 
 async function ResultsPageContent({
   params,

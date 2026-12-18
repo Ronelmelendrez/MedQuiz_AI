@@ -1,5 +1,10 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import type { Metadata } from "next";
 import { Suspense } from "react";
+
+export const metadata: Metadata = {
+  title: "Authentication error",
+};
 
 async function ErrorContent({
   searchParams,

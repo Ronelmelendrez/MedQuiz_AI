@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage, LegalSection } from "@/features/legal";
 
 export const metadata: Metadata = {
-  title: "Terms | MedQuiz AI",
+  title: "Terms",
   description:
     "Read the terms for using MedQuiz AI as an AI-powered medical study practice tool.",
 };

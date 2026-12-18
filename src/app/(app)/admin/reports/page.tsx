@@ -1,7 +1,12 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AdminReportsView, getAdminReports } from "@/features/admin-reports";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Admin reports",
+};
 
 async function AdminReportsContent() {
   const supabase = await createClient();

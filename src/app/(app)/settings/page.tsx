@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { SettingsView } from "@/features/settings";
 import { getSettings } from "@/features/settings/server";
 import { createClient } from "@/server/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Settings",
+};
 
 async function SettingsPageContent() {
   await connection();

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import {
   ArrowRight,
   BookOpenCheck,
@@ -21,6 +22,10 @@ import { Reveal } from "@/shared/ui/reveal";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { AmbientBackground } from "@/shared/ui/ambient-background";
 import styles from "./landing.module.css";
+
+export const metadata: Metadata = {
+  title: "MedQuiz AI",
+};
 
 const steps: {
   number: string;
