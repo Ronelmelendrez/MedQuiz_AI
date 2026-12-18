@@ -2,11 +2,16 @@
 
 import { useState } from "react";
 import { Flag, FileText } from "lucide-react";
-import type { SubjectReviewQuestion } from "../queries/getSubjectWorkspace";
+import type {
+  SubjectReviewFilterOptions,
+  SubjectReviewQuestion,
+} from "../queries/getSubjectWorkspace";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { RetakeQuizButton } from "./RetakeQuizButton";
 import { LoadMore } from "@/shared/ui/load-more";
+import { Button } from "@/shared/ui/button";
+import { Label } from "@/shared/ui/label";
 import { loadSubjectReviewAction } from "../actions/loadSubjectLists";
 
 type ReviewGroup = {
@@ -32,18 +37,138 @@ function groupByQuiz(questions: SubjectReviewQuestion[]): ReviewGroup[] {
   return [...groups.values()];
 }
 
+type ReviewFiltersProps = {
+  topicId: string | null | undefined;
+  quizId: string | null;
+  flagged: boolean;
+  filtering: boolean;
+  options: SubjectReviewFilterOptions;
+  onApply: (filters: {
+    topicId: string | null | undefined;
+    quizId: string | null;
+    flagged: boolean;
+  }) => Promise<void>;
+};
+
+function ReviewFilters({
+  topicId,
+  quizId,
+  flagged,
+  filtering,
+  options,
+  onApply,
+}: ReviewFiltersProps) {
+  return (
+    <div className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
+      <div className="grid gap-1.5">
+        <Label htmlFor="review-topic-filter">Topic</Label>
+        <select
+          id="review-topic-filter"
+          value={
+            topicId === null ? "__no_topic__" : (topicId ?? "")
+          }
+          disabled={filtering}
+          onChange={(event) =>
+            void onApply({
+              topicId:
+                event.target.value === "__no_topic__"
+                  ? null
+                  : event.target.value || undefined,
+              quizId,
+              flagged,
+            })
+          }
+          className="h-9 min-w-44 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">All topics</option>
+          {options.topics.map((topic) => (
+            <option
+              key={topic.id ?? "__no_topic__"}
+              value={topic.id ?? "__no_topic__"}
+            >
+              {topic.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="review-quiz-filter">Quiz</Label>
+        <select
+          id="review-quiz-filter"
+          value={quizId ?? ""}
+          disabled={filtering}
+          onChange={(event) =>
+            void onApply({
+              topicId,
+              quizId: event.target.value || null,
+              flagged,
+            })
+          }
+          className="h-9 min-w-44 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="">All quizzes</option>
+          {options.quizzes.map((quiz) => (
+            <option key={quiz.id} value={quiz.id}>
+              {quiz.name}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="review-status-filter">Status</Label>
+        <select
+          id="review-status-filter"
+          value={flagged ? "flagged" : "all"}
+          disabled={filtering}
+          onChange={(event) =>
+            void onApply({
+              topicId,
+              quizId,
+              flagged: event.target.value === "flagged",
+            })
+          }
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <option value="all">All review questions</option>
+          <option value="flagged">Flagged only</option>
+        </select>
+      </div>
+      {(topicId !== undefined || quizId !== null || flagged) && (
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={filtering}
+          onClick={() =>
+            void onApply({ topicId: undefined, quizId: null, flagged: false })
+          }
+        >
+          Clear filters
+        </Button>
+      )}
+    </div>
+  );
+}
+
 export function SubjectReviewView({
   subjectId,
   questions: initialQuestions,
   initialNextCursor,
+  filterOptions,
 }: {
   subjectId: string;
   questions: SubjectReviewQuestion[];
   initialNextCursor: string | null;
+  filterOptions: SubjectReviewFilterOptions;
 }) {
   const [questions, setQuestions] = useState(initialQuestions);
   const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [error, setError] = useState<string | null>(null);
+  const [topicId, setTopicId] = useState<string | null | undefined>(
+    undefined,
+  );
+  const [quizId, setQuizId] = useState<string | null>(null);
+  const [flagged, setFlagged] = useState(false);
+  const [filtering, setFiltering] = useState(false);
   const groups = groupByQuiz(questions);
 
   async function loadMore() {
@@ -52,6 +177,9 @@ export function SubjectReviewView({
       subjectId,
       cursor: nextCursor,
       limit: 20,
+      topicId,
+      quizId,
+      flagged,
     });
     if (!result.ok) {
       setError(result.error.message);
@@ -76,17 +204,67 @@ export function SubjectReviewView({
     return true;
   }
 
+  async function applyFilters(next: {
+    topicId: string | null | undefined;
+    quizId: string | null;
+    flagged: boolean;
+  }) {
+    setError(null);
+    setFiltering(true);
+    setTopicId(next.topicId);
+    setQuizId(next.quizId);
+    setFlagged(next.flagged);
+
+    try {
+      const result = await loadSubjectReviewAction({
+        subjectId,
+        cursor: null,
+        limit: 20,
+        ...next,
+      });
+      if (!result.ok) {
+        setError(result.error.message);
+        return;
+      }
+
+      setQuestions(result.value.items);
+      setNextCursor(result.value.nextCursor);
+    } catch {
+      setError("Could not apply the review filters. Please try again.");
+    } finally {
+      setFiltering(false);
+    }
+  }
+
   if (groups.length === 0) {
     return (
-      <Card>
-        <CardContent className="py-8">
-          <p className="font-medium">No questions need review.</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Missed or flagged questions appear here until a later submitted
-            answer is correct and unflagged.
+      <div className="space-y-5">
+        {error && (
+          <p
+            className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+            role="alert"
+          >
+            {error}
           </p>
-        </CardContent>
-      </Card>
+        )}
+        <ReviewFilters
+          topicId={topicId}
+          quizId={quizId}
+          flagged={flagged}
+          filtering={filtering}
+          options={filterOptions}
+          onApply={applyFilters}
+        />
+        <Card>
+          <CardContent className="py-8">
+            <p className="font-medium">No questions need review.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Missed or flagged questions appear here until a later submitted
+              answer is correct and unflagged.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -104,6 +282,14 @@ export function SubjectReviewView({
         Review shows each question’s latest submitted answer. A correct,
         unflagged answer clears it from this list.
       </p>
+      <ReviewFilters
+        topicId={topicId}
+        quizId={quizId}
+        flagged={flagged}
+        filtering={filtering}
+        options={filterOptions}
+        onApply={applyFilters}
+      />
       {groups.map((group) => (
         <Card key={`${group.quizId}:${group.jobId}`}>
           <CardHeader className="flex flex-col justify-between gap-3 border-b sm:flex-row sm:items-center">

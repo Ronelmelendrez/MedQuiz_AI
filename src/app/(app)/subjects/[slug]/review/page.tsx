@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import {
   getSubjectReviewQuestions,
+  getSubjectReviewFilterOptions,
   getSubjectWorkspaceBySlug,
   SubjectReviewView,
 } from "@/features/subjects";
@@ -17,13 +18,17 @@ export default async function SubjectReviewPage({
   const { slug } = await params;
   const subject = await getSubjectWorkspaceBySlug(slug);
   if (!subject) notFound();
-  const reviewPage = await getSubjectReviewQuestions(subject.id, { limit: 20 });
+  const [reviewPage, filterOptions] = await Promise.all([
+    getSubjectReviewQuestions(subject.id, { limit: 20 }),
+    getSubjectReviewFilterOptions(subject.id),
+  ]);
 
   return (
     <SubjectReviewView
       subjectId={subject.id}
       questions={reviewPage.items}
       initialNextCursor={reviewPage.nextCursor}
+      filterOptions={filterOptions}
     />
   );
 }

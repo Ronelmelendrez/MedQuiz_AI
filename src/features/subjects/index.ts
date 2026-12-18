@@ -29,12 +29,14 @@ export {
   getWorkspaceTopics,
   getSubjectQuizzes,
   getSubjectReviewQuestions,
+  getSubjectReviewFilterOptions,
 } from "./queries/getSubjectWorkspace";
 export type {
   SubjectWorkspaceSummary,
   WorkspaceTopic,
   SubjectQuiz,
   SubjectReviewQuestion,
+  SubjectReviewFilterOptions,
 } from "./queries/getSubjectWorkspace";
 export type {
   Subject,

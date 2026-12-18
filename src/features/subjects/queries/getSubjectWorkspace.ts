@@ -66,6 +66,11 @@ export type SubjectReviewQuestion = {
   lastAttemptAt: string;
 };
 
+export type SubjectReviewFilterOptions = {
+  topics: Array<{ id: string | null; name: string }>;
+  quizzes: Array<{ id: string; name: string }>;
+};
+
 type SummaryRow = {
   subject_id: string;
   subject_slug: string;
@@ -222,6 +227,9 @@ export async function getSubjectReviewQuestions(
   params?: {
     limit?: number;
     cursor?: { lastAttemptAt: string; id: string } | null;
+    topicId?: string | null;
+    quizId?: string | null;
+    flagged?: boolean;
   },
 ): Promise<Page<SubjectReviewQuestion>> {
   const supabase = await createClient();
@@ -234,6 +242,19 @@ export async function getSubjectReviewQuestions(
     .eq("subject_id", subjectId)
     .order("last_attempt_at", { ascending: false })
     .order("question_id", { ascending: false });
+
+  if (params?.topicId !== undefined) {
+    query =
+      params.topicId === null
+        ? query.is("topic_id", null)
+        : query.eq("topic_id", params.topicId);
+  }
+  if (params?.quizId) {
+    query = query.eq("quiz_id", params.quizId);
+  }
+  if (params?.flagged) {
+    query = query.eq("flagged", true);
+  }
 
   if (params?.cursor) {
     query = query.or(
@@ -277,5 +298,46 @@ export async function getSubjectReviewQuestions(
             id: last.question_id,
           })
         : null,
+  };
+}
+
+export async function getSubjectReviewFilterOptions(
+  subjectId: string,
+): Promise<SubjectReviewFilterOptions> {
+  const supabase = await createClient();
+  const pageSize = 1000;
+  const rows: Array<{
+    question_id: string;
+    topic_id: string | null;
+    topic_name: string | null;
+    quiz_id: string;
+    quiz_name: string | null;
+  }> = [];
+
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("subject_review_questions")
+      .select("question_id,topic_id,topic_name,quiz_id,quiz_name")
+      .eq("subject_id", subjectId)
+      .order("topic_id")
+      .order("quiz_id")
+      .order("question_id")
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if ((data ?? []).length < pageSize) break;
+  }
+
+  const topics = new Map<string | null, string>();
+  const quizzes = new Map<string, string>();
+  for (const row of rows) {
+    topics.set(row.topic_id, row.topic_name?.trim() || "No topic");
+    quizzes.set(row.quiz_id, row.quiz_name?.trim() || "Quiz");
+  }
+
+  return {
+    topics: [...topics.entries()].map(([id, name]) => ({ id, name })),
+    quizzes: [...quizzes.entries()].map(([id, name]) => ({ id, name })),
   };
 }

@@ -73,6 +73,9 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
       subjectId: z.string().uuid(),
       cursor: z.string().nullable(),
       limit: pageSizeSchema.default(20),
+      topicId: z.string().uuid().nullable().optional(),
+      quizId: z.string().uuid().nullable().optional(),
+      flagged: z.boolean().optional(),
     })
     .safeParse(input);
   if (!parsed.success) {
@@ -95,7 +98,15 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
     ? reviewCursorSchema.safeParse(decodeOpaqueCursor(parsed.data.cursor))
     : null;
   if (parsed.data.cursor && !decoded?.success) {
-    return { ok: true, value: await getSubjectReviewQuestions(parsed.data.subjectId, { limit: parsed.data.limit }) };
+    return {
+      ok: true,
+      value: await getSubjectReviewQuestions(parsed.data.subjectId, {
+        limit: parsed.data.limit,
+        topicId: parsed.data.topicId,
+        quizId: parsed.data.quizId,
+        flagged: parsed.data.flagged,
+      }),
+    };
   }
 
   return {
@@ -103,6 +114,9 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
     value: await getSubjectReviewQuestions(parsed.data.subjectId, {
       limit: parsed.data.limit,
       cursor: decoded?.success ? decoded.data : null,
+      topicId: parsed.data.topicId,
+      quizId: parsed.data.quizId,
+      flagged: parsed.data.flagged,
     }),
   };
 }
