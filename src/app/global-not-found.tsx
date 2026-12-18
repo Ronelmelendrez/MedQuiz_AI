@@ -30,6 +30,9 @@ const jetBrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Page not found | MedQuiz AI",
   description: "The page you requested could not be found.",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function GlobalNotFound() {

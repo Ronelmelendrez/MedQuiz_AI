@@ -14,9 +14,6 @@ export const metadata: Metadata = {
     template: "%s | MedQuiz AI",
   },
   description: "Your AI-powered medical study workspace",
-  icons: {
-    icon: "/medical-study-essentials-emblem.svg",
-  },
 };
 
 const inter = Inter({
