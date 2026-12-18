@@ -39,20 +39,20 @@ function groupByQuiz(questions: SubjectReviewQuestion[]): ReviewGroup[] {
 
 type ReviewFiltersProps = {
   topicId: string | null | undefined;
-  quizId: string | null;
+  quizCount: number | null;
   flagged: boolean;
   filtering: boolean;
   options: SubjectReviewFilterOptions;
   onApply: (filters: {
     topicId: string | null | undefined;
-    quizId: string | null;
+    quizCount: number | null;
     flagged: boolean;
   }) => Promise<void>;
 };
 
 function ReviewFilters({
   topicId,
-  quizId,
+  quizCount,
   flagged,
   filtering,
   options,
@@ -74,7 +74,7 @@ function ReviewFilters({
                 event.target.value === "__no_topic__"
                   ? null
                   : event.target.value || undefined,
-              quizId,
+              quizCount,
               flagged,
             })
           }
@@ -92,24 +92,26 @@ function ReviewFilters({
         </select>
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="review-quiz-filter">Quiz</Label>
+        <Label htmlFor="review-quiz-count-filter">Quiz questions</Label>
         <select
-          id="review-quiz-filter"
-          value={quizId ?? ""}
+          id="review-quiz-count-filter"
+          value={quizCount ?? ""}
           disabled={filtering}
           onChange={(event) =>
             void onApply({
               topicId,
-              quizId: event.target.value || null,
+              quizCount: event.target.value
+                ? Number(event.target.value)
+                : null,
               flagged,
             })
           }
           className="h-9 min-w-44 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <option value="">All quizzes</option>
-          {options.quizzes.map((quiz) => (
-            <option key={quiz.id} value={quiz.id}>
-              {quiz.name}
+          <option value="">All quiz totals</option>
+          {options.quizCounts.map((count) => (
+            <option key={count} value={count}>
+              {count}
             </option>
           ))}
         </select>
@@ -123,7 +125,7 @@ function ReviewFilters({
           onChange={(event) =>
             void onApply({
               topicId,
-              quizId,
+              quizCount,
               flagged: event.target.value === "flagged",
             })
           }
@@ -133,13 +135,17 @@ function ReviewFilters({
           <option value="flagged">Flagged only</option>
         </select>
       </div>
-      {(topicId !== undefined || quizId !== null || flagged) && (
+      {(topicId !== undefined || quizCount !== null || flagged) && (
         <Button
           type="button"
           variant="ghost"
           disabled={filtering}
           onClick={() =>
-            void onApply({ topicId: undefined, quizId: null, flagged: false })
+            void onApply({
+              topicId: undefined,
+              quizCount: null,
+              flagged: false,
+            })
           }
         >
           Clear filters
@@ -166,7 +172,7 @@ export function SubjectReviewView({
   const [topicId, setTopicId] = useState<string | null | undefined>(
     undefined,
   );
-  const [quizId, setQuizId] = useState<string | null>(null);
+  const [quizCount, setQuizCount] = useState<number | null>(null);
   const [flagged, setFlagged] = useState(false);
   const [filtering, setFiltering] = useState(false);
   const groups = groupByQuiz(questions);
@@ -178,7 +184,7 @@ export function SubjectReviewView({
       cursor: nextCursor,
       limit: 20,
       topicId,
-      quizId,
+      quizCount,
       flagged,
     });
     if (!result.ok) {
@@ -206,13 +212,13 @@ export function SubjectReviewView({
 
   async function applyFilters(next: {
     topicId: string | null | undefined;
-    quizId: string | null;
+    quizCount: number | null;
     flagged: boolean;
   }) {
     setError(null);
     setFiltering(true);
     setTopicId(next.topicId);
-    setQuizId(next.quizId);
+    setQuizCount(next.quizCount);
     setFlagged(next.flagged);
 
     try {
@@ -249,7 +255,7 @@ export function SubjectReviewView({
         )}
         <ReviewFilters
           topicId={topicId}
-          quizId={quizId}
+          quizCount={quizCount}
           flagged={flagged}
           filtering={filtering}
           options={filterOptions}
@@ -284,7 +290,7 @@ export function SubjectReviewView({
       </p>
       <ReviewFilters
         topicId={topicId}
-        quizId={quizId}
+        quizCount={quizCount}
         flagged={flagged}
         filtering={filtering}
         options={filterOptions}

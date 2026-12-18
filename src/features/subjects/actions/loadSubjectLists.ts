@@ -74,7 +74,7 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
       cursor: z.string().nullable(),
       limit: pageSizeSchema.default(20),
       topicId: z.string().uuid().nullable().optional(),
-      quizId: z.string().uuid().nullable().optional(),
+      quizCount: z.number().int().positive().nullable().optional(),
       flagged: z.boolean().optional(),
     })
     .safeParse(input);
@@ -103,7 +103,7 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
       value: await getSubjectReviewQuestions(parsed.data.subjectId, {
         limit: parsed.data.limit,
         topicId: parsed.data.topicId,
-        quizId: parsed.data.quizId,
+        quizCount: parsed.data.quizCount ?? undefined,
         flagged: parsed.data.flagged,
       }),
     };
@@ -115,7 +115,7 @@ export async function loadSubjectReviewAction(input: unknown): Promise<
       limit: parsed.data.limit,
       cursor: decoded?.success ? decoded.data : null,
       topicId: parsed.data.topicId,
-      quizId: parsed.data.quizId,
+      quizCount: parsed.data.quizCount ?? undefined,
       flagged: parsed.data.flagged,
     }),
   };

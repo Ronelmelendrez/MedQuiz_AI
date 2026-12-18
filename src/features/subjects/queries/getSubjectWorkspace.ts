@@ -68,7 +68,7 @@ export type SubjectReviewQuestion = {
 
 export type SubjectReviewFilterOptions = {
   topics: Array<{ id: string | null; name: string }>;
-  quizzes: Array<{ id: string; name: string }>;
+  quizCounts: number[];
 };
 
 type SummaryRow = {
@@ -228,7 +228,7 @@ export async function getSubjectReviewQuestions(
     limit?: number;
     cursor?: { lastAttemptAt: string; id: string } | null;
     topicId?: string | null;
-    quizId?: string | null;
+    quizCount?: number;
     flagged?: boolean;
   },
 ): Promise<Page<SubjectReviewQuestion>> {
@@ -249,8 +249,19 @@ export async function getSubjectReviewQuestions(
         ? query.is("topic_id", null)
         : query.eq("topic_id", params.topicId);
   }
-  if (params?.quizId) {
-    query = query.eq("quiz_id", params.quizId);
+  if (params?.quizCount) {
+    const { data: quizRows, error: quizError } = await supabase
+      .from("subject_quizzes")
+      .select("quiz_id")
+      .eq("subject_id", subjectId)
+      .eq("configured_question_count", params.quizCount);
+
+    if (quizError) throw quizError;
+    const quizIds = (quizRows ?? []).map((row) => row.quiz_id);
+    if (quizIds.length === 0) {
+      return { items: [], nextCursor: null };
+    }
+    query = query.in("quiz_id", quizIds);
   }
   if (params?.flagged) {
     query = query.eq("flagged", true);
@@ -311,13 +322,12 @@ export async function getSubjectReviewFilterOptions(
     topic_id: string | null;
     topic_name: string | null;
     quiz_id: string;
-    quiz_name: string | null;
   }> = [];
 
   for (let offset = 0; ; offset += pageSize) {
     const { data, error } = await supabase
       .from("subject_review_questions")
-      .select("question_id,topic_id,topic_name,quiz_id,quiz_name")
+      .select("question_id,topic_id,topic_name,quiz_id")
       .eq("subject_id", subjectId)
       .order("topic_id")
       .order("quiz_id")
@@ -330,14 +340,29 @@ export async function getSubjectReviewFilterOptions(
   }
 
   const topics = new Map<string | null, string>();
-  const quizzes = new Map<string, string>();
+  const reviewQuizIds = new Set<string>();
   for (const row of rows) {
     topics.set(row.topic_id, row.topic_name?.trim() || "No topic");
-    quizzes.set(row.quiz_id, row.quiz_name?.trim() || "Quiz");
+    reviewQuizIds.add(row.quiz_id);
+  }
+
+  const quizCounts = new Set<number>();
+  if (reviewQuizIds.size > 0) {
+    const { data: quizRows, error: quizError } = await supabase
+      .from("subject_quizzes")
+      .select("quiz_id,configured_question_count")
+      .eq("subject_id", subjectId);
+
+    if (quizError) throw quizError;
+    for (const row of quizRows ?? []) {
+      if (reviewQuizIds.has(row.quiz_id)) {
+        quizCounts.add(row.configured_question_count);
+      }
+    }
   }
 
   return {
     topics: [...topics.entries()].map(([id, name]) => ({ id, name })),
-    quizzes: [...quizzes.entries()].map(([id, name]) => ({ id, name })),
+    quizCounts: [...quizCounts].sort((a, b) => a - b),
   };
 }
