@@ -31,7 +31,10 @@ export const metadata: Metadata = {
   title: "Page not found | MedQuiz AI",
   description: "The page you requested could not be found.",
   icons: {
-    icon: "/icon.svg",
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
   },
 };
 

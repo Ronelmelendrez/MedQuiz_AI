@@ -16,6 +16,12 @@ export const metadata: Metadata = {
     template: "%s | MedQuiz AI",
   },
   description: "Your AI-powered medical study workspace",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+  },
   verification: {
     google: "U6oCfZvI7o_mK5Tctx9jqJt1S1uFHOv7JWLuI80C2VY",
   },
