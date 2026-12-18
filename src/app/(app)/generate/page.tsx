@@ -10,6 +10,8 @@ import { getSettings } from "@/features/settings/server";
 
 export const metadata: Metadata = {
   title: "Generate quiz",
+  description:
+    "Create a focused medical quiz from your selected subject, topic, and study materials.",
 };
 
 type GenerateSearchParams = Record<string, string | string[] | undefined>;

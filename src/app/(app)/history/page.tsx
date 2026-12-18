@@ -8,6 +8,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Quiz history",
+  description:
+    "View past quiz attempts, resume unfinished sessions, and review your performance.",
 };
 
 async function HistoryPageContent() {

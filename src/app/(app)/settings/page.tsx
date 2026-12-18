@@ -8,6 +8,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Settings",
+  description:
+    "Manage your MedQuiz AI account, study preferences, and privacy settings.",
 };
 
 async function SettingsPageContent() {

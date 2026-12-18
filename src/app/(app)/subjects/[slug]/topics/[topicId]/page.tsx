@@ -12,6 +12,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Topic",
+  description:
+    "Review topic materials, outlines, and quiz options for this medical subject.",
 };
 
 export const instant = false;

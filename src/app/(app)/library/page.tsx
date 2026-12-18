@@ -4,6 +4,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Library",
+  description:
+    "Browse subjects, topics, and study materials in your MedQuiz AI library.",
 };
 
 export default async function LibraryPage({

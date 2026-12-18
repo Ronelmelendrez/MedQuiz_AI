@@ -15,6 +15,8 @@ import { Button } from "@/shared/ui/button";
 
 export const metadata: Metadata = {
   title: "Subject topics",
+  description:
+    "Browse topics in this subject and manage study materials and quiz generation.",
 };
 
 export const instant = false;

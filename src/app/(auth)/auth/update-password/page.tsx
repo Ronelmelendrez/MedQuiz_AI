@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Update password",
+  description:
+    "Choose a new password for your MedQuiz AI account.",
 };
 
 export default function Page() {

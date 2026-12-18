@@ -10,6 +10,8 @@ import {
 
 export const metadata: Metadata = {
   title: "Subject review",
+  description:
+    "Review missed or flagged questions for this subject and filter by topic or quiz.",
 };
 
 export const instant = false;

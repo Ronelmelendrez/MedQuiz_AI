@@ -4,6 +4,8 @@ import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: "Authentication error",
+  description:
+    "Authentication could not be completed. Review the error and try again.",
 };
 
 async function ErrorContent({

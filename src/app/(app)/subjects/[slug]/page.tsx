@@ -10,6 +10,8 @@ import {
 
 export const metadata: Metadata = {
   title: "Subject overview",
+  description:
+    "View subject progress, topics, recent quizzes, and review priorities.",
 };
 
 export const instant = false;

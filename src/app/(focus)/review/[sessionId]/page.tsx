@@ -8,6 +8,8 @@ import { ReviewView } from "@/features/results";
 
 export const metadata: Metadata = {
   title: "Question review",
+  description:
+    "Review your submitted answers, explanations, and source references.",
 };
 
 async function ReviewPageContent({

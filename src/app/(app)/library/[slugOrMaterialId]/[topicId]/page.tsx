@@ -4,6 +4,8 @@ import { z } from "zod";
 
 export const metadata: Metadata = {
   title: "Library topic",
+  description:
+    "Open the topic page for this library item in your MedQuiz AI workspace.",
 };
 
 export default async function LegacyTopicRedirect({

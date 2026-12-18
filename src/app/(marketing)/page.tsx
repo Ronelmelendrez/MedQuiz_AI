@@ -25,6 +25,8 @@ import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
   title: "MedQuiz AI",
+  description:
+    "Practice medical questions from your coursework with AI-powered explanations and study insights.",
 };
 
 const steps: {

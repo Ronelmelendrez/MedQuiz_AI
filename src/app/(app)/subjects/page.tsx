@@ -4,6 +4,8 @@ import { getSubjectSummaries, SubjectLibraryView } from "@/features/subjects";
 
 export const metadata: Metadata = {
   title: "Subjects",
+  description:
+    "Browse your medical study subjects and open their topics, quizzes, and review lists.",
 };
 
 export const instant = false;

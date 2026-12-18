@@ -7,6 +7,8 @@ import { ExamView } from "@/features/exam-session";
 
 export const metadata: Metadata = {
   title: "Exam",
+  description:
+    "Complete your focused MedQuiz AI practice session and submit your answers.",
 };
 
 async function ExamPageContent({

@@ -7,6 +7,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Onboarding",
+  description:
+    "Set up your MedQuiz AI account and prepare your personalized study workspace.",
 };
 
 async function OnboardingContent() {

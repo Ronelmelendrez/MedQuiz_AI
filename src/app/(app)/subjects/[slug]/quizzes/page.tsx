@@ -9,6 +9,8 @@ import {
 
 export const metadata: Metadata = {
   title: "Subject quizzes",
+  description:
+    "Browse quizzes for this subject and continue or retake a practice session.",
 };
 
 export const instant = false;

@@ -7,6 +7,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Dashboard",
+  description:
+    "Review your study progress, recent quizzes, and next recommended practice.",
 };
 
 async function DashboardContent() {

@@ -8,6 +8,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Exam results",
+  description:
+    "View your quiz score, topic performance, and recommendations for review.",
 };
 
 async function ResultsPageContent({

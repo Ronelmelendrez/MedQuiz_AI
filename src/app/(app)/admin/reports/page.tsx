@@ -6,6 +6,8 @@ import { createClient } from "@/server/supabase/server";
 
 export const metadata: Metadata = {
   title: "Admin reports",
+  description:
+    "Review and resolve user-submitted reports from the MedQuiz AI admin workspace.",
 };
 
 async function AdminReportsContent() {
