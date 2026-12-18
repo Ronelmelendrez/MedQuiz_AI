@@ -428,12 +428,29 @@ export function QuizConfigForm({
             materials.
           </p>
         </div>
-        <Button variant="outline" asChild>
-          <Link href="/subjects">
-            Browse subjects
-            <ArrowRight />
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            type="button"
+            disabled={
+              isPending ||
+              activeGenerationId !== null ||
+              !subjectId ||
+              sourcePreviewSections.length === 0
+            }
+            onClick={saveConfig}
+          >
+            {isPending
+              ? "Preparing quiz..."
+              : `Generate ${count} questions`}
+            {!isPending && <ArrowRight />}
+          </Button>
+          <Button variant="outline" asChild>
+            <Link href="/subjects">
+              Browse subjects
+              <ArrowRight />
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(280px,0.8fr)]">
