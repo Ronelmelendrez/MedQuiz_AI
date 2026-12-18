@@ -14,6 +14,9 @@ export const metadata: Metadata = {
     template: "%s | MedQuiz AI",
   },
   description: "Your AI-powered medical study workspace",
+  verification: {
+    google: "U6oCfZvI7o_mK5Tctx9jqJt1S1uFHOv7JWLuI80C2VY",
+  },
 };
 
 const inter = Inter({
