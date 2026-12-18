@@ -17,7 +17,13 @@ export default async function SubjectReviewPage({
   const { slug } = await params;
   const subject = await getSubjectWorkspaceBySlug(slug);
   if (!subject) notFound();
-  const questions = await getSubjectReviewQuestions(subject.id);
+  const reviewPage = await getSubjectReviewQuestions(subject.id, { limit: 20 });
 
-  return <SubjectReviewView questions={questions} />;
+  return (
+    <SubjectReviewView
+      subjectId={subject.id}
+      questions={reviewPage.items}
+      initialNextCursor={reviewPage.nextCursor}
+    />
+  );
 }

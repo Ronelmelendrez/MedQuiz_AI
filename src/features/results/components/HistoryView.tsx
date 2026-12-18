@@ -17,6 +17,8 @@ import { startExamAction } from "@/features/exam-session";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
+import { LoadMore } from "@/shared/ui/load-more";
+import { loadQuizHistoryAction } from "../actions/loadQuizHistory";
 import type { QuizHistoryItem } from "../repositories/historyRepository";
 
 function formatStartedAt(value: string) {
@@ -60,8 +62,16 @@ function HistoryStat({
   );
 }
 
-export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
+export function HistoryView({
+  items: initialItems,
+  initialNextCursor,
+}: {
+  items: QuizHistoryItem[];
+  initialNextCursor: string | null;
+}) {
   const router = useRouter();
+  const [items, setItems] = useState(initialItems);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
   const [error, setError] = useState<string | null>(null);
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -81,6 +91,37 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
     if (item.jobId && !activeByJobId.has(item.jobId)) {
       activeByJobId.set(item.jobId, item);
     }
+  }
+
+  async function loadMore() {
+    setError(null);
+    const result = await loadQuizHistoryAction({
+      cursor: nextCursor,
+      limit: 20,
+    });
+    if (!result.ok) {
+      setError(result.error.message);
+      return false;
+    }
+
+    setItems((current) => {
+      const existingIds = new Set(current.map((item) => item.id));
+      const newItems = result.value.items.filter(
+        (item) => !existingIds.has(item.id),
+      );
+      return [...current, ...newItems];
+    });
+    setNextCursor(result.value.nextCursor);
+
+    const firstNewItem = result.value.items[0];
+    if (firstNewItem) {
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(`history-item-${firstNewItem.id}`)
+          ?.focus();
+      });
+    }
+    return true;
   }
 
   function retake(item: QuizHistoryItem) {
@@ -162,7 +203,7 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
             <div>
               <h2 className="text-lg font-semibold">Recent attempts</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                Showing up to the latest 100 sessions.
+                Showing the latest loaded sessions.
               </p>
             </div>
             <Badge variant="secondary" className="font-mono tabular-nums">
@@ -185,7 +226,12 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
                 : null;
 
               return (
-                <li key={item.id}>
+                <li
+                  id={`history-item-${item.id}`}
+                  key={item.id}
+                  tabIndex={-1}
+                  className="rounded-xl"
+                >
                   <Card className="shadow-sm transition-shadow hover:shadow-md">
                     <CardContent className="space-y-4 p-4 sm:p-5">
                       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -331,6 +377,10 @@ export function HistoryView({ items }: { items: QuizHistoryItem[] }) {
               );
             })}
           </ol>
+          <LoadMore onLoadMore={loadMore} hasMore={nextCursor !== null} />
+          <p className="sr-only" aria-live="polite">
+            {items.length} quiz attempts loaded.
+          </p>
         </div>
       ) : (
         <Card className="shadow-sm">

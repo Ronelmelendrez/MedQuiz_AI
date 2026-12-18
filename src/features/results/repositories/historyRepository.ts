@@ -1,7 +1,8 @@
 import { createClient } from "@/server/supabase/server";
+import { encodeCursor } from "@/shared/lib/pagination/cursor";
+import type { Page } from "@/shared/lib/pagination/types";
 import { scoreHistorySession } from "../services/history";
 
-const HISTORY_LIMIT = 100;
 const QUERY_PAGE_SIZE = 1000;
 
 export type QuizHistoryItem = {
@@ -75,17 +76,46 @@ async function getAnswers(
 
 export async function getQuizHistoryRepository(
   userId: string,
-): Promise<QuizHistoryItem[]> {
+  params?: {
+    limit?: number;
+    cursor?: string;
+    decodedCursor?: { startedAt: string; id: string } | null;
+  },
+): Promise<Page<QuizHistoryItem>> {
   const supabase = await createClient();
-  const { data: sessions, error: sessionsError } = await supabase
+  const limit = Math.max(1, Math.min(params?.limit ?? 20, 100));
+  let sessionQuery = supabase
     .from("exam_sessions")
     .select("id,config_id,job_id,started_at,submitted_at")
     .eq("user_id", userId)
     .order("started_at", { ascending: false })
-    .limit(HISTORY_LIMIT);
+    .order("id", { ascending: false });
+
+  if (params?.decodedCursor) {
+    sessionQuery = sessionQuery.or(
+      `started_at.lt.${params.decodedCursor.startedAt},and(started_at.eq.${params.decodedCursor.startedAt},id.lt.${params.decodedCursor.id})`,
+    );
+  }
+
+  const { data: fetchedSessions, error: sessionsError } = await sessionQuery.limit(
+    limit + 1,
+  );
 
   if (sessionsError) throw sessionsError;
-  if (!sessions?.length) return [];
+  if (!fetchedSessions?.length) {
+    return { items: [], nextCursor: null };
+  }
+
+  const hasMore = fetchedSessions.length > limit;
+  const sessions = fetchedSessions.slice(0, limit);
+  const lastSession = sessions.at(-1);
+  const nextCursor =
+    hasMore && lastSession
+      ? encodeCursor({
+          startedAt: lastSession.started_at,
+          id: lastSession.id,
+        })
+      : null;
 
   const configIds = [...new Set(sessions.map((session) => session.config_id))];
   const jobIds = [
@@ -177,7 +207,7 @@ export async function getQuizHistoryRepository(
     answersBySessionId.set(answer.session_id, sessionAnswers);
   }
 
-  return sessions.map((session) => {
+  const items = sessions.map((session) => {
     const config = configById.get(session.config_id);
     if (!config) {
       throw new Error(`Quiz configuration ${session.config_id} was not found.`);
@@ -218,4 +248,6 @@ export async function getQuizHistoryRepository(
       stage: session.job_id ? (stageByJobId.get(session.job_id) ?? null) : null,
     };
   });
+
+  return { items, nextCursor };
 }

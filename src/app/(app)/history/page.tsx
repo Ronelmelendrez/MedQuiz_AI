@@ -13,8 +13,13 @@ async function HistoryPageContent() {
 
   if (!userId) redirect("/auth/login");
 
-  const items = await getQuizHistory(userId);
-  return <HistoryView items={items} />;
+  const page = await getQuizHistory(userId, { limit: 20 });
+  return (
+    <HistoryView
+      items={page.items}
+      initialNextCursor={page.nextCursor}
+    />
+  );
 }
 
 export const instant = false;

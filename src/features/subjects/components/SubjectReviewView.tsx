@@ -1,8 +1,13 @@
+"use client";
+
+import { useState } from "react";
 import { Flag, FileText } from "lucide-react";
 import type { SubjectReviewQuestion } from "../queries/getSubjectWorkspace";
 import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
 import { RetakeQuizButton } from "./RetakeQuizButton";
+import { LoadMore } from "@/shared/ui/load-more";
+import { loadSubjectReviewAction } from "../actions/loadSubjectLists";
 
 type ReviewGroup = {
   quizId: string;
@@ -28,11 +33,48 @@ function groupByQuiz(questions: SubjectReviewQuestion[]): ReviewGroup[] {
 }
 
 export function SubjectReviewView({
-  questions,
+  subjectId,
+  questions: initialQuestions,
+  initialNextCursor,
 }: {
+  subjectId: string;
   questions: SubjectReviewQuestion[];
+  initialNextCursor: string | null;
 }) {
+  const [questions, setQuestions] = useState(initialQuestions);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [error, setError] = useState<string | null>(null);
   const groups = groupByQuiz(questions);
+
+  async function loadMore() {
+    setError(null);
+    const result = await loadSubjectReviewAction({
+      subjectId,
+      cursor: nextCursor,
+      limit: 20,
+    });
+    if (!result.ok) {
+      setError(result.error.message);
+      return false;
+    }
+
+    setQuestions((current) => {
+      const ids = new Set(current.map((question) => question.id));
+      return [
+        ...current,
+        ...result.value.items.filter((question) => !ids.has(question.id)),
+      ];
+    });
+    setNextCursor(result.value.nextCursor);
+
+    const first = result.value.items[0];
+    if (first) {
+      window.requestAnimationFrame(() =>
+        document.getElementById(`subject-review-${first.id}`)?.focus(),
+      );
+    }
+    return true;
+  }
 
   if (groups.length === 0) {
     return (
@@ -50,6 +92,14 @@ export function SubjectReviewView({
 
   return (
     <div className="space-y-5">
+      {error && (
+        <p
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
       <p className="text-sm text-muted-foreground">
         Review shows each question’s latest submitted answer. A correct,
         unflagged answer clears it from this list.
@@ -75,7 +125,12 @@ export function SubjectReviewView({
           </CardHeader>
           <div className="divide-y">
             {group.questions.map((question) => (
-              <article key={question.id} className="space-y-3 p-5">
+              <article
+                id={`subject-review-${question.id}`}
+                key={question.id}
+                tabIndex={-1}
+                className="space-y-3 p-5"
+              >
                 <div className="flex flex-wrap items-center gap-2">
                   {question.flagged && (
                     <Badge variant="outline" className="gap-1">
@@ -146,6 +201,10 @@ export function SubjectReviewView({
           </div>
         </Card>
       ))}
+      <LoadMore onLoadMore={loadMore} hasMore={nextCursor !== null} />
+      <p className="sr-only" aria-live="polite">
+        {questions.length} review questions loaded.
+      </p>
     </div>
   );
 }

@@ -3,6 +3,10 @@ export { createSubjectAction } from "./actions/createSubject";
 export { deleteTopicAction } from "./actions/deleteTopic";
 export { renameTopicAction } from "./actions/renameTopic";
 export { getLibraryBreadcrumbAction } from "./actions/getLibraryBreadcrumb";
+export {
+  loadSubjectQuizzesAction,
+  loadSubjectReviewAction,
+} from "./actions/loadSubjectLists";
 export { LibraryView } from "./components/LibraryView";
 export { LibraryAppBreadcrumb } from "./components/LibraryAppBreadcrumb";
 export { SubjectLibraryView } from "./components/SubjectLibraryView";

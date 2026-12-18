@@ -17,7 +17,14 @@ export default async function SubjectQuizzesPage({
   const { slug } = await params;
   const subject = await getSubjectWorkspaceBySlug(slug);
   if (!subject) notFound();
-  const quizzes = await getSubjectQuizzes(subject.id);
+  const quizPage = await getSubjectQuizzes(subject.id, { limit: 20 });
 
-  return <SubjectQuizzesView slug={subject.slug} quizzes={quizzes} />;
+  return (
+    <SubjectQuizzesView
+      slug={subject.slug}
+      subjectId={subject.id}
+      quizzes={quizPage.items}
+      initialNextCursor={quizPage.nextCursor}
+    />
+  );
 }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { SubjectQuiz } from "../queries/getSubjectWorkspace";
@@ -5,6 +8,8 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { RetakeQuizButton } from "./RetakeQuizButton";
+import { LoadMore } from "@/shared/ui/load-more";
+import { loadSubjectQuizzesAction } from "../actions/loadSubjectLists";
 
 function formatScore(score: number | null) {
   return score === null ? "—" : `${Math.round(score)}%`;
@@ -12,11 +17,49 @@ function formatScore(score: number | null) {
 
 export function SubjectQuizzesView({
   slug,
-  quizzes,
+  subjectId,
+  quizzes: initialQuizzes,
+  initialNextCursor,
 }: {
   slug: string;
+  subjectId: string;
   quizzes: SubjectQuiz[];
+  initialNextCursor: string | null;
 }) {
+  const [quizzes, setQuizzes] = useState(initialQuizzes);
+  const [nextCursor, setNextCursor] = useState(initialNextCursor);
+  const [error, setError] = useState<string | null>(null);
+
+  async function loadMore() {
+    setError(null);
+    const result = await loadSubjectQuizzesAction({
+      subjectId,
+      cursor: nextCursor,
+      limit: 20,
+    });
+    if (!result.ok) {
+      setError(result.error.message);
+      return false;
+    }
+
+    setQuizzes((current) => {
+      const ids = new Set(current.map((quiz) => quiz.id));
+      return [
+        ...current,
+        ...result.value.items.filter((quiz) => !ids.has(quiz.id)),
+      ];
+    });
+    setNextCursor(result.value.nextCursor);
+
+    const first = result.value.items[0];
+    if (first) {
+      window.requestAnimationFrame(() =>
+        document.getElementById(`subject-quiz-${first.id}`)?.focus(),
+      );
+    }
+    return true;
+  }
+
   if (quizzes.length === 0) {
     return (
       <Card>
@@ -36,9 +79,18 @@ export function SubjectQuizzesView({
   }
 
   return (
-    <Card className="overflow-hidden">
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[52rem] text-left text-sm">
+    <div className="space-y-3">
+      {error && (
+        <p
+          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {error}
+        </p>
+      )}
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[52rem] text-left text-sm">
           <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
               <th scope="col" className="px-5 py-3 font-medium">
@@ -63,7 +115,11 @@ export function SubjectQuizzesView({
           </thead>
           <tbody className="divide-y">
             {quizzes.map((quiz) => (
-              <tr key={quiz.id}>
+              <tr
+                id={`subject-quiz-${quiz.id}`}
+                key={quiz.id}
+                tabIndex={-1}
+              >
                 <th scope="row" className="px-5 py-4 font-medium">
                   <p>
                     {quiz.name?.trim() || `${quiz.questionCount}-question quiz`}
@@ -94,8 +150,13 @@ export function SubjectQuizzesView({
               </tr>
             ))}
           </tbody>
-        </table>
-      </div>
-    </Card>
+          </table>
+        </div>
+      </Card>
+      <LoadMore onLoadMore={loadMore} hasMore={nextCursor !== null} />
+      <p className="sr-only" aria-live="polite">
+        {quizzes.length} quizzes loaded.
+      </p>
+    </div>
   );
 }

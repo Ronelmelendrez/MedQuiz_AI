@@ -1,5 +1,7 @@
 import { cache } from "react";
 import { createClient } from "@/server/supabase/server";
+import { encodeCursor } from "@/shared/lib/pagination/cursor";
+import type { Page } from "@/shared/lib/pagination/types";
 
 export type SubjectWorkspaceSummary = {
   id: string;
@@ -160,20 +162,37 @@ export async function getWorkspaceTopics(
 
 export async function getSubjectQuizzes(
   subjectId: string,
-): Promise<SubjectQuiz[]> {
+  params?: {
+    limit?: number;
+    cursor?: { createdAt: string; id: string } | null;
+  },
+): Promise<Page<SubjectQuiz>> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const limit = Math.max(1, Math.min(params?.limit ?? 20, 100));
+  let query = supabase
     .from("subject_quizzes")
     .select(
       "quiz_id,topic_id,topic_name,topic_deleted,quiz_name,configured_question_count,question_count,attempt_count,latest_score,latest_job_id,best_score,last_attempt_at,created_at",
     )
     .eq("subject_id", subjectId)
-    .order("last_attempt_at", { ascending: false, nullsFirst: false })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .order("quiz_id", { ascending: false });
+
+  if (params?.cursor) {
+    query = query.or(
+      `created_at.lt.${params.cursor.createdAt},and(created_at.eq.${params.cursor.createdAt},quiz_id.lt.${params.cursor.id})`,
+    );
+  }
+
+  const { data, error } = await query.limit(limit + 1);
 
   if (error) throw error;
+  const fetched = data ?? [];
+  const hasMore = fetched.length > limit;
+  const rows = fetched.slice(0, limit);
+  const last = rows.at(-1);
 
-  return (data ?? []).map((row) => ({
+  const items = rows.map((row) => ({
     id: row.quiz_id,
     topicId: row.topic_id,
     topicName: row.topic_name,
@@ -188,23 +207,49 @@ export async function getSubjectQuizzes(
     lastAttemptAt: row.last_attempt_at,
     createdAt: row.created_at,
   }));
+
+  return {
+    items,
+    nextCursor:
+      hasMore && last
+        ? encodeCursor({ createdAt: last.created_at, id: last.quiz_id })
+        : null,
+  };
 }
 
 export async function getSubjectReviewQuestions(
   subjectId: string,
-): Promise<SubjectReviewQuestion[]> {
+  params?: {
+    limit?: number;
+    cursor?: { lastAttemptAt: string; id: string } | null;
+  },
+): Promise<Page<SubjectReviewQuestion>> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const limit = Math.max(1, Math.min(params?.limit ?? 20, 100));
+  let query = supabase
     .from("subject_review_questions")
     .select(
       "question_id,topic_id,quiz_id,quiz_name,job_id,stem,choices,correct,selected,flagged,explanation,source_document,source_page,is_source_deleted,topic_name,last_attempt_at",
     )
     .eq("subject_id", subjectId)
-    .order("last_attempt_at", { ascending: false });
+    .order("last_attempt_at", { ascending: false })
+    .order("question_id", { ascending: false });
+
+  if (params?.cursor) {
+    query = query.or(
+      `last_attempt_at.lt.${params.cursor.lastAttemptAt},and(last_attempt_at.eq.${params.cursor.lastAttemptAt},question_id.lt.${params.cursor.id})`,
+    );
+  }
+
+  const { data, error } = await query.limit(limit + 1);
 
   if (error) throw error;
+  const fetched = data ?? [];
+  const hasMore = fetched.length > limit;
+  const rows = fetched.slice(0, limit);
+  const last = rows.at(-1);
 
-  return (data ?? []).map((row) => ({
+  const items = rows.map((row) => ({
     id: row.question_id,
     topicId: row.topic_id,
     quizId: row.quiz_id,
@@ -222,4 +267,15 @@ export async function getSubjectReviewQuestions(
     topic: row.topic_name,
     lastAttemptAt: row.last_attempt_at,
   }));
+
+  return {
+    items,
+    nextCursor:
+      hasMore && last
+        ? encodeCursor({
+            lastAttemptAt: last.last_attempt_at,
+            id: last.question_id,
+          })
+        : null,
+  };
 }

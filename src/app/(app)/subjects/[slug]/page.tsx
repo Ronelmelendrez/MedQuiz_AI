@@ -19,12 +19,12 @@ export default async function SubjectOverviewPage({
   const subject = await getSubjectWorkspaceBySlug(slug);
   if (!subject) notFound();
 
-  const [topics, quizzes] = await Promise.all([
+  const [topics, quizPage] = await Promise.all([
     getWorkspaceTopics(subject.id),
-    getSubjectQuizzes(subject.id),
+    getSubjectQuizzes(subject.id, { limit: 20 }),
   ]);
 
   return (
-    <SubjectOverviewView subject={subject} topics={topics} quizzes={quizzes} />
+    <SubjectOverviewView subject={subject} topics={topics} quizzes={quizPage.items} />
   );
 }
