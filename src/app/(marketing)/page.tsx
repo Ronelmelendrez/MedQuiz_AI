@@ -440,6 +440,23 @@ export default function MarketingPage() {
           <LegalLinks className="text-sm text-muted-foreground" />
         </div>
       </footer>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 shadow-[0_-8px_24px_hsl(var(--foreground)/0.08)] backdrop-blur-md sm:hidden">
+        <div className="mx-auto flex max-w-md items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">Start practicing</p>
+            <p className="truncate text-xs text-muted-foreground">
+              Turn your course materials into quizzes.
+            </p>
+          </div>
+          <Button asChild size="lg" className="shrink-0">
+            <Link href="/auth/sign-up">
+              Get started
+              <ArrowRight aria-hidden="true" />
+            </Link>
+          </Button>
+        </div>
+      </div>
     </main>
   );
 }
