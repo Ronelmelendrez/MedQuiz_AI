@@ -7,6 +7,7 @@ import { createSubjectAction } from "../actions/createSubject";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
+import { FormError } from "@/shared/ui/form-error";
 
 export function AddSubjectForm() {
   const router = useRouter();
@@ -52,11 +53,11 @@ export function AddSubjectForm() {
           maxLength={80}
           placeholder="e.g. Emergency medicine"
           disabled={pending}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "custom-subject-error" : undefined}
         />
         {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
+          <FormError id="custom-subject-error">{error}</FormError>
         )}
       </div>
       <Button type="submit" disabled={pending}>
