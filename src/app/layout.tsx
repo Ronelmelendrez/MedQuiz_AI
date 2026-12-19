@@ -16,6 +16,21 @@ export const metadata: Metadata = {
     template: "%s | MedQuiz AI",
   },
   description: "Your AI-powered medical study workspace",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    siteName: "MedQuiz AI",
+    title: "MedQuiz AI",
+    description: "Your AI-powered medical study workspace",
+    images: [
+      {
+        url: "/open-graph-image.png",
+        width: 1200,
+        height: 630,
+        alt: "MedQuiz AI — medical study practice from your course materials",
+      },
+    ],
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
