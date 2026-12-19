@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Newsreader } from "next/font/google";
 import { ThemeProvider } from "next-themes";
+import { CookieBanner } from "@/shared/ui/cookie-banner";
 import "./globals.css";
 
 const defaultUrl =
@@ -88,6 +89,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           {children}
+          <CookieBanner />
         </ThemeProvider>
       </body>
     </html>
