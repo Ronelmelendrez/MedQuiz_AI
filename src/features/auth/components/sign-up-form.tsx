@@ -52,7 +52,11 @@ export function SignUpForm({
         },
       });
       if (error) throw error;
-      router.replace(data.session ? "/onboarding" : "/auth/login");
+      router.replace(
+        data.session
+          ? "/onboarding"
+          : `/auth/thank-you?email=${encodeURIComponent(email)}`,
+      );
     } catch (error: unknown) {
       const message =
         error instanceof Error ? error.message : "An error occurred";
