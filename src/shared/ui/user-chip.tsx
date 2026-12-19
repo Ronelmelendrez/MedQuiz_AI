@@ -49,7 +49,7 @@ export function UserChip({
           {safeAvatarUrl ? (
             <Image
               src={safeAvatarUrl}
-              alt=""
+              alt={`${name?.trim() || email || "User"} profile avatar`}
               width={32}
               height={32}
               unoptimized

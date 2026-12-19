@@ -297,7 +297,7 @@ export function SettingsView({
             {safeAvatarUrl(account.avatarUrl) ? (
               <Image
                 src={safeAvatarUrl(account.avatarUrl) ?? ""}
-                alt=""
+                alt={`${account.name?.trim() || account.email || "User"} profile avatar`}
                 width={56}
                 height={56}
                 unoptimized
