@@ -10,6 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
+import styles from "@/shared/ui/auth.module.css";
 
 export const metadata: Metadata = {
   title: "Thank you",
@@ -23,32 +24,28 @@ export default async function ThankYouPage({
   searchParams: Promise<{ email?: string }>;
 }) {
   const params = await searchParams;
-  const email =
-    typeof params.email === "string" ? params.email.trim() : "";
+  const email = typeof params.email === "string" ? params.email.trim() : "";
 
   return (
     <AuthPageShell>
-      <Card className="rounded-lg border-border/80 shadow-sm">
-        <CardHeader className="space-y-3 p-6 pb-5 text-center sm:p-8 sm:pb-6">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <CheckCircle2 aria-hidden="true" className="h-7 w-7" />
+      <Card className={styles.sheet}>
+        <CardHeader className="space-y-3 p-6 pb-2 text-center sm:p-8 sm:pb-3">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center border border-[var(--signal)] text-[var(--signal-ink)]">
+            <CheckCircle2 aria-hidden="true" className="h-6 w-6" />
           </span>
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Account created
-          </p>
-          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+          <CardTitle className="font-[family-name:var(--font-rubric)] text-3xl font-semibold tracking-[0.01em] uppercase">
             Thank you
           </CardTitle>
-          <CardDescription className="text-sm leading-6">
+          <CardDescription className="text-sm leading-6 text-[var(--ink-soft)]">
             Your account request was received. Check your email to confirm your
             address and continue to MedQuiz AI.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
-          <div className="rounded-lg border bg-muted/40 p-4 text-center">
+        <CardContent className="p-6 pt-6 sm:p-8 sm:pt-6">
+          <div className="border border-[var(--rule)] bg-[var(--paper-deep)] p-4 text-center">
             <Mail
               aria-hidden="true"
-              className="mx-auto h-5 w-5 text-primary"
+              className="mx-auto h-5 w-5 text-[var(--signal-ink)]"
             />
             <p className="mt-2 text-sm font-medium">Check your inbox</p>
             {email && (
@@ -57,13 +54,16 @@ export default async function ThankYouPage({
               </p>
             )}
           </div>
-          <Button asChild className="mt-6 h-11 w-full">
+          <Button
+            asChild
+            className="mt-6 h-12 w-full rounded-none bg-[var(--signal)] font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase shadow-none hover:bg-[var(--signal-ink)]"
+          >
             <Link href="/auth/login">
               Continue to sign in
               <ArrowRight aria-hidden="true" />
             </Link>
           </Button>
-          <p className="mt-4 text-center text-xs leading-5 text-muted-foreground">
+          <p className="mt-4 text-center text-xs leading-5 text-[var(--ink-soft)]">
             Did not receive an email? Check your spam folder or try signing up
             again.
           </p>

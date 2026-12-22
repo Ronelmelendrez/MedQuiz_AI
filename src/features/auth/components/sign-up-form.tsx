@@ -16,6 +16,12 @@ import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import styles from "@/shared/ui/auth.module.css";
+
+const inputClass =
+  "h-12 rounded-none border-[var(--rule)] bg-[var(--paper)] pl-10 shadow-none focus-visible:ring-[var(--signal)]";
+const iconClass =
+  "absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-soft)]";
 
 export function SignUpForm({
   className,
@@ -72,28 +78,24 @@ export function SignUpForm({
 
   return (
     <div className={cn("flex flex-col", className)} {...props}>
-      <Card className="rounded-lg border-border/80 shadow-sm">
-        <CardHeader className="space-y-2 p-6 pb-5 sm:p-8 sm:pb-6">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Get started
-          </p>
-          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+      <Card className={styles.sheet}>
+        <CardHeader className="space-y-2 p-6 pb-2 sm:p-8 sm:pb-3">
+          <CardTitle className="font-[family-name:var(--font-rubric)] text-3xl font-semibold tracking-[0.01em] uppercase">
             Create your account
           </CardTitle>
-          <CardDescription className="text-sm leading-6">
+          <CardDescription className="text-sm leading-6 text-[var(--ink-soft)]">
             Set up your study space and keep your progress in one place.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+        <CardContent className="p-6 pt-6 sm:p-8 sm:pt-6">
           <form onSubmit={handleSignUp}>
             <div className="flex flex-col gap-5">
               <div className="grid gap-2.5">
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email" className="font-semibold">
+                  Email address
+                </Label>
                 <div className="relative">
-                  <Mail
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
+                  <Mail aria-hidden="true" className={iconClass} />
                   <Input
                     id="email"
                     type="email"
@@ -102,17 +104,16 @@ export function SignUpForm({
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    className={inputClass}
                   />
                 </div>
               </div>
               <div className="grid gap-2.5">
-                <Label htmlFor="password">Password</Label>
+                <Label htmlFor="password" className="font-semibold">
+                  Password
+                </Label>
                 <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
+                  <LockKeyhole aria-hidden="true" className={iconClass} />
                   <Input
                     id="password"
                     type="password"
@@ -120,17 +121,16 @@ export function SignUpForm({
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    className={inputClass}
                   />
                 </div>
               </div>
               <div className="grid gap-2.5">
-                <Label htmlFor="repeat-password">Confirm password</Label>
+                <Label htmlFor="repeat-password" className="font-semibold">
+                  Confirm password
+                </Label>
                 <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
+                  <LockKeyhole aria-hidden="true" className={iconClass} />
                   <Input
                     id="repeat-password"
                     type="password"
@@ -138,7 +138,7 @@ export function SignUpForm({
                     required
                     value={repeatPassword}
                     onChange={(e) => setRepeatPassword(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -146,20 +146,20 @@ export function SignUpForm({
                 <p
                   id="signup-error"
                   role="alert"
-                  className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+                  className="border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
                 >
                   {error}
                 </p>
               )}
               <Button
                 type="submit"
-                className="h-11 w-full"
+                className="h-12 w-full rounded-none bg-[var(--signal)] font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase shadow-none hover:bg-[var(--signal-ink)]"
                 disabled={isLoading}
               >
                 {isLoading ? "Creating an account..." : "Create account"}
                 {!isLoading && <ArrowRight aria-hidden="true" />}
               </Button>
-              <p className="text-center text-xs leading-5 text-muted-foreground">
+              <p className="text-center text-xs leading-5 text-[var(--ink-soft)]">
                 By creating an account, you agree to the{" "}
                 <Link
                   href="/terms"
@@ -177,20 +177,20 @@ export function SignUpForm({
                 .
               </p>
             </div>
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+            <p className="mt-6 text-center text-sm text-[var(--ink-soft)]">
               Already have an account?{" "}
               {onBackToLogin ? (
                 <button
                   type="button"
                   onClick={onBackToLogin}
-                  className="cursor-pointer rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="cursor-pointer rounded-sm font-semibold text-[var(--signal-ink)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signal)]"
                 >
                   Sign in
                 </button>
               ) : (
                 <Link
                   href="/auth/login"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  className="font-semibold text-[var(--signal-ink)] underline-offset-4 hover:underline"
                 >
                   Sign in
                 </Link>

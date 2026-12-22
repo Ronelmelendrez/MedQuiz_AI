@@ -16,6 +16,12 @@ import { ArrowRight, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import styles from "@/shared/ui/auth.module.css";
+
+const inputClass =
+  "h-12 rounded-none border-[var(--rule)] bg-[var(--paper)] pl-10 shadow-none focus-visible:ring-[var(--signal)]";
+const iconClass =
+  "absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-soft)]";
 
 export function LoginForm({
   className,
@@ -71,28 +77,24 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col", className)} {...props}>
-      <Card className="rounded-lg border-border/80 shadow-sm">
-        <CardHeader className="space-y-2 p-6 pb-5 sm:p-8 sm:pb-6">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Welcome back
-          </p>
-          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+      <Card className={styles.sheet}>
+        <CardHeader className="space-y-2 p-6 pb-2 sm:p-8 sm:pb-3">
+          <CardTitle className="font-[family-name:var(--font-rubric)] text-3xl font-semibold tracking-[0.01em] uppercase">
             Sign in to MedQuiz
           </CardTitle>
-          <CardDescription className="text-sm leading-6">
+          <CardDescription className="text-sm leading-6 text-[var(--ink-soft)]">
             Pick up where you left off and keep moving toward your goals.
           </CardDescription>
         </CardHeader>
-        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+        <CardContent className="p-6 pt-6 sm:p-8 sm:pt-6">
           <form onSubmit={handleLogin}>
             <div className="flex flex-col gap-5">
               <div className="grid gap-2.5">
-                <Label htmlFor="email">Email address</Label>
+                <Label htmlFor="email" className="font-semibold">
+                  Email address
+                </Label>
                 <div className="relative">
-                  <Mail
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
+                  <Mail aria-hidden="true" className={iconClass} />
                   <Input
                     id="email"
                     type="email"
@@ -101,25 +103,24 @@ export function LoginForm({
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    className={inputClass}
                   />
                 </div>
               </div>
               <div className="grid gap-2.5">
                 <div className="flex items-center justify-between gap-3">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password" className="font-semibold">
+                    Password
+                  </Label>
                   <Link
                     href="/auth/forgot-password"
-                    className="text-xs font-medium text-primary underline-offset-4 hover:underline"
+                    className="rounded-sm text-xs font-semibold text-[var(--signal-ink)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
                   >
                     Forgot password?
                   </Link>
                 </div>
                 <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
+                  <LockKeyhole aria-hidden="true" className={iconClass} />
                   <Input
                     id="password"
                     type="password"
@@ -127,7 +128,7 @@ export function LoginForm({
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -135,57 +136,63 @@ export function LoginForm({
                 <p
                   id="login-error"
                   role="alert"
-                  className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+                  className="border border-destructive/30 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
                 >
                   {error}
                 </p>
               )}
               <Button
                 type="submit"
-                className="h-11 w-full"
+                className="h-12 w-full rounded-none bg-[var(--signal)] font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase shadow-none hover:bg-[var(--signal-ink)]"
                 disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign in"}
                 {!isLoading && <ArrowRight aria-hidden="true" />}
               </Button>
               <div className="flex items-center gap-3" aria-hidden="true">
-                <span className="h-px flex-1 bg-border" />
-                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                <span className="h-px flex-1 bg-[var(--rule)]" />
+                <span
+                  className="text-xs font-semibold tracking-[0.14em] text-[var(--ink-soft)] uppercase"
+                  style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+                >
                   or
                 </span>
-                <span className="h-px flex-1 bg-border" />
+                <span className="h-px flex-1 bg-[var(--rule)]" />
               </div>
               <Button
                 type="button"
                 variant="outline"
-                className="h-11 w-full bg-background"
+                className="h-12 w-full rounded-none border-[var(--ink)] bg-transparent font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper-deep)] hover:text-[var(--ink)]"
                 disabled={isLoading}
                 onClick={handleGoogleLogin}
               >
                 Continue with Google
               </Button>
             </div>
-            <p className="mt-6 text-center text-sm text-muted-foreground">
+            <p className="mt-6 text-center text-sm text-[var(--ink-soft)]">
               New to MedQuiz?{" "}
               {onCreateAccount ? (
                 <button
                   type="button"
                   onClick={onCreateAccount}
-                  className="cursor-pointer rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="cursor-pointer rounded-sm font-semibold text-[var(--signal-ink)] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signal)]"
                 >
                   Create an account
                 </button>
               ) : (
                 <Link
                   href="/auth/sign-up"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                  className="font-semibold text-[var(--signal-ink)] underline-offset-4 hover:underline"
                 >
                   Create an account
                 </Link>
               )}
             </p>
-            <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-              <ShieldCheck aria-hidden="true" className="h-3.5 w-3.5" />
+            <p className="mt-6 flex items-center justify-center gap-1.5 text-xs text-[var(--ink-soft)]">
+              <ShieldCheck
+                aria-hidden="true"
+                className="h-3.5 w-3.5 text-[var(--signal-ink)]"
+              />
               Your study space is ready when you are.
             </p>
           </form>
