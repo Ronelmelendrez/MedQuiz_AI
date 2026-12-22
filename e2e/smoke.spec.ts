@@ -49,6 +49,88 @@ test("marketing page has primary actions", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("hero demo button loads another demo item to test", async ({ page }) => {
+  await page.goto("/");
+
+  // Starts in the answered state from the design, with the source line.
+  await expect(page.getByText("Practice item · Demo").first()).toBeVisible();
+  await expect(page.getByText("01 / 20")).toBeVisible();
+  await expect(
+    page
+      .getByText("Correct — the mechanism is marked in the explanation below.")
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("stroke volume rises with filling"),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Clinical physiology · Lecture 4, slide 12/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "The item above is a synthetic demonstration. Your items are generated from the files you upload.",
+    ),
+  ).toBeVisible();
+
+  // "Try another item" loads the next demo item, unanswered, to test.
+  await page.getByRole("button", { name: "Try another demo item" }).click();
+  await expect(
+    page
+      .getByText("Plasma osmolality rises after heavy sweating.", {
+        exact: false,
+      })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Choose an answer to see why it fits."),
+  ).toBeVisible();
+  const adhOptions = page
+    .getByRole("group", {
+      name: "02 / 20 demo question options",
+    })
+    .first();
+  await adhOptions.getByRole("button", { name: /Option C:/ }).click();
+  await expect(
+    page
+      .getByText("water follows the medullary gradient back into blood")
+      .first(),
+  ).toBeVisible();
+
+  // Advance once more, answer wrong, then jump to the last item via dots.
+  await page.getByRole("button", { name: "Try another demo item" }).click();
+  const respOptions = page
+    .getByRole("group", {
+      name: "03 / 20 demo question options",
+    })
+    .first();
+  await expect(
+    page
+      .getByText("A patient hypoventilates during sedation.", {
+        exact: false,
+      })
+      .first(),
+  ).toBeVisible();
+  await respOptions.getByRole("button", { name: /Option B:/ }).click();
+  await expect(
+    page.getByText(/Not quite — the correct mechanism is marked/),
+  ).toBeVisible();
+  await expect(
+    page.getByText("PaCO₂ rises and pH falls").first(),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Show demo item 5 of 5" }).click();
+  await expect(
+    page
+      .getByText("A child presents with hyperglycemia, ketones", {
+        exact: false,
+      })
+      .first(),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Choose an answer to see why it fits."),
+  ).toBeVisible();
+});
+
 test("login page is accessible", async ({ page }) => {
   await page.goto("/auth/login", { waitUntil: "domcontentloaded" });
 
