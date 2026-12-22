@@ -6,8 +6,9 @@ import type {
   SubjectReviewFilterOptions,
   SubjectReviewQuestion,
 } from "../queries/getSubjectWorkspace";
-import { Badge } from "@/shared/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { cn } from "@/shared/lib/utils";
+import shellStyles from "@/shared/ui/app-shell.module.css";
 import { RetakeQuizButton } from "./RetakeQuizButton";
 import { LoadMore } from "@/shared/ui/load-more";
 import { Button } from "@/shared/ui/button";
@@ -59,9 +60,13 @@ function ReviewFilters({
   onApply,
 }: ReviewFiltersProps) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
+    <div
+      className={`${shellStyles.sheet} flex flex-wrap items-end gap-3 p-4`}
+    >
       <div className="grid gap-1.5">
-        <Label htmlFor="review-topic-filter">Topic</Label>
+        <Label htmlFor="review-topic-filter" className="font-semibold">
+          Topic
+        </Label>
         <select
           id="review-topic-filter"
           value={
@@ -78,7 +83,7 @@ function ReviewFilters({
               flagged,
             })
           }
-          className="h-9 min-w-44 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 min-w-44 rounded-none border border-[var(--rule)] bg-[var(--paper)] px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)]"
         >
           <option value="">All topics</option>
           {options.topics.map((topic) => (
@@ -92,7 +97,9 @@ function ReviewFilters({
         </select>
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="review-quiz-count-filter">Quiz questions</Label>
+        <Label htmlFor="review-quiz-count-filter" className="font-semibold">
+          Quiz questions
+        </Label>
         <select
           id="review-quiz-count-filter"
           value={quizCount ?? ""}
@@ -106,7 +113,7 @@ function ReviewFilters({
               flagged,
             })
           }
-          className="h-9 min-w-44 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 min-w-44 rounded-none border border-[var(--rule)] bg-[var(--paper)] px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)]"
         >
           <option value="">All quiz totals</option>
           {options.quizCounts.map((count) => (
@@ -117,7 +124,9 @@ function ReviewFilters({
         </select>
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="review-status-filter">Status</Label>
+        <Label htmlFor="review-status-filter" className="font-semibold">
+          Status
+        </Label>
         <select
           id="review-status-filter"
           value={flagged ? "flagged" : "all"}
@@ -129,7 +138,7 @@ function ReviewFilters({
               flagged: event.target.value === "flagged",
             })
           }
-          className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 rounded-none border border-[var(--rule)] bg-[var(--paper)] px-3 text-sm shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--signal)]"
         >
           <option value="all">All review questions</option>
           <option value="flagged">Flagged only</option>
@@ -140,6 +149,7 @@ function ReviewFilters({
           type="button"
           variant="ghost"
           disabled={filtering}
+          className="rounded-none font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase hover:bg-[var(--paper-deep)]"
           onClick={() =>
             void onApply({
               topicId: undefined,
@@ -247,7 +257,7 @@ export function SubjectReviewView({
       <div className="space-y-5">
         {error && (
           <p
-            className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+            className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
             role="alert"
           >
             {error}
@@ -261,10 +271,12 @@ export function SubjectReviewView({
           options={filterOptions}
           onApply={applyFilters}
         />
-        <Card>
+        <Card className={shellStyles.sheet}>
           <CardContent className="py-8">
-            <p className="font-medium">No questions need review.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className={shellStyles.rubricTitle}>
+              No questions need review.
+            </p>
+            <p className="mt-2 text-sm text-[var(--ink-soft)]">
               Missed or flagged questions appear here until a later submitted
               answer is correct and unflagged.
             </p>
@@ -278,13 +290,13 @@ export function SubjectReviewView({
     <div className="space-y-5">
       {error && (
         <p
-          className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+          className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
           role="alert"
         >
           {error}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-[var(--ink-soft)]">
         Review shows each question’s latest submitted answer. A correct,
         unflagged answer clears it from this list.
       </p>
@@ -297,25 +309,27 @@ export function SubjectReviewView({
         onApply={applyFilters}
       />
       {groups.map((group) => (
-        <Card key={`${group.quizId}:${group.jobId}`}>
-          <CardHeader className="flex flex-col justify-between gap-3 border-b sm:flex-row sm:items-center">
+        <Card key={`${group.quizId}:${group.jobId}`} className={shellStyles.sheet}>
+          <CardHeader
+            className={`${shellStyles.sheetHeader} flex flex-col justify-between gap-3 sm:flex-row sm:items-center`}
+          >
             <div>
-              <CardTitle className="text-base">
+              <CardTitle className={shellStyles.rubricTitle}>
                 {group.quizName?.trim() || "Quiz"}
               </CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-[var(--ink-soft)]">
                 {group.questions.length} question
                 {group.questions.length === 1 ? "" : "s"} to revisit
               </p>
             </div>
             <div>
               <RetakeQuizButton configId={group.quizId} jobId={group.jobId} />
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-[var(--ink-soft)]">
                 Starts a new attempt on the original quiz.
               </p>
             </div>
           </CardHeader>
-          <div className="divide-y">
+          <div className="divide-y divide-[var(--rule)]">
             {group.questions.map((question) => (
               <article
                 id={`subject-review-${question.id}`}
@@ -325,28 +339,33 @@ export function SubjectReviewView({
               >
                 <div className="flex flex-wrap items-center gap-2">
                   {question.flagged && (
-                    <Badge variant="outline" className="gap-1">
+                    <span
+                      className={`${shellStyles.tag} inline-flex items-center gap-1`}
+                      style={{ color: "var(--incorrect-ink)" }}
+                    >
                       <Flag className="h-3 w-3" aria-hidden />
                       Flagged
-                    </Badge>
+                    </span>
                   )}
                   {question.sourceDeleted ? (
-                    <Badge variant="secondary">Source deleted</Badge>
+                    <span className={shellStyles.tag}>Source deleted</span>
                   ) : (
-                    <Badge variant="outline" className="gap-1">
+                    <span
+                      className={`${shellStyles.tag} inline-flex items-center gap-1`}
+                    >
                       <FileText className="h-3 w-3" aria-hidden />
                       {question.sourceDocument ?? "Source available"}
                       {question.sourcePage !== null
                         ? ` · Page ${question.sourcePage}`
                         : ""}
-                    </Badge>
+                    </span>
                   )}
                   {question.topic && (
-                    <Badge variant="outline">{question.topic}</Badge>
+                    <span className={shellStyles.tag}>{question.topic}</span>
                   )}
                 </div>
                 {question.sourceDeleted ? (
-                  <p className="text-sm text-muted-foreground">
+                  <p className="text-sm text-[var(--ink-soft)]">
                     This question’s source was deleted. Its result remains part
                     of the original score.
                   </p>
@@ -358,33 +377,75 @@ export function SubjectReviewView({
                         const correct = question.correct.includes(choice.id);
                         const selected =
                           question.selected?.includes(choice.id) ?? false;
+                        const wrongPick = selected && !correct;
                         return (
                           <div
                             key={choice.id}
-                            className="rounded-md border p-3 text-sm"
+                            className={cn(
+                              "flex items-start gap-2.5 rounded-none border p-3 text-sm",
+                              correct &&
+                                "border-[var(--correct-ink)] bg-[color-mix(in_srgb,var(--correct-ink)_10%,transparent)]",
+                              wrongPick &&
+                                "border-[var(--incorrect-ink)] bg-[color-mix(in_srgb,var(--incorrect-ink)_10%,transparent)]",
+                              !correct &&
+                                !wrongPick &&
+                                "border-[var(--rule)]",
+                            )}
                           >
-                            <span className="mr-2 font-mono text-xs">
+                            <span
+                              aria-hidden="true"
+                              className={cn(
+                                "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center border text-[11px] font-bold uppercase",
+                                correct &&
+                                  "border-[var(--correct-ink)] text-[var(--correct-ink)]",
+                                wrongPick &&
+                                  "border-[var(--incorrect-ink)] text-[var(--incorrect-ink)]",
+                                !correct &&
+                                  !wrongPick &&
+                                  "border-[var(--ink-soft)] text-[var(--ink-soft)]",
+                              )}
+                              style={{
+                                fontFamily:
+                                  "var(--font-rubric), sans-serif",
+                              }}
+                            >
                               {choice.id}
                             </span>
-                            {choice.text}
-                            {correct && (
-                              <span className="ml-2 font-medium">
-                                Correct answer
-                              </span>
-                            )}
-                            {selected && (
-                              <span className="ml-2 text-muted-foreground">
-                                Your answer
-                              </span>
-                            )}
+                            <span>
+                              {choice.text}
+                              {correct && (
+                                <span className="ml-2 font-semibold text-[var(--correct-ink)]">
+                                  Correct answer
+                                </span>
+                              )}
+                              {selected && (
+                                <span
+                                  className={cn(
+                                    "ml-2 font-medium",
+                                    wrongPick
+                                      ? "text-[var(--incorrect-ink)]"
+                                      : "text-[var(--ink-soft)]",
+                                  )}
+                                >
+                                  Your answer
+                                </span>
+                              )}
+                            </span>
                           </div>
                         );
                       })}
                     </div>
                     {question.explanation && (
-                      <p className="text-sm leading-6 text-muted-foreground">
-                        {question.explanation}
-                      </p>
+                      <div className="space-y-1">
+                        <p
+                          className={`${shellStyles.rubricLabel} text-[var(--signal-ink)]`}
+                        >
+                          Explanation
+                        </p>
+                        <p className="text-sm leading-6 text-[var(--ink-soft)]">
+                          {question.explanation}
+                        </p>
+                      </div>
                     )}
                   </>
                 )}

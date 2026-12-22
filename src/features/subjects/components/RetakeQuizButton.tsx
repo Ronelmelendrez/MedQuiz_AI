@@ -40,6 +40,7 @@ export function RetakeQuizButton({
         variant="outline"
         disabled={!jobId || pending}
         onClick={retake}
+        className="rounded-none border-[var(--ink)] bg-transparent font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper-deep)]"
       >
         <Play />
         {pending ? "Starting..." : label}

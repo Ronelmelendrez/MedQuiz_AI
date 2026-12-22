@@ -16,6 +16,8 @@
   --signal-ink: hsl(172 74% 18%);
   --cta: #fb923c;
   --cta-foreground: #431407;
+  --correct-ink: hsl(145 47% 34%);
+  --incorrect-ink: hsl(8 61% 44%);
   --highlight: hsl(45 90% 80%);
   --rule: rgb(20 32 24 / 0.16);
   --rule-on-desk: rgb(250 247 240 / 0.25);
@@ -35,6 +37,8 @@
   --signal-ink: hsl(170 47% 62%);
   --cta: #fb923c;
   --cta-foreground: #431407;
+  --correct-ink: hsl(145 47% 60%);
+  --incorrect-ink: hsl(9 67% 68%);
   --highlight: hsl(38 68% 38%);
   --rule: rgb(237 242 235 / 0.18);
   --rule-on-desk: rgb(237 242 235 / 0.2);

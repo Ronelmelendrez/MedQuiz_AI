@@ -31,6 +31,7 @@ export function LoadMore({
         variant="outline"
         onClick={handleLoadMore}
         disabled={loading}
+        className="rounded-none border-[var(--ink)] bg-[var(--paper)] font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper-deep)]"
       >
         {loading && <LoaderCircle className="animate-spin" />}
         {loading ? "Loading..." : "Load more"}
