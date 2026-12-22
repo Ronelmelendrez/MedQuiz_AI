@@ -115,6 +115,30 @@ generation-ready by the backfill.
 
 ## Material ingestion and visual analysis
 
+## Pasted-text materials
+
+Migration `202612220001_pasted_text_materials.sql` adds the `text` source type,
+a nullable storage path, private `raw_text`, and a SHA-256 source digest.
+Existing rows default to `source_type = 'file'`. Text saves create the same
+durable ingestion job and use the existing lease, fenced page/chunk staging,
+outline, page approval, and active-chunk-set flow. Text is split into virtual
+sections of about 10,000 characters; its stored source page is null, and
+citations use the material title plus the outline section when available.
+
+The paste form rejects empty text and inputs over 100,000 characters. The
+database serializes saves per user and caps saves at five in 24 hours and total
+stored pasted text at 500,000 characters. SHA-256 duplicates are shown as a
+warning that the user may override. The `paste_text_materials` row in
+`app_feature_flags` is the runtime kill switch; set its `enabled` value to
+false to hide the tab and reject new saves/processing without an application
+deployment. Delete actions remove the stored text, staged and active chunks,
+and redact questions derived from the deleted source.
+
+The existing application does not currently calculate or use vector
+embeddings during file ingestion or quiz retrieval. Text ingestion therefore
+uses the same chunk index and generation retrieval behavior as file materials;
+it does not introduce a text-only embedding path.
+
 ### Ingestion job
 
 `queued -> processing -> completed | failed | cancelled`
