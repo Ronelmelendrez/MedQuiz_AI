@@ -31,7 +31,10 @@ function SearchResultGroup({
 
   return (
     <section>
-      <h2 className="px-3 pb-1 pt-2 font-mono text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
+      <h2
+        className="px-3 pt-3 pb-1 text-xs font-semibold tracking-[0.14em] text-[var(--ink-soft)] uppercase"
+        style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+      >
         {label}
       </h2>
       <ul>
@@ -40,15 +43,15 @@ function SearchResultGroup({
             <Link
               href={item.href}
               onClick={onSelect}
-              className="flex items-start gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+              className="flex items-start gap-3 px-3 py-2.5 text-sm transition-colors hover:bg-[var(--paper-deep)] focus-visible:bg-[var(--paper-deep)] focus-visible:outline-none"
             >
               <Icon
                 aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink-soft)]"
               />
               <span className="min-w-0">
                 <span className="block truncate font-medium">{item.title}</span>
-                <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                <span className="mt-0.5 block truncate text-xs text-[var(--ink-soft)]">
                   {item.subtitle}
                 </span>
               </span>
@@ -166,7 +169,7 @@ export function HeaderSearch({ className }: { className?: string }) {
         size="icon"
         aria-label="Open search"
         aria-expanded={isMobileOpen}
-        className="md:hidden"
+        className="rounded-none md:hidden"
         onClick={() => {
           const nextOpen = !isMobileOpen;
           setIsMobileOpen(nextOpen);
@@ -189,7 +192,7 @@ export function HeaderSearch({ className }: { className?: string }) {
         >
           <Search
             aria-hidden="true"
-            className="absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-[var(--ink-soft)]"
           />
           <Input
             ref={inputRef}
@@ -200,7 +203,7 @@ export function HeaderSearch({ className }: { className?: string }) {
             aria-expanded={showResults}
             autoComplete="off"
             placeholder="Search materials or quizzes"
-            className="h-10 border-border/80 bg-background pl-9 pr-9 text-sm shadow-sm"
+            className="h-10 rounded-none border-[var(--rule)] bg-[var(--paper)] pl-9 pr-9 text-sm shadow-none focus-visible:ring-[var(--signal)]"
             onChange={(event) => setQuery(event.target.value)}
             onFocus={() => setIsFocused(true)}
             onKeyDown={(event) => {
@@ -215,7 +218,7 @@ export function HeaderSearch({ className }: { className?: string }) {
             <button
               type="button"
               aria-label={query ? "Clear search" : "Close search"}
-              className="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="absolute right-2 top-1/2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-none text-[var(--ink-soft)] hover:bg-[var(--paper-deep)] hover:text-[var(--ink)] focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
               onClick={clearOrClose}
             >
               <X aria-hidden="true" className="h-4 w-4" />
@@ -229,12 +232,12 @@ export function HeaderSearch({ className }: { className?: string }) {
             role="region"
             aria-label="Search results"
             aria-live="polite"
-            className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-lg border bg-popover py-1 text-popover-foreground shadow-lg"
+            className="absolute left-0 right-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-none border border-[var(--rule)] bg-[var(--paper)] py-1 text-[var(--ink)] shadow-xl"
           >
             {isLoading ? (
               <p
                 role="status"
-                className="flex items-center gap-2 px-3 py-4 text-sm text-muted-foreground"
+                className="flex items-center gap-2 px-3 py-4 text-sm text-[var(--ink-soft)]"
               >
                 <LoaderCircle
                   aria-hidden="true"
@@ -247,7 +250,7 @@ export function HeaderSearch({ className }: { className?: string }) {
                 {error}
               </p>
             ) : materialResults.length === 0 && quizResults.length === 0 ? (
-              <p className="px-3 py-4 text-sm text-muted-foreground">
+              <p className="px-3 py-4 text-sm text-[var(--ink-soft)]">
                 No materials or quiz history match “{normalizedQuery}”.
               </p>
             ) : (

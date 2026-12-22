@@ -27,7 +27,12 @@ export function SidebarSubjects({
         aria-label="All subjects"
         title="Subjects"
         aria-current={pathname.startsWith("/subjects") ? "page" : undefined}
-        className="mx-auto mt-3 flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className={cn(
+          "mx-auto mt-3 flex h-12 w-12 items-center justify-center rounded-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
+          pathname.startsWith("/subjects")
+            ? "bg-[var(--cta)] text-[var(--cta-foreground)]"
+            : "text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)]",
+        )}
       >
         <BookOpen className="h-4 w-4" aria-hidden />
       </Link>
@@ -36,10 +41,13 @@ export function SidebarSubjects({
 
   return (
     <details open className="mt-4">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-none px-3 py-2 text-sm font-medium text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)] [&::-webkit-details-marker]:hidden">
         <BookOpen className="h-4 w-4 shrink-0" aria-hidden />
         <span className="min-w-0 flex-1">Subjects</span>
-        <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs tabular-nums">
+        <span
+          className="border border-[var(--rule-on-desk)] px-1.5 py-0.5 text-xs font-semibold tabular-nums"
+          style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+        >
           {subjects.length}
         </span>
         <ChevronDown className="h-3.5 w-3.5" aria-hidden />
@@ -50,10 +58,10 @@ export function SidebarSubjects({
             href="/subjects"
             aria-current={pathname === "/subjects" ? "page" : undefined}
             className={cn(
-              "block truncate rounded-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "block truncate rounded-none px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
               pathname === "/subjects"
-                ? "bg-muted font-medium text-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-[var(--cta)] font-semibold text-[var(--cta-foreground)]"
+                : "text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)]",
             )}
           >
             All subjects
@@ -71,10 +79,10 @@ export function SidebarSubjects({
                   subject.topicCount === 1 ? "topic" : "topics"
                 }`}
                 className={cn(
-                  "flex min-h-9 items-center gap-2 rounded-md px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex min-h-9 items-center gap-2 rounded-none px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
                   active
-                    ? "bg-primary/10 font-medium text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "bg-[var(--cta)] font-semibold text-[var(--cta-foreground)]"
+                    : "text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)]",
                 )}
               >
                 <span className="min-w-0 flex-1 truncate">{subject.name}</span>

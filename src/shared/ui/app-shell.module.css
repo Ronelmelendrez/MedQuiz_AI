@@ -1,0 +1,57 @@
+/*
+ * App chrome (header + sidebar) — aligned with the landing page theme:
+ * old teal/cream tokens from globals.css, rubric/sheet type, and the
+ * bright on-dark orange for active states on the desk sidebar.
+ * Scoped to the (app) shell root; dark-aware.
+ */
+.shell {
+  --desk: hsl(172 74% 24%);
+  --desk-deep: hsl(172 74% 18%);
+  --paper: hsl(40 33% 98%);
+  --paper-deep: hsl(44 23% 94%);
+  --ink: hsl(142 20% 10%);
+  --ink-soft: hsl(145 8% 38%);
+  --signal: hsl(172 74% 24%);
+  --signal-foreground: hsl(0 0% 100%);
+  --signal-ink: hsl(172 74% 18%);
+  --cta: #fb923c;
+  --cta-foreground: #431407;
+  --highlight: hsl(45 90% 80%);
+  --rule: rgb(20 32 24 / 0.16);
+  --rule-on-desk: rgb(250 247 240 / 0.25);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+:global(.dark) .shell {
+  --desk: hsl(135 12% 12%);
+  --desk-deep: hsl(135 12% 7%);
+  --paper: hsl(137 14% 9%);
+  --paper-deep: hsl(145 10% 12%);
+  --ink: hsl(130 16% 92%);
+  --ink-soft: hsl(144 9% 64%);
+  --signal: hsl(170 47% 49%);
+  --signal-foreground: hsl(135 12% 7%);
+  --signal-ink: hsl(170 47% 62%);
+  --cta: #fb923c;
+  --cta-foreground: #431407;
+  --highlight: hsl(38 68% 38%);
+  --rule: rgb(237 242 235 / 0.18);
+  --rule-on-desk: rgb(237 242 235 / 0.2);
+}
+
+.desk {
+  background:
+    radial-gradient(circle, rgb(250 247 240 / 0.07) 1px, transparent 1.2px) 0
+      0 / 14px 14px,
+    var(--desk-deep);
+  color: var(--paper);
+}
+
+.rubricLabel {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}

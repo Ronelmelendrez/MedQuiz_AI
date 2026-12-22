@@ -1,6 +1,22 @@
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { Barlow_Condensed, Libre_Franklin } from "next/font/google";
+import shellStyles from "@/shared/ui/app-shell.module.css";
+
+const rubric = Barlow_Condensed({
+  variable: "--font-rubric",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const sheet = Libre_Franklin({
+  variable: "--font-sheet",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+});
 import { SignOutButton } from "@/features/auth";
 import { getAdminRole } from "@/features/admin-reports";
 import { createClient } from "@/server/supabase/server";
@@ -59,7 +75,10 @@ async function AuthenticatedApp({
   const sidebarSubjects = await getSidebarSubjects();
 
   return (
-    <div className="flex min-h-screen">
+    <div
+      className={`${shellStyles.shell} ${rubric.variable} ${sheet.variable} flex min-h-screen`}
+      style={{ fontFamily: "var(--font-sheet), sans-serif" }}
+    >
       <DesktopSidebar
         email={email}
         name={name}
@@ -69,7 +88,7 @@ async function AuthenticatedApp({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b bg-background px-4 sm:gap-4 sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center gap-3 border-b-2 border-[var(--ink)] bg-[var(--paper)] px-4 sm:gap-4 sm:px-6">
           <MobileNav
             isAdmin={isAdmin}
             subjects={sidebarSubjects}
@@ -98,7 +117,7 @@ async function AuthenticatedApp({
           {children}
         </main>
 
-        <footer className="border-t px-4 py-5 text-xs text-muted-foreground sm:px-6 lg:px-8">
+        <footer className="border-t border-[var(--rule)] px-4 py-5 text-xs text-[var(--ink-soft)] sm:px-6 lg:px-8">
           <div className="flex flex-col items-center justify-between gap-2 sm:flex-row">
             <p>© MedQuiz AI</p>
             <p className="text-center">

@@ -63,11 +63,11 @@ export function MainNav({
             aria-current={isActive ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              "flex items-center gap-2.5 rounded-none px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
               collapsed && "w-12 justify-center px-0",
               isActive
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "bg-[var(--cta)] font-semibold text-[var(--cta-foreground)]"
+                : "text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)]",
             )}
             title={collapsed ? label : undefined}
           >

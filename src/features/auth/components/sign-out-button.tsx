@@ -21,7 +21,7 @@ export function SignOutButton({
         aria-label={collapsed ? "Sign out" : undefined}
         title={collapsed ? "Sign out" : undefined}
         className={cn(
-          "w-full gap-2 text-muted-foreground hover:text-foreground",
+          "w-full gap-2 rounded-none text-[var(--paper)]/75 hover:bg-white/10 hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
           collapsed ? "justify-center px-0" : "justify-start px-3",
         )}
       >

@@ -10,6 +10,7 @@ import { BrandMark } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
 import { SidebarSubjects } from "@/shared/ui/sidebar-subjects";
 import { cn } from "@/shared/lib/utils";
+import shellStyles from "@/shared/ui/app-shell.module.css";
 
 export function MobileNav({
   footer,
@@ -51,7 +52,7 @@ export function MobileNav({
         size="icon"
         aria-label="Open navigation menu"
         aria-expanded={open}
-        className="lg:hidden"
+        className="rounded-none lg:hidden"
         onClick={() => setOpen(true)}
       >
         <Menu />
@@ -72,19 +73,23 @@ export function MobileNav({
         aria-label="Navigation menu"
         inert={!open}
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r bg-card shadow-xl transition-transform duration-200 ease-out",
+          shellStyles.desk,
+          "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-[var(--rule-on-desk)] shadow-xl transition-transform duration-200 ease-out motion-reduce:transition-none",
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        <div className="flex h-16 items-center justify-between border-b px-5">
+        <div className="flex h-16 items-center justify-between border-b border-[var(--rule-on-desk)] px-5">
           <Link
             href="/dashboard"
-            className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--highlight)]"
             onClick={() => setOpen(false)}
           >
             <BrandMark />
-            <span className="font-heading text-lg font-semibold tracking-tight">
-              MedQuiz <span className="text-primary">AI</span>
+            <span
+              className="text-lg font-semibold tracking-tight text-[var(--paper)]"
+              style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+            >
+              MedQuiz <span style={{ color: "var(--highlight)" }}>AI</span>
             </span>
           </Link>
           <Button
@@ -93,13 +98,17 @@ export function MobileNav({
             size="icon"
             aria-label="Close navigation menu"
             onClick={() => setOpen(false)}
+            className="rounded-none text-[var(--paper)]/80 hover:bg-white/10 hover:text-[var(--paper)]"
           >
             <X />
           </Button>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Sidebar">
-          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <p
+            className={`${shellStyles.rubricLabel} px-3 pb-2`}
+            style={{ color: "var(--highlight)" }}
+          >
             Study
           </p>
           <MainNav
@@ -110,7 +119,11 @@ export function MobileNav({
           <SidebarSubjects subjects={subjects} />
         </nav>
 
-        {footer ? <div className="border-t p-3">{footer}</div> : null}
+        {footer ? (
+          <div className="border-t border-[var(--rule-on-desk)] p-3">
+            {footer}
+          </div>
+        ) : null}
       </div>
     </>
   );

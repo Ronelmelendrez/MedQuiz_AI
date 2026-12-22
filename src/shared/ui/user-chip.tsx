@@ -38,7 +38,7 @@ export function UserChip({
         <button
           type="button"
           className={cn(
-            "flex min-w-0 items-center gap-2.5 rounded-lg px-3 py-1.5 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "flex min-w-0 items-center gap-2.5 rounded-none px-3 py-1.5 text-left text-[var(--paper)] transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]",
             compact && "justify-center px-0",
             className,
           )}
@@ -58,14 +58,14 @@ export function UserChip({
           ) : (
             <span
               aria-hidden="true"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-none bg-[var(--cta)] text-xs font-bold text-[var(--cta-foreground)]"
             >
               {initial}
             </span>
           )}
           <span className={cn("min-w-0", compact && "sr-only")}>
             {name && <span className="block truncate text-sm font-medium">{name}</span>}
-            <span className="block truncate text-xs text-muted-foreground">
+            <span className="block truncate text-xs text-[var(--paper)]/65">
               {email ?? "Signed in"}
             </span>
           </span>

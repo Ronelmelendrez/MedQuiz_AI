@@ -33,7 +33,10 @@ export function PageTitle() {
   if (!title) return null;
 
   return (
-    <p className="hidden min-w-0 truncate text-sm text-muted-foreground lg:block">
+    <p
+      className="hidden min-w-0 truncate text-base font-semibold tracking-[0.04em] text-[var(--ink-soft)] uppercase lg:block"
+      style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+    >
       {title}
     </p>
   );
