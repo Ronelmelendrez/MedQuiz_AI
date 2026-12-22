@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardList, Target } from "lucide-react";
+import { ArrowRight, Target } from "lucide-react";
 import type {
   SubjectQuiz,
   SubjectWorkspaceSummary,
   WorkspaceTopic,
 } from "../queries/getSubjectWorkspace";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import shellStyles from "@/shared/ui/app-shell.module.css";
 
 function formatScore(score: number | null) {
   return score === null ? "—" : `${Math.round(score)}%`;
@@ -17,6 +17,19 @@ function formatDate(value: string | null) {
   if (!value) return "No attempts yet";
   return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(
     new Date(value),
+  );
+}
+
+function StatCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="p-5">
+      <p className={`${shellStyles.rubricLabel} text-[var(--ink-soft)]`}>
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-semibold tabular-nums tracking-tight">
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -35,7 +48,7 @@ export function SubjectOverviewView({
 
   return (
     <section className="space-y-6">
-      <p className="max-w-3xl text-muted-foreground">
+      <p className="max-w-3xl text-[var(--ink-soft)]">
         {subject.needsReviewCount > 0
           ? `${subject.needsReviewCount} ${
               subject.needsReviewCount === 1
@@ -45,45 +58,33 @@ export function SubjectOverviewView({
           : "You’re all caught up. Review topics and quiz activity for this subject here."}
       </p>
 
-      <Card>
-        <CardContent className="grid divide-y p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-          <div className="p-5">
-            <p className="text-sm text-muted-foreground">Quizzes</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-              {subject.quizCount}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-sm text-muted-foreground">Submitted attempts</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-              {subject.submittedAttemptCount}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-sm text-muted-foreground">Average score</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-              {formatScore(subject.averageScore)}
-            </p>
-          </div>
-          <div className="p-5">
-            <p className="text-sm text-muted-foreground">Needs review</p>
-            <p className="mt-1 font-mono text-2xl font-semibold tabular-nums">
-              {subject.needsReviewCount}
-            </p>
-          </div>
+      <Card className={shellStyles.sheet}>
+        <CardContent className="grid divide-y divide-[var(--rule)] p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+          <StatCell label="Quizzes" value={String(subject.quizCount)} />
+          <StatCell
+            label="Submitted attempts"
+            value={String(subject.submittedAttemptCount)}
+          />
+          <StatCell
+            label="Average score"
+            value={formatScore(subject.averageScore)}
+          />
+          <StatCell
+            label="Needs review"
+            value={String(subject.needsReviewCount)}
+          />
         </CardContent>
       </Card>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(280px,0.7fr)]">
-        <Card className="overflow-hidden">
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <CardTitle className="flex items-center gap-2 text-base">
-              <BookOpen className="h-4 w-4" aria-hidden />
-              Topics
-            </CardTitle>
+        <Card className={`${shellStyles.sheet} overflow-hidden`}>
+          <CardHeader
+            className={`${shellStyles.sheetHeader} flex-row items-center justify-between gap-3 space-y-0`}
+          >
+            <CardTitle className={shellStyles.rubricTitle}>Topics</CardTitle>
             <Link
               href={`/subjects/${subject.slug}/topics`}
-              className="inline-flex items-center gap-1 rounded text-sm text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex items-center gap-1 rounded-none text-sm font-semibold text-[var(--signal-ink)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
             >
               All topics <ArrowRight className="h-3.5 w-3.5" aria-hidden />
             </Link>
@@ -91,29 +92,31 @@ export function SubjectOverviewView({
           {topics.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[34rem] text-left text-sm">
-                <thead className="border-y bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                <thead className="border-b border-[var(--rule)]">
+                  <tr
+                    className={`${shellStyles.rubricLabel} text-[var(--ink-soft)]`}
+                  >
+                    <th scope="col" className="px-5 py-3 font-semibold">
                       Topic
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3 font-semibold">
                       Materials
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3 font-semibold">
                       Quizzes
                     </th>
-                    <th scope="col" className="px-5 py-3 font-medium">
+                    <th scope="col" className="px-5 py-3 font-semibold">
                       Latest score
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-[var(--rule)]">
                   {topics.slice(0, 6).map((topic) => (
                     <tr key={topic.id}>
                       <th scope="row" className="px-5 py-3 font-medium">
                         <Link
                           href={`/subjects/${subject.slug}/topics/${topic.id}`}
-                          className="rounded-sm hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          className="rounded-none hover:text-[var(--signal-ink)] focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
                         >
                           {topic.name}
                         </Link>
@@ -133,11 +136,16 @@ export function SubjectOverviewView({
               </table>
             </div>
           ) : (
-            <CardContent className="space-y-3 pt-0">
-              <p className="text-sm text-muted-foreground">
+            <CardContent className="space-y-3 pt-5">
+              <p className="text-sm text-[var(--ink-soft)]">
                 No topics yet. Add a topic to organize materials and quizzes.
               </p>
-              <Button asChild size="sm" variant="outline">
+              <Button
+                asChild
+                size="sm"
+                variant="outline"
+                className="rounded-none border-[var(--ink)] bg-transparent font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper-deep)]"
+              >
                 <Link href={`/subjects/${subject.slug}/topics`}>
                   Open topics
                 </Link>
@@ -146,15 +154,14 @@ export function SubjectOverviewView({
           )}
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <ClipboardList className="h-4 w-4" aria-hidden />
+        <Card className={shellStyles.sheet}>
+          <CardHeader className={shellStyles.sheetHeader}>
+            <CardTitle className={shellStyles.rubricTitle}>
               Recent quiz activity
             </CardTitle>
           </CardHeader>
           {recentAttempts.length > 0 ? (
-            <ul className="divide-y">
+            <ul className="divide-y divide-[var(--rule)]">
               {recentAttempts.map((quiz) => (
                 <li
                   key={quiz.id}
@@ -165,29 +172,29 @@ export function SubjectOverviewView({
                       {quiz.name?.trim() ||
                         `${quiz.questionCount}-question quiz`}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-xs text-[var(--ink-soft)]">
                       {quiz.topicDeleted
                         ? "Topic deleted"
                         : (quiz.topicName ?? "All topics")}{" "}
                       · {formatDate(quiz.lastAttemptAt)}
                     </p>
                   </div>
-                  <Badge variant="secondary" className="shrink-0 tabular-nums">
+                  <span className={`${shellStyles.tag} shrink-0`}>
                     {formatScore(quiz.latestScore)}
-                  </Badge>
+                  </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <CardContent className="pt-0 text-sm text-muted-foreground">
+            <CardContent className="pt-5 text-sm text-[var(--ink-soft)]">
               No quiz attempts yet. Generate your first quiz from a topic.
             </CardContent>
           )}
           {subject.needsReviewCount > 0 && (
-            <div className="border-t px-5 py-4">
+            <div className="border-t border-[var(--rule)] px-5 py-4">
               <Link
                 href={`/subjects/${subject.slug}/review`}
-                className="inline-flex items-center gap-2 text-sm font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex items-center gap-2 rounded-none text-sm font-semibold text-[var(--signal-ink)] focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
               >
                 <Target className="h-4 w-4" aria-hidden />
                 Review {subject.needsReviewCount} questions
