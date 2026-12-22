@@ -54,6 +54,16 @@
   --cta-hover: #fdba74;
 }
 
+/* Caption sits over the rotated source sheet's edge — solid desk backing
+   keeps the paper-colored text legible everywhere it overlaps. */
+.demoCaption {
+  display: inline-block;
+  background: var(--desk-deep);
+  border: 1px solid var(--rule-on-desk);
+  padding: 0.5rem 0.75rem;
+  color: var(--paper);
+}
+
 /* ---------- Desk / hero ---------- */
 
 .desk {

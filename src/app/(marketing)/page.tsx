@@ -4,7 +4,7 @@ import { Barlow_Condensed, Libre_Franklin } from "next/font/google";
 import { ArrowRight } from "lucide-react";
 import { LegalLinks } from "@/features/legal";
 import { BrandMark } from "@/shared/ui/brand";
-import { ThemeToggle } from "@/shared/ui/theme-toggle";
+import { StickyHeader } from "./sticky-header";
 import { StudyDeskItem } from "./study-desk-item";
 import styles from "./landing.module.css";
 
@@ -101,59 +101,7 @@ export default function MarketingPage() {
       className={`${styles.page} ${rubric.variable} ${sheet.variable} min-h-screen`}
       style={{ fontFamily: "var(--font-sheet), sans-serif" }}
     >
-      <header className={styles.desk}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
-          <Link
-            href="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--highlight)]"
-            aria-label="MedQuiz AI home"
-          >
-            <BrandMark />
-            <span
-              className="text-lg font-semibold tracking-tight"
-              style={{ fontFamily: "var(--font-rubric), sans-serif" }}
-            >
-              MedQuiz <span style={{ color: "var(--highlight)" }}>AI</span>
-            </span>
-          </Link>
-
-          <nav
-            aria-label="Main navigation"
-            className="hidden flex-1 items-center justify-center gap-7 md:flex"
-          >
-            <Link
-              href="#how-it-works"
-              className="text-sm text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)]"
-            >
-              How it works
-            </Link>
-            <Link
-              href="#why-medquiz"
-              className="text-sm text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)]"
-            >
-              Why MedQuiz
-            </Link>
-          </nav>
-
-          <div className="ml-auto flex items-center gap-2">
-            <ThemeToggle />
-            <Link
-              href="/auth/login"
-              className="hidden px-3 py-2 text-sm font-medium text-[var(--paper)]/85 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)] sm:inline-flex"
-            >
-              Log in
-            </Link>
-            <Link
-              href="/auth/sign-up"
-              className={`${styles.ctaOnDark} inline-flex items-center gap-2 bg-[var(--cta)] px-4 py-2.5 font-[family-name:var(--font-rubric)] text-sm font-bold tracking-[0.08em] text-[var(--cta-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]`}
-            >
-              <span className="hidden sm:inline">Get started</span>
-              <span className="sm:hidden">Start</span>
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <StickyHeader />
 
       <section aria-labelledby="hero-title" className={styles.desk}>
         <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-8 lg:pt-20 lg:pb-28">
@@ -202,7 +150,7 @@ export default function MarketingPage() {
             <div className="relative pt-12 pl-2 sm:pt-14 sm:pl-10 lg:pt-20 lg:pl-14">
               <StudyDeskItem />
             </div>
-            <p className="relative z-10 mt-10 text-sm text-[var(--paper)]/75">
+            <p className={`${styles.demoCaption} relative z-10 mt-10 text-sm`}>
               The item above is a synthetic demonstration. Your items are
               generated from the files you upload.
             </p>
