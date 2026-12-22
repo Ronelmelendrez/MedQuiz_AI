@@ -48,3 +48,9 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# local agent tooling (impeccable skill install; not needed to build/run the app)
+.opencode/
+# impeccable is a local design guide only; copies of its artifacts live in docs/impeccable/
+.impeccable/
+.impeccable/

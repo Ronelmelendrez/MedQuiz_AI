@@ -1,0 +1,22 @@
+{
+  "world": "study-desk",
+  "seededFrom": "4d0c6f5ad0a42785",
+  "scope": "src/app/(marketing)/",
+  "tokens": {
+    "color": {
+      "desk-deep": { "light": "#0f2e27", "dark": "#071612" },
+      "paper": { "light": "#fbf7ee", "dark": "#142a23" },
+      "paper-deep": { "light": "#f3ecdb", "dark": "#1a352b" },
+      "ink": { "light": "#1c1917", "dark": "#ede6d6" },
+      "ink-soft": { "light": "#57534e", "dark": "#b8bfae" },
+      "signal": { "light": "#c2410c", "dark": "#fb923c" },
+      "signal-foreground": { "light": "#fff7ed", "dark": "#431407" },
+      "correct-ink": { "light": "#14665a", "dark": "#5eead4" },
+      "highlight": { "light": "#f5d76e", "dark": "#92600a" }
+    },
+    "font": {
+      "rubric": "Barlow Condensed (500,600,700)",
+      "sheet": "Libre Franklin (400,600,700)"
+    }
+  }
+}

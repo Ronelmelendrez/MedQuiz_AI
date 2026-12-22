@@ -1,27 +1,26 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-  ArrowRight,
-  BookOpenCheck,
-  Check,
-  CircleHelp,
-  FileUp,
-  Lightbulb,
-  LineChart,
-  ShieldCheck,
-  Sparkles,
-  Target,
-  type LucideIcon,
-} from "lucide-react";
+import { Barlow_Condensed, Libre_Franklin } from "next/font/google";
+import { ArrowRight } from "lucide-react";
 import { LegalLinks } from "@/features/legal";
-import { Badge } from "@/shared/ui/badge";
 import { BrandMark } from "@/shared/ui/brand";
-import { Button } from "@/shared/ui/button";
-import { Card } from "@/shared/ui/card";
-import { Reveal } from "@/shared/ui/reveal";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
-import { AmbientBackground } from "@/shared/ui/ambient-background";
+import { StudyDeskItem } from "./study-desk-item";
 import styles from "./landing.module.css";
+
+const rubric = Barlow_Condensed({
+  variable: "--font-rubric",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+});
+
+const sheet = Libre_Franklin({
+  variable: "--font-sheet",
+  display: "swap",
+  subsets: ["latin"],
+  weight: ["400", "600", "700"],
+});
 
 export const metadata: Metadata = {
   title: "MedQuiz AI",
@@ -29,73 +28,92 @@ export const metadata: Metadata = {
     "Practice medical questions from your coursework with AI-powered explanations and study insights.",
 };
 
-const steps: {
-  number: string;
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}[] = [
+const steps = [
   {
     number: "01",
-    icon: FileUp,
     title: "Add your course materials",
     description:
-      "Upload the lecture files you already use in your medical courses.",
+      "Upload the lecture files you already use in your medical courses — PDFs, slides, and documents become the source set for your questions.",
+    tag: "PDF · DOCX · PPTX · text",
   },
   {
     number: "02",
-    icon: Target,
     title: "Choose a subject and topic",
     description:
-      "Set your focus and difficulty to shape a practice session for your next exam.",
+      "Set your focus and difficulty to shape a practice session for your next exam, drawn only from the materials you added.",
+    tag: "Subject · topic · difficulty",
   },
   {
     number: "03",
-    icon: Lightbulb,
     title: "Practice, understand, and review",
     description:
       "Answer focused questions, then use explanations and topic insights to decide what to review next.",
+    tag: "Explanation + source on every item",
   },
-];
+] as const;
 
-const benefits: {
-  icon: LucideIcon;
-  title: string;
-  description: string;
-}[] = [
+const benefits = [
   {
-    icon: BookOpenCheck,
+    label: "Source-grounded",
     title: "Practice from your coursework",
     description:
-      "Keep each session connected to your lecture materials and the topics in your course.",
+      "Keep each session connected to your lecture materials and the topics in your course — not a generic question bank.",
   },
   {
-    icon: CircleHelp,
+    label: "Explanation-first",
     title: "Learn from each answer",
     description:
-      "See why an answer fits so you can build understanding, not just check a box.",
+      "See why an answer fits, tied back to your source material, so you build understanding instead of checking a box.",
   },
   {
-    icon: LineChart,
-    title: "Find your next focus",
+    label: "Next focus",
+    title: "Find what to review next",
     description:
-      "Use topic insights to spot areas for review and plan another focused session.",
+      "Use topic insights to spot the areas that need another pass and plan the next focused session.",
   },
-];
+] as const;
+
+const insightRows = [
+  {
+    topic: "Cardiovascular physiology",
+    questions: "18",
+    lastScore: "78%",
+    focus: "Review",
+  },
+  {
+    topic: "Renal mechanisms",
+    questions: "12",
+    lastScore: "83%",
+    focus: "Practised",
+  },
+  {
+    topic: "Respiratory gas exchange",
+    questions: "9",
+    lastScore: "56%",
+    focus: "Review first",
+  },
+] as const;
 
 export default function MarketingPage() {
   return (
-    <main id="main-content" className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md">
+    <main
+      id="main-content"
+      className={`${styles.page} ${rubric.variable} ${sheet.variable} min-h-screen`}
+      style={{ fontFamily: "var(--font-sheet), sans-serif" }}
+    >
+      <header className={styles.desk}>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-6 px-4 sm:px-6 lg:px-8">
           <Link
             href="/"
-            className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex shrink-0 items-center gap-2.5 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--highlight)]"
             aria-label="MedQuiz AI home"
           >
             <BrandMark />
-            <span className="font-heading text-lg font-semibold tracking-tight">
-              MedQuiz <span className="text-primary">AI</span>
+            <span
+              className="text-lg font-semibold tracking-tight"
+              style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+            >
+              MedQuiz <span style={{ color: "var(--highlight)" }}>AI</span>
             </span>
           </Link>
 
@@ -105,13 +123,13 @@ export default function MarketingPage() {
           >
             <Link
               href="#how-it-works"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)]"
             >
               How it works
             </Link>
             <Link
               href="#why-medquiz"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="text-sm text-[var(--paper)]/80 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)]"
             >
               Why MedQuiz
             </Link>
@@ -119,176 +137,75 @@ export default function MarketingPage() {
 
           <div className="ml-auto flex items-center gap-2">
             <ThemeToggle />
-            <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link href="/auth/login">Log in</Link>
-            </Button>
-            <Button
-              asChild
-              className="transition-transform hover:-translate-y-0.5"
+            <Link
+              href="/auth/login"
+              className="hidden px-3 py-2 text-sm font-medium text-[var(--paper)]/85 transition-colors hover:text-[var(--paper)] focus-visible:outline-2 focus-visible:outline-[var(--highlight)] sm:inline-flex"
             >
-              <Link href="/auth/sign-up">
-                <span className="hidden sm:inline">Get started</span>
-                <span className="sm:hidden">Start</span>
-                <ArrowRight aria-hidden="true" />
-              </Link>
-            </Button>
+              Log in
+            </Link>
+            <Link
+              href="/auth/sign-up"
+              className="inline-flex items-center gap-2 bg-[var(--signal)] px-4 py-2.5 font-[family-name:var(--font-rubric)] text-sm font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
+            >
+              <span className="hidden sm:inline">Get started</span>
+              <span className="sm:hidden">Start</span>
+              <ArrowRight aria-hidden="true" className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </header>
 
-      <section
-        aria-labelledby="hero-title"
-        className="relative isolate overflow-hidden border-b"
-      >
-        <AmbientBackground className="z-0" />
-        <div className="relative z-10 mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8 lg:py-24">
-          <div className={styles.heroCopy}>
-            <p className="inline-flex items-center gap-2 rounded-full border bg-card/80 px-3 py-1.5 font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-primary shadow-sm">
-              <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-              AI study practice for medical students
-            </p>
+      <section aria-labelledby="hero-title" className={styles.desk}>
+        <div className="mx-auto grid max-w-7xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[0.92fr_1.08fr] lg:gap-12 lg:px-8 lg:pt-20 lg:pb-28">
+          <div className={styles.riseIn}>
             <h1
               id="hero-title"
-              className="mt-6 max-w-2xl font-heading text-5xl leading-[1.04] tracking-tight sm:text-6xl lg:text-[4.25rem]"
+              className={`${styles.rubricTitle} text-[3.4rem] sm:text-6xl xl:text-7xl`}
             >
-              Your course materials,
-              <span className="mt-1 block text-primary">
-                ready for exam practice.
-              </span>
+              Your course materials, ready for exam practice.
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
+            <p className="mt-6 max-w-xl text-base leading-8 text-[var(--paper)]/85 sm:text-lg">
               Turn lecture notes, slides, and PDFs into focused medical exam
               questions. Clear explanations and topic insights help you spot
               gaps and decide what to review next.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Button
-                asChild
-                size="lg"
-                className="h-12 px-5 shadow-sm transition-transform hover:-translate-y-0.5"
+            <div className="mt-9 flex flex-wrap items-center gap-3">
+              <Link
+                href="/auth/sign-up"
+                className="inline-flex h-12 items-center gap-2 bg-[var(--signal)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
               >
-                <Link href="/auth/sign-up">
-                  Create your account
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 bg-background/80 px-5"
+                Create your account
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+              <Link
+                href="#how-it-works"
+                className="inline-flex h-12 items-center border border-[var(--rule-on-desk)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--paper)] uppercase transition-colors hover:bg-[var(--paper)]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
               >
-                <Link href="#how-it-works">See how it works</Link>
-              </Button>
+                See how it works
+              </Link>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-2">
-                <Check
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 text-primary"
-                />
-                Questions from your course materials
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <Check
-                  aria-hidden="true"
-                  className="h-3.5 w-3.5 text-primary"
-                />
-                Know what to review next
-              </span>
-            </div>
+            <p className="mt-8 max-w-md text-sm leading-6 text-[var(--paper)]/70">
+              Questions from your course materials. Know what to review next.
+            </p>
           </div>
 
-          <div className={styles.heroPreview}>
-            <div className="relative mx-auto max-w-lg px-2 py-4 sm:px-8 sm:py-8">
-              <div
-                className="absolute inset-8 rounded-full bg-primary/10 blur-3xl"
-                aria-hidden="true"
-              />
-              <div className={styles.previewFloat}>
-                <Card
-                  aria-label="Illustrative study session preview"
-                  className="relative border-border/80 bg-card/95 p-5 shadow-xl shadow-primary/5 backdrop-blur-sm sm:p-6"
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                        <BookOpenCheck aria-hidden="true" className="h-5 w-5" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold">
-                          Practice session
-                        </p>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          Clinical physiology
-                        </p>
-                      </div>
-                    </div>
-                    <Badge
-                      variant="secondary"
-                      className="shrink-0 font-mono text-[10px] tabular-nums"
-                    >
-                      04 / 20
-                    </Badge>
-                  </div>
-
-                  <div className="mt-6 rounded-lg border bg-muted/50 p-4 sm:p-5">
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        Practice question
-                      </p>
-                      <span className="rounded-full bg-primary/10 px-2 py-1 text-[10px] font-medium text-primary">
-                        From your materials
-                      </span>
-                    </div>
-                    <p className="mt-4 font-heading text-lg leading-7 sm:text-xl">
-                      Which concept from your lecture best explains this
-                      clinical scenario?
-                    </p>
-                    <div className="mt-5 space-y-2.5">
-                      <div className="flex items-center gap-3 rounded-md border border-primary/30 bg-primary/5 px-3 py-3 text-sm">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                          <Check aria-hidden="true" className="h-3 w-3" />
-                        </span>
-                        Apply the underlying mechanism
-                      </div>
-                      <div className="flex items-center gap-3 rounded-md border bg-card px-3 py-3 text-sm text-muted-foreground">
-                        <span className="h-5 w-5 shrink-0 rounded-full border" />
-                        Recall an isolated fact
-                      </div>
-                      <div className="flex items-center gap-3 rounded-md border bg-card px-3 py-3 text-sm text-muted-foreground">
-                        <span className="h-5 w-5 shrink-0 rounded-full border" />
-                        Review a related topic
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex items-center justify-between gap-4">
-                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
-                      <ShieldCheck
-                        aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-primary"
-                      />
-                      <span className="truncate">
-                        Explanation and source included
-                      </span>
-                    </div>
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
-                      20 questions
-                    </span>
-                  </div>
-                </Card>
-              </div>
-
-              <div className="absolute -left-1 top-12 hidden items-center gap-2 rounded-lg border bg-card/95 px-3 py-2.5 text-xs shadow-lg sm:flex lg:-left-4">
-                <FileUp aria-hidden="true" className="h-4 w-4 text-primary" />
-                <span className="font-medium">Your lecture notes</span>
-              </div>
-              <div className="absolute -right-1 bottom-10 hidden items-center gap-2 rounded-lg border bg-card/95 px-3 py-2.5 text-xs shadow-lg sm:flex lg:-right-4">
-                <Target aria-hidden="true" className="h-4 w-4 text-primary" />
-                <span className="font-medium">Topic insights</span>
-              </div>
+          <div className={`${styles.sheetStack} ${styles.riseInLate}`}>
+            <div className={styles.sourceSheet} aria-hidden="true">
+              <p className={styles.printedLabel}>Your lecture notes</p>
+              <p className={styles.sourceSheetBody}>
+                Cardiac output = stroke volume × heart rate. Increased venous
+                return raises end-diastolic volume; by the Frank–Starling
+                mechanism, greater stretch of ventricular myocardium increases
+                contractile force…
+              </p>
             </div>
+            <div className="relative pt-12 pl-2 sm:pt-14 sm:pl-10 lg:pt-20 lg:pl-14">
+              <StudyDeskItem />
+            </div>
+            <p className="relative z-10 mt-10 text-sm text-[var(--paper)]/75">
+              The item above is a synthetic demonstration. Your items are
+              generated from the files you upload.
+            </p>
           </div>
         </div>
       </section>
@@ -296,47 +213,41 @@ export default function MarketingPage() {
       <section
         id="how-it-works"
         aria-labelledby="steps-title"
-        className="scroll-mt-24 py-20 sm:py-24"
+        className={`${styles.paperBand} scroll-mt-16 py-20 sm:py-24`}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                How it works
-              </p>
-              <h2
-                id="steps-title"
-                className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
-              >
-                Turn your course materials into an intentional study loop.
-              </h2>
-              <p className="mt-4 leading-7 text-muted-foreground">
-                Built for medical students who want exam practice that follows
-                what they are learning.
-              </p>
-            </div>
-          </Reveal>
+          <div className="max-w-3xl">
+            <h2
+              id="steps-title"
+              className={`${styles.rubricTitle} text-4xl sm:text-5xl`}
+            >
+              Turn your course materials into an intentional study loop.
+            </h2>
+            <p className="mt-4 max-w-xl leading-7 text-[var(--ink-soft)] [text-wrap:pretty]">
+              Built for medical students who want exam practice that follows
+              what they are learning.
+            </p>
+          </div>
 
-          <ol className="mt-12 grid gap-4 md:grid-cols-3">
-            {steps.map(({ number, icon: Icon, title, description }, index) => (
-              <li
-                key={number}
-                className="group rounded-xl border bg-card p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:transform-none"
-              >
-                <Reveal delay={index * 120}>
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Icon aria-hidden="true" className="h-5 w-5" />
-                    </span>
-                    <span className="font-mono text-xs tabular-nums text-muted-foreground">
-                      {number}
-                    </span>
-                  </div>
-                  <h3 className="mt-6 font-heading text-xl">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {description}
+          <ol className="mt-12">
+            {steps.map((step) => (
+              <li key={step.number} className={styles.ledgerRow}>
+                <span className={styles.ledgerNumber} aria-hidden="true">
+                  {step.number}
+                </span>
+                <div>
+                  <h3
+                    className="text-2xl font-semibold"
+                    style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+                  >
+                    <span className="sr-only">Step {step.number}: </span>
+                    {step.title}
+                  </h3>
+                  <p className="mt-2 max-w-xl text-sm leading-7 text-[var(--ink-soft)]">
+                    {step.description}
                   </p>
-                </Reveal>
+                </div>
+                <span className={styles.rowTag}>{step.tag}</span>
               </li>
             ))}
           </ol>
@@ -346,115 +257,136 @@ export default function MarketingPage() {
       <section
         id="why-medquiz"
         aria-labelledby="benefits-title"
-        className="scroll-mt-24 border-y bg-muted/45 py-20 sm:py-24"
+        className={`${styles.paperBand} scroll-mt-16 border-t-2 border-[var(--ink)] py-20 sm:py-24`}
       >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div className="max-w-2xl">
-                <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-                  Why MedQuiz AI
-                </p>
-                <h2
-                  id="benefits-title"
-                  className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
-                >
-                  Spend less time guessing what to study next.
-                </h2>
-              </div>
-              <p className="max-w-md leading-7 text-muted-foreground">
-                Course-based questions, clear explanations, and topic feedback
-                help you practice with purpose and focus on learning gaps.
-              </p>
-            </div>
-          </Reveal>
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8">
+          <div>
+            <h2
+              id="benefits-title"
+              className={`${styles.rubricTitle} text-4xl sm:text-5xl`}
+            >
+              Spend less time guessing what to study next.
+            </h2>
+            <p className="mt-4 max-w-md leading-7 text-[var(--ink-soft)]">
+              Course-based questions, clear explanations, and topic feedback
+              help you practice with purpose and focus on learning gaps.
+            </p>
 
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {benefits.map(({ icon: Icon, title, description }, index) => (
-              <Reveal key={title} delay={index * 120} className="h-full">
-                <Card className="h-full border-border/80 bg-card/90 p-6 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-md motion-reduce:transform-none">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon aria-hidden="true" className="h-5 w-5" />
-                  </span>
-                  <h3 className="mt-5 font-heading text-xl">{title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                    {description}
-                  </p>
-                </Card>
-              </Reveal>
+            <div className="mt-10 overflow-x-auto">
+              <p className="sr-only">
+                Illustrative topic insights table showing questions practised,
+                last score, and suggested next focus per topic.
+              </p>
+              <table className={styles.insightTable} aria-hidden="true">
+                <caption className="pb-3 text-left text-xs text-[var(--ink-soft)]">
+                  Topic insights — illustrative data
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Topic</th>
+                    <th scope="col" className={styles.num}>
+                      Questions
+                    </th>
+                    <th scope="col" className={styles.num}>
+                      Last score
+                    </th>
+                    <th scope="col" className={styles.focusCol}>
+                      Next focus
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {insightRows.map((row) => (
+                    <tr key={row.topic}>
+                      <td>{row.topic}</td>
+                      <td className={styles.num}>{row.questions}</td>
+                      <td className={styles.num}>{row.lastScore}</td>
+                      <td className={styles.focusCol}>{row.focus}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            {benefits.map((benefit) => (
+              <div
+                key={benefit.title}
+                className="border-t-2 border-[var(--ink)] py-7 first:border-t-0 first:pt-0"
+              >
+                <h3
+                  className="text-2xl font-semibold"
+                  style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+                >
+                  {benefit.title}
+                </h3>
+                <p className="mt-2 max-w-lg text-sm leading-7 text-[var(--ink-soft)]">
+                  {benefit.description}
+                </p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      <section className="px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl bg-primary px-6 py-12 text-primary-foreground sm:px-10 sm:py-16">
-          <div
-            aria-hidden="true"
-            className="absolute -right-24 -top-32 h-80 w-80 rounded-full border border-primary-foreground/10"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute -right-10 -top-16 h-52 w-52 rounded-full border border-primary-foreground/10"
-          />
-          <Reveal>
-            <div className="relative z-10 max-w-2xl">
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] opacity-80">
-                Start with one topic
-              </p>
-              <h2 className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl">
-                Get focused practice from the materials you already have.
-              </h2>
-              <p className="mt-4 max-w-xl leading-7 opacity-85">
-                Create an account, add your course files, and start with a topic
-                you want to strengthen.
-              </p>
-              <Button
-                asChild
-                size="lg"
-                variant="secondary"
-                className="mt-7 h-12 px-5 shadow-sm transition-transform hover:-translate-y-0.5"
-              >
-                <Link href="/auth/sign-up">
-                  Create your account
-                  <ArrowRight aria-hidden="true" />
-                </Link>
-              </Button>
-            </div>
-          </Reveal>
+      <section
+        className={`${styles.halftoneBand} px-4 py-20 sm:px-6 sm:py-24 lg:px-8`}
+      >
+        <div className="mx-auto max-w-7xl">
+          <h2
+            className={`${styles.rubricTitle} max-w-3xl text-4xl sm:text-6xl`}
+          >
+            Get focused practice from the materials you already have.
+          </h2>
+          <p className="mt-5 max-w-xl leading-7 text-[var(--paper)]/85 [text-wrap:pretty]">
+            Create an account, add your course files, and start with a topic you
+            want to strengthen.
+          </p>
+          <Link
+            href="/auth/sign-up"
+            className="mt-8 inline-flex h-12 items-center gap-2 bg-[var(--signal)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
+          >
+            Create your account
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </div>
       </section>
 
-      <footer className="border-t bg-card">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+      <footer className={styles.desk}>
+        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
           <div className="flex items-center gap-2.5">
             <BrandMark className="h-7 w-7" />
-            <span className="font-heading text-base font-semibold">
-              MedQuiz <span className="text-primary">AI</span>
+            <span
+              className="text-base font-semibold"
+              style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+            >
+              MedQuiz <span style={{ color: "var(--highlight)" }}>AI</span>
             </span>
           </div>
-          <p className="max-w-xl text-xs leading-5 text-muted-foreground md:text-center">
+          <p className="max-w-xl text-xs leading-5 text-[var(--paper)]/70 md:text-center">
             Independent AI study practice. Generated content may be inaccurate;
             this is not medical advice or official board-exam material.
           </p>
-          <LegalLinks className="text-sm text-muted-foreground" />
+          <LegalLinks className="text-sm text-[var(--paper)]/80" />
         </div>
       </footer>
 
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 shadow-[0_-8px_24px_hsl(var(--foreground)/0.08)] backdrop-blur-md sm:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--rule)] bg-[var(--paper)] p-3 text-[var(--ink)] shadow-[0_-8px_24px_rgb(0_0_0/0.25)] sm:hidden">
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">Start practicing</p>
-            <p className="truncate text-xs text-muted-foreground">
+            <p className="truncate text-xs text-[var(--ink-soft)]">
               Turn your course materials into quizzes.
             </p>
           </div>
-          <Button asChild size="lg" className="shrink-0">
-            <Link href="/auth/sign-up">
-              Get started
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
+          <Link
+            href="/auth/sign-up"
+            className="inline-flex h-11 shrink-0 items-center gap-2 bg-[var(--signal)] px-4 text-sm font-bold text-[var(--signal-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signal)]"
+          >
+            Get started
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
         </div>
       </div>
     </main>

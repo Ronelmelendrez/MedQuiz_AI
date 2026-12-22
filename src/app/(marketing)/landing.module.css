@@ -1,29 +1,354 @@
-.heroCopy {
-  animation: rise-in 700ms cubic-bezier(0.2, 0, 0, 1) both;
+/*
+ * Study Desk world (landing page only).
+ * Locked inks: desk green, paper, ink, signal orange. Intermediate tones are
+ * halftone dot steps in these inks — no blended gradients anywhere.
+ */
+.page {
+  --desk: #173f35;
+  --desk-deep: #0f2e27;
+  --paper: #fbf7ee;
+  --paper-deep: #f3ecdb;
+  --ink: #1c1917;
+  --ink-soft: #57534e;
+  --signal: #c2410c;
+  --signal-foreground: #fff7ed;
+  --signal-ink: #9a3412;
+  --correct-ink: #14665a;
+  --highlight: #f5d76e;
+  --rule: rgb(28 25 23 / 0.16);
+  --rule-on-desk: rgb(251 247 238 / 0.22);
+  background: var(--desk);
+  color: var(--ink);
 }
 
-.heroPreview {
-  animation: rise-in 850ms cubic-bezier(0.2, 0, 0, 1) 120ms both;
+.page :global(.dark) .page,
+:global(.dark) .page {
+  --desk: #0b201a;
+  --desk-deep: #071612;
+  --paper: #142a23;
+  --paper-deep: #1a352b;
+  --ink: #ede6d6;
+  --ink-soft: #b8bfae;
+  --signal: #fb923c;
+  --signal-foreground: #431407;
+  --signal-ink: #fdba74;
+  --correct-ink: #5eead4;
+  --highlight: #92600a;
+  --rule: rgb(237 230 214 / 0.18);
+  --rule-on-desk: rgb(237 230 214 / 0.2);
 }
 
-.previewFloat {
-  animation: preview-float 7s ease-in-out 850ms infinite;
+/* ---------- Desk / hero ---------- */
+
+.desk {
+  background:
+    radial-gradient(circle, rgb(251 247 238 / 0.07) 1px, transparent 1.2px) 0
+      0 / 14px 14px,
+    var(--desk-deep);
+  color: var(--paper);
 }
 
-@keyframes preview-float {
-  0%,
-  100% {
-    transform: translateY(0);
+.rubricTitle {
+  font-family: var(--font-rubric), sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 0.92;
+  text-wrap: balance;
+}
+
+.printedLabel {
+  font-family: var(--font-rubric), sans-serif;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+.sheetStack {
+  position: relative;
+}
+
+.sourceSheet {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-2.2deg) translate(56px, 42px);
+  pointer-events: none;
+  background: var(--paper-deep);
+  color: var(--ink-soft);
+  border: 1px solid var(--rule);
+  padding: 1.25rem 1.5rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow: hidden;
+}
+
+.sourceSheetBody {
+  margin-top: 0.75rem;
+  font-family: var(--font-sheet), sans-serif;
+  max-width: 58ch;
+}
+
+.itemSheet {
+  position: relative;
+  transform: rotate(0.4deg);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.55);
+  padding: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .itemSheet {
+    padding: 2rem;
   }
-  50% {
-    transform: translateY(-7px);
-  }
 }
 
-@keyframes rise-in {
+.itemHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.itemKickerText {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.itemCount {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.questionText {
+  margin-top: 1.25rem;
+  font-family: var(--font-sheet), sans-serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.options {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  border: 1px solid var(--rule);
+  background: transparent;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.option:hover {
+  border-color: var(--ink);
+}
+
+.optionSelected {
+  border-color: var(--ink);
+  background: var(--paper-deep);
+}
+
+.optionCorrect {
+  border-color: var(--correct-ink);
+  background: color-mix(in srgb, var(--correct-ink) 12%, transparent);
+}
+
+.optionWrong {
+  border-color: var(--signal);
+  background: color-mix(in srgb, var(--signal) 10%, transparent);
+}
+
+.optionDimmed {
+  opacity: 0.55;
+}
+
+.optionInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.optionInput:focus-visible + .optionLetter {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.optionLetter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 1.5px solid currentColor;
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.itemActions {
+  margin-top: 1.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.checkButton,
+.resetButton {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.375rem;
+  cursor: pointer;
+  transition:
+    transform 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.checkButton {
+  background: var(--signal);
+  color: var(--signal-foreground);
+  border: 1px solid var(--signal);
+}
+
+.checkButton:hover:not(:disabled) {
+  background: var(--signal-ink);
+  transform: translateY(-1px);
+}
+
+.checkButton:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.resetButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+}
+
+.resetButton:hover {
+  background: var(--paper-deep);
+}
+
+.checkButton:focus-visible,
+.resetButton:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.itemHint {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.explanation {
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  animation: ink-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.explanationTitle {
+  font-family: var(--font-rubric), sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.8125rem;
+  margin-bottom: 0.375rem;
+}
+
+.highlight {
+  background: linear-gradient(transparent 55%, var(--highlight) 55%);
+  color: inherit;
+  padding: 0 0.125em;
+}
+
+.sourceLegend {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.sourceLegend span {
+  font-family: var(--font-rubric), sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-right: 0.5rem;
+}
+
+/* Card switch: the incoming card slides in and settles, options staggered. */
+.cardEnter {
+  animation: card-in 480ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.cardEnter .option {
+  animation: ink-in 420ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.cardEnter .option:nth-child(2) {
+  animation-delay: 70ms;
+}
+
+.cardEnter .option:nth-child(3) {
+  animation-delay: 140ms;
+}
+
+.cardEnter .option:nth-child(4) {
+  animation-delay: 210ms;
+}
+
+@keyframes card-in {
   from {
     opacity: 0;
-    transform: translateY(18px);
+    transform: translateX(36px) rotate(1.1deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes ink-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -31,11 +356,122 @@
   }
 }
 
+.riseIn {
+  animation: ink-in 700ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.riseInLate {
+  animation: ink-in 700ms cubic-bezier(0.2, 0, 0, 1) 140ms both;
+}
+
+/* ---------- Paper sections ---------- */
+
+.paperBand {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.ledgerRow {
+  display: grid;
+  gap: 0.5rem;
+  border-top: 1.5px solid var(--ink);
+  padding: 1.75rem 0;
+}
+
+@media (min-width: 768px) {
+  .ledgerRow {
+    grid-template-columns: 5rem 1fr 14rem;
+    gap: 1.5rem;
+    align-items: baseline;
+  }
+}
+
+.ledgerNumber {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.rowTag {
+  justify-self: start;
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid var(--ink);
+  padding: 0.375rem 0.625rem;
+}
+
+@media (min-width: 768px) {
+  .rowTag {
+    justify-self: end;
+  }
+}
+
+.insightTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.insightTable th {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-align: left;
+  border-bottom: 2px solid var(--ink);
+  padding: 0.625rem 0.75rem 0.625rem 0;
+}
+
+.insightTable td {
+  border-bottom: 1px solid var(--rule);
+  padding: 0.75rem 0.75rem 0.75rem 0;
+}
+
+.insightTable .num {
+  text-align: right;
+  padding-right: 0.5rem;
+  padding-left: 1.25rem;
+  white-space: nowrap;
+}
+
+.insightTable .focusCol {
+  padding-left: 1.75rem;
+  white-space: nowrap;
+}
+
+.insightTable td.focusCol {
+  white-space: normal;
+}
+
+.halftoneBand {
+  background:
+    radial-gradient(circle, rgb(251 247 238 / 0.14) 1.2px, transparent 1.5px) 0
+      0 / 16px 16px,
+    var(--desk-deep);
+  color: var(--paper);
+}
+
+@media (max-width: 639px) {
+  .sourceSheet {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .heroCopy,
-  .heroPreview,
-  .previewFloat {
+  .riseIn,
+  .riseInLate,
+  .explanation,
+  .cardEnter,
+  .cardEnter .option {
     animation: none;
-    will-change: auto;
+  }
+  .checkButton:hover:not(:disabled) {
+    transform: none;
   }
 }

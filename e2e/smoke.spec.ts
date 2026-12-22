@@ -9,8 +9,10 @@ test("marketing page has primary actions", async ({ page }) => {
     }),
   ).toBeVisible();
   await expect(
-    page.getByText("AI study practice for medical students"),
-  ).toBeInViewport();
+    page.getByText(
+      "Venous return rises during exercise. By which mechanism does stroke volume increase?",
+    ),
+  ).toBeVisible();
   await expect(
     page.getByText(
       "Turn lecture notes, slides, and PDFs into focused medical exam questions. Clear explanations and topic insights help you spot gaps and decide what to review next.",

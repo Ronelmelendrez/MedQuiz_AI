@@ -16,6 +16,8 @@ const eslintConfig = [
       "out/**",
       "build/**",
       ".github/modernize/**",
+      ".opencode/**",
+      ".impeccable/**",
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
