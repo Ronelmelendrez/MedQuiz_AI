@@ -47,6 +47,16 @@ test("marketing page has primary actions", async ({ page }) => {
       name: "Get focused practice from the materials you already have.",
     }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", {
+      name: "From lecture files to a focused session — in one workspace.",
+    }),
+  ).toBeVisible();
+  await expect(page.getByText("Upload your materials")).toBeVisible();
+  await expect(page.getByText("Review before you generate")).toBeVisible();
+  await expect(
+    page.getByLabel("Illustrative preview of a MedQuiz practice session"),
+  ).toBeVisible();
 });
 
 test("hero demo button loads another demo item to test", async ({ page }) => {

@@ -146,6 +146,12 @@ export default function MarketingPage() {
             >
               Why MedQuiz
             </Link>
+            <Link
+              href="#system"
+              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Inside the system
+            </Link>
           </nav>
 
           <div className="ml-auto flex items-center gap-2">
@@ -329,6 +335,137 @@ export default function MarketingPage() {
               </Reveal>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section
+        id="system"
+        aria-labelledby="system-title"
+        className="scroll-mt-24 py-20 sm:py-24"
+      >
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:gap-16 lg:px-8">
+          <div>
+            <Reveal>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+                Inside the system
+              </p>
+              <h2
+                id="system-title"
+                className="mt-3 font-heading text-3xl tracking-tight sm:text-4xl"
+              >
+                From lecture files to a focused session — in one workspace.
+              </h2>
+              <p className="mt-4 leading-7 text-muted-foreground">
+                MedQuiz AI is built around your coursework, not a generic
+                question bank. Every step stays connected to the materials you
+                uploaded and reviewed.
+              </p>
+            </Reveal>
+
+            <ol className="mt-8 space-y-5">
+              {systemSteps.map(({ icon: Icon, title, description }, index) => (
+                <li key={title} className="flex gap-4">
+                  <Reveal delay={index * 120}>
+                    <div className="flex gap-4">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon aria-hidden="true" className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <h3 className="font-heading text-lg leading-snug">
+                          {title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                          {description}
+                        </p>
+                      </div>
+                    </div>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <Reveal delay={150}>
+            <div
+              aria-label="Illustrative preview of a MedQuiz practice session"
+              className="overflow-hidden rounded-xl border bg-card shadow-xl shadow-primary/5"
+            >
+              <div className="flex items-center gap-2 border-b bg-muted/50 px-4 py-3">
+                <span aria-hidden="true" className="flex gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-destructive/60" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-flag/60" />
+                  <span className="h-2.5 w-2.5 rounded-full bg-correct/60" />
+                </span>
+                <span className="ml-2 font-mono text-[11px] text-muted-foreground">
+                  MedQuiz AI workspace
+                </span>
+                <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 font-mono text-[10px] font-medium text-primary">
+                  Illustrative preview
+                </span>
+              </div>
+
+              <div className="p-5 sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+                      Clinical physiology
+                    </p>
+                    <p className="mt-1 font-heading text-xl">
+                      Cardiac output, preload &amp; afterload
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/60 px-2.5 py-1 text-xs text-muted-foreground">
+                    <Timer aria-hidden="true" className="h-3.5 w-3.5" />
+                    Timed exam available
+                  </span>
+                </div>
+
+                <dl className="mt-6 space-y-3 text-sm">
+                  <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 px-3.5 py-3">
+                    <dt className="text-muted-foreground">Source material</dt>
+                    <dd className="flex min-w-0 items-center gap-2 text-right font-medium">
+                      <span className="truncate">
+                        Lecture 4 · Cardiovascular physiology
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-correct/10 px-2 py-0.5 text-[11px] font-medium text-correct">
+                        <Check aria-hidden="true" className="h-3 w-3" />
+                        Reviewed
+                      </span>
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 px-3.5 py-3">
+                    <dt className="text-muted-foreground">Session</dt>
+                    <dd className="text-right font-medium">
+                      Practice · Multiple choice · 20 questions
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 rounded-lg border bg-muted/40 px-3.5 py-3">
+                    <dt className="text-muted-foreground">Each answer</dt>
+                    <dd className="text-right font-medium">
+                      Explanation with its source
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-6 flex items-start gap-3 rounded-lg border border-primary/25 bg-primary/5 px-3.5 py-3">
+                  <Target
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                  />
+                  <p className="text-sm leading-6">
+                    <span className="font-medium">Next review:</span>{" "}
+                    Frank-Starling mechanism — revisit the explanation, then run
+                    another focused topic session.
+                  </p>
+                </div>
+
+                <p className="mt-4 text-[11px] leading-5 text-muted-foreground">
+                  Preview shown for illustration. Your sessions are generated
+                  from the files you upload and review.
+                </p>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
 
