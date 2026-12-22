@@ -145,7 +145,7 @@ export default function MarketingPage() {
             </Link>
             <Link
               href="/auth/sign-up"
-              className="inline-flex items-center gap-2 bg-[var(--signal)] px-4 py-2.5 font-[family-name:var(--font-rubric)] text-sm font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
+              className={`${styles.ctaOnDark} inline-flex items-center gap-2 bg-[var(--cta)] px-4 py-2.5 font-[family-name:var(--font-rubric)] text-sm font-bold tracking-[0.08em] text-[var(--cta-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]`}
             >
               <span className="hidden sm:inline">Get started</span>
               <span className="sm:hidden">Start</span>
@@ -172,7 +172,7 @@ export default function MarketingPage() {
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <Link
                 href="/auth/sign-up"
-                className="inline-flex h-12 items-center gap-2 bg-[var(--signal)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
+                className={`${styles.ctaOnDark} inline-flex h-12 items-center gap-2 bg-[var(--cta)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--cta-foreground)] uppercase shadow-lg transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]`}
               >
                 Create your account
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -345,7 +345,7 @@ export default function MarketingPage() {
           </p>
           <Link
             href="/auth/sign-up"
-            className="mt-8 inline-flex h-12 items-center gap-2 bg-[var(--signal)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--signal-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]"
+            className={`${styles.ctaOnDark} mt-8 inline-flex h-12 items-center gap-2 bg-[var(--cta)] px-6 font-[family-name:var(--font-rubric)] text-base font-bold tracking-[0.08em] text-[var(--cta-foreground)] uppercase transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--highlight)]`}
           >
             Create your account
             <ArrowRight aria-hidden="true" className="h-4 w-4" />
@@ -382,7 +382,7 @@ export default function MarketingPage() {
           </div>
           <Link
             href="/auth/sign-up"
-            className="inline-flex h-11 shrink-0 items-center gap-2 bg-[var(--signal)] px-4 text-sm font-bold text-[var(--signal-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signal)]"
+            className="inline-flex h-11 shrink-0 items-center gap-2 bg-[var(--cta)] px-4 text-sm font-bold text-[var(--cta-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--signal)]"
           >
             Get started
             <ArrowRight aria-hidden="true" className="h-4 w-4" />

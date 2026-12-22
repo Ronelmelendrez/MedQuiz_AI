@@ -6,7 +6,7 @@
 
 **The Study Desk** — a medical student's desk the night before an exam. Deep-green desk ground with halftone dot steps in named inks (no blended gradients); paper sheets carry the work. Approved via Impeccable direction round 2026-12-21 (seed `4d0c6f5ad0a42785`), raised by six challenger disciplines: locked palette, fixed tabular places, ink-intensity recency, a level source legend, material state change, printed labels where objects sit.
 
-Scope: the marketing landing page only (`src/app/(marketing)/`). The app shell keeps its incumbent tokens in `src/app/globals.css` until a separate decision migrates it.
+Scope: the marketing landing page only (`src/app/(marketing)/`). The app shell keeps its incumbent tokens in `src/app/globals.css` until a separate decision migrates it. Palette note (2026-12-22): the landing page palette reverted to the previous teal/cream theme (`globals.css` tokens: primary `hsl(172 74% 24%)`, background `hsl(40 33% 98%)`, dark primary `hsl(170 47% 49%)`) for consistency with the dashboard; auth/app-shell surfaces still use the Study Desk inks below.
 
 ## Color
 

@@ -1,41 +1,57 @@
 /*
- * Study Desk world (landing page only).
- * Locked inks: desk green, paper, ink, signal orange. Intermediate tones are
- * halftone dot steps in these inks — no blended gradients anywhere.
+ * Study Desk layout (landing page only) in the old color theme — the
+ * teal/cream tokens from globals.css, matching the dashboard main page.
+ * Intermediate tones are halftone dot steps in these inks — no blends.
  */
 .page {
-  --desk: #173f35;
-  --desk-deep: #0f2e27;
-  --paper: #fbf7ee;
-  --paper-deep: #f3ecdb;
-  --ink: #1c1917;
-  --ink-soft: #57534e;
-  --signal: #c2410c;
-  --signal-foreground: #fff7ed;
-  --signal-ink: #9a3412;
-  --correct-ink: #14665a;
-  --highlight: #f5d76e;
-  --rule: rgb(28 25 23 / 0.16);
-  --rule-on-desk: rgb(251 247 238 / 0.22);
+  --desk: hsl(172 74% 24%);
+  --desk-deep: hsl(172 74% 18%);
+  --paper: hsl(40 33% 98%);
+  --paper-deep: hsl(44 23% 94%);
+  --ink: hsl(142 20% 10%);
+  --ink-soft: hsl(145 8% 38%);
+  --signal: hsl(172 74% 24%);
+  --signal-foreground: hsl(0 0% 100%);
+  --signal-ink: hsl(172 74% 18%);
+  --cta: #c2410c;
+  --cta-foreground: #fff7ed;
+  --cta-hover: #9a3412;
+  --correct-ink: hsl(145 47% 34%);
+  --incorrect-ink: hsl(8 61% 44%);
+  --highlight: hsl(45 90% 80%);
+  --rule: rgb(20 32 24 / 0.16);
+  --rule-on-desk: rgb(250 247 240 / 0.25);
   background: var(--desk);
   color: var(--ink);
 }
 
 .page :global(.dark) .page,
 :global(.dark) .page {
-  --desk: #0b201a;
-  --desk-deep: #071612;
-  --paper: #142a23;
-  --paper-deep: #1a352b;
-  --ink: #ede6d6;
-  --ink-soft: #b8bfae;
-  --signal: #fb923c;
-  --signal-foreground: #431407;
-  --signal-ink: #fdba74;
-  --correct-ink: #5eead4;
-  --highlight: #92600a;
-  --rule: rgb(237 230 214 / 0.18);
-  --rule-on-desk: rgb(237 230 214 / 0.2);
+  --desk: hsl(135 12% 12%);
+  --desk-deep: hsl(135 12% 7%);
+  --paper: hsl(137 14% 9%);
+  --paper-deep: hsl(145 10% 12%);
+  --ink: hsl(130 16% 92%);
+  --ink-soft: hsl(144 9% 64%);
+  --signal: hsl(170 47% 49%);
+  --signal-foreground: hsl(135 12% 7%);
+  --signal-ink: hsl(170 47% 62%);
+  --cta: #fb923c;
+  --cta-foreground: #431407;
+  --cta-hover: #fdba74;
+  --correct-ink: hsl(145 47% 60%);
+  --incorrect-ink: hsl(9 67% 68%);
+  --highlight: hsl(38 68% 38%);
+  --rule: rgb(237 242 235 / 0.18);
+  --rule-on-desk: rgb(237 242 235 / 0.2);
+}
+
+/* CTAs that sit on the dark desk use the brighter dark-surface orange;
+   buttons on paper keep --cta from the mode tokens above. */
+.ctaOnDark {
+  --cta: #fb923c;
+  --cta-foreground: #431407;
+  --cta-hover: #fdba74;
 }
 
 /* ---------- Desk / hero ---------- */
@@ -172,8 +188,12 @@
 }
 
 .optionWrong {
-  border-color: var(--signal);
-  background: color-mix(in srgb, var(--signal) 10%, transparent);
+  border-color: var(--incorrect-ink);
+  background: color-mix(in srgb, var(--incorrect-ink) 10%, transparent);
+}
+
+.optionWrong .optionLetter {
+  color: var(--incorrect-ink);
 }
 
 .optionDimmed {
@@ -231,13 +251,13 @@
 }
 
 .checkButton {
-  background: var(--signal);
-  color: var(--signal-foreground);
-  border: 1px solid var(--signal);
+  background: var(--cta);
+  color: var(--cta-foreground);
+  border: 1px solid var(--cta);
 }
 
 .checkButton:hover:not(:disabled) {
-  background: var(--signal-ink);
+  background: var(--cta-hover);
   transform: translateY(-1px);
 }
 
