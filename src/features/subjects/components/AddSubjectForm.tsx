@@ -45,7 +45,9 @@ export function AddSubjectForm() {
       className="flex flex-col gap-3 sm:flex-row sm:items-end"
     >
       <div className="grid flex-1 gap-2">
-        <Label htmlFor="custom-subject-name">Add a custom subject</Label>
+        <Label htmlFor="custom-subject-name" className="font-semibold">
+          Add a custom subject
+        </Label>
         <Input
           id="custom-subject-name"
           value={name}
@@ -55,12 +57,17 @@ export function AddSubjectForm() {
           disabled={pending}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "custom-subject-error" : undefined}
+          className="h-11 rounded-none border-[var(--rule)] bg-[var(--paper)] shadow-none focus-visible:ring-[var(--signal)]"
         />
         {error && (
           <FormError id="custom-subject-error">{error}</FormError>
         )}
       </div>
-      <Button type="submit" disabled={pending}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="rounded-none bg-[var(--cta)] font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] text-[var(--cta-foreground)] uppercase shadow-none hover:bg-[var(--signal-ink)]"
+      >
         <Plus />
         {pending ? "Adding..." : "Add subject"}
       </Button>
