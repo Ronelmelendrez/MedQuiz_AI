@@ -3,16 +3,12 @@ import {
   Activity,
   ArrowRight,
   Award,
-  BadgeCheck,
-  CalendarDays,
   Clock,
-  Layers,
   Sparkles,
   Target,
   TrendingDown,
   type LucideIcon,
 } from "lucide-react";
-import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import {
   Card,
@@ -23,6 +19,7 @@ import {
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import type { DashboardData } from "../schemas/dashboard";
+import styles from "./dashboard.module.css";
 
 function getQuizHref(subjectId?: string, topicId?: string | null) {
   const params = new URLSearchParams();
@@ -32,19 +29,7 @@ function getQuizHref(subjectId?: string, topicId?: string | null) {
   return query ? `/generate?${query}` : "/generate";
 }
 
-function SectionIcon({ icon: Icon }: { icon: LucideIcon }) {
-  return (
-    <span
-      aria-hidden="true"
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
-    >
-      <Icon className="h-4 w-4" />
-    </span>
-  );
-}
-
 function SectionHeading({
-  icon,
   title,
   description,
   trailing,
@@ -55,50 +40,35 @@ function SectionHeading({
   trailing?: React.ReactNode;
 }) {
   return (
-    <CardHeader className="flex-row items-start gap-3 space-y-0">
-      <SectionIcon icon={icon} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center justify-between gap-2">
-          <CardTitle className="text-base">{title}</CardTitle>
-          {trailing}
-        </div>
-        <CardDescription className="mt-1">{description}</CardDescription>
+    <CardHeader className={`${styles.sheetHeader} space-y-1`}>
+      <div className="flex items-center justify-between gap-2">
+        <CardTitle className={styles.rubricTitle}>{title}</CardTitle>
+        {trailing}
       </div>
+      <CardDescription className="text-[var(--ink-soft)]">
+        {description}
+      </CardDescription>
     </CardHeader>
   );
 }
 
-function StatCard({
+function StatCell({
   label,
   value,
   detail,
-  icon: Icon,
 }: {
   label: string;
   value: string;
   detail: string;
-  icon: LucideIcon;
 }) {
   return (
-    <Card className="transition-shadow duration-200 hover:shadow-md">
-      <CardContent className="p-5">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-sm font-medium text-muted-foreground">{label}</p>
-          <span
-            aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary"
-          >
-            <Icon className="h-4 w-4" />
-          </span>
-        </div>
-        <p className="mt-3 font-mono text-3xl font-semibold tabular-nums tracking-tight">
-          {value}
-        </p>
-        <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-          {detail}
-        </p>
-      </CardContent>
-    </Card>
+    <div className="min-w-0 px-5 py-5">
+      <p className={`${styles.rubricLabel} text-[var(--ink-soft)]`}>{label}</p>
+      <p className={`${styles.statValue} mt-2`}>{value}</p>
+      <p className="mt-1.5 text-xs leading-relaxed text-[var(--ink-soft)]">
+        {detail}
+      </p>
+    </div>
   );
 }
 
@@ -114,18 +84,21 @@ function EmptyState({
   actionLabel?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed bg-muted px-6 py-10 text-center">
-      <span
+    <div className="flex flex-col items-start gap-3 border border-dashed border-[var(--rule)] bg-[var(--paper-deep)] px-5 py-8 text-left">
+      <Icon
         aria-hidden="true"
-        className="flex h-10 w-10 items-center justify-center rounded-full bg-card text-primary shadow-sm"
-      >
-        <Icon className="h-5 w-5" />
-      </span>
-      <p className="max-w-xs text-sm leading-relaxed text-muted-foreground">
+        className="h-5 w-5 text-[var(--signal-ink)]"
+      />
+      <p className="max-w-xs text-sm leading-relaxed text-[var(--ink-soft)]">
         {message}
       </p>
       {actionHref && actionLabel ? (
-        <Button asChild size="sm" variant="outline" className="mt-1">
+        <Button
+          asChild
+          size="sm"
+          variant="outline"
+          className="mt-1 rounded-none border-[var(--ink)] bg-transparent font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper)]"
+        >
           <Link href={actionHref}>{actionLabel}</Link>
         </Button>
       ) : null}
@@ -133,28 +106,33 @@ function EmptyState({
   );
 }
 
+const ctaButtonClass =
+  "rounded-none bg-[var(--cta,#c2410c)] font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] text-[var(--cta-foreground,#fff7ed)] uppercase shadow-none hover:bg-[var(--cta-hover,#9a3412)]";
+const outlineButtonClass =
+  "rounded-none border-[var(--ink)] bg-transparent font-[family-name:var(--font-rubric)] font-bold tracking-[0.08em] uppercase shadow-none hover:bg-[var(--paper-deep)]";
+
 export function DashboardView({ data }: { data: DashboardData }) {
   const maxActivity = Math.max(1, ...data.activity.map((day) => day.count));
 
   return (
     <section className="space-y-6">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1.5">
-          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
-            Your study overview
-          </p>
-          <h1 className="font-heading text-3xl tracking-tight sm:text-4xl">
+        <div className="space-y-2">
+          <h1
+            className="text-4xl font-semibold tracking-[0.01em] uppercase"
+            style={{ fontFamily: "var(--font-rubric), sans-serif" }}
+          >
             Dashboard
           </h1>
-          <p className="max-w-lg text-muted-foreground">
+          <p className="max-w-lg text-[var(--ink-soft)]">
             See what you have practiced and which topics may need another pass.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" asChild>
+          <Button variant="outline" asChild className={outlineButtonClass}>
             <Link href="/subjects">Browse subjects</Link>
           </Button>
-          <Button asChild>
+          <Button asChild className={ctaButtonClass}>
             <Link href="/generate">
               Start a quiz
               <ArrowRight />
@@ -163,43 +141,41 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </div>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label="Completed quizzes"
-          value={String(data.completedQuizCount)}
-          detail="Recent completed sessions"
-          icon={BadgeCheck}
-        />
-        <StatCard
-          label="Questions scored"
-          value={String(data.questionCount)}
-          detail="Across your recent completed quizzes"
-          icon={Layers}
-        />
-        <StatCard
-          label="Overall accuracy"
-          value={
-            data.overallAccuracy === null ? "—" : `${data.overallAccuracy}%`
-          }
-          detail="Unanswered questions count as incorrect"
-          icon={Target}
-        />
-        <StatCard
-          label="Practice days"
-          value={String(data.activeDays)}
-          detail="Days with a completed quiz in the last 14 days"
-          icon={CalendarDays}
-        />
-      </div>
+      <Card className={styles.sheet}>
+        <CardContent className="grid grid-cols-2 divide-[var(--rule)] px-0 py-0 lg:grid-cols-4 lg:divide-x">
+          <StatCell
+            label="Completed quizzes"
+            value={String(data.completedQuizCount)}
+            detail="Recent completed sessions"
+          />
+          <StatCell
+            label="Questions scored"
+            value={String(data.questionCount)}
+            detail="Across your recent completed quizzes"
+          />
+          <StatCell
+            label="Overall accuracy"
+            value={
+              data.overallAccuracy === null ? "—" : `${data.overallAccuracy}%`
+            }
+            detail="Unanswered questions count as incorrect"
+          />
+          <StatCell
+            label="Practice days"
+            value={String(data.activeDays)}
+            detail="Days with a completed quiz in the last 14 days"
+          />
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-        <Card className="shadow-sm">
+        <Card className={styles.sheet}>
           <SectionHeading
             icon={Activity}
             title="Practice activity"
             description="Completed quizzes over the last 14 days — your recent study rhythm, no streaks to maintain."
           />
-          <CardContent>
+          <CardContent className={styles.sheetBody}>
             {data.completedQuizCount === 0 ? (
               <EmptyState
                 icon={Sparkles}
@@ -220,15 +196,17 @@ export function DashboardView({ data }: { data: DashboardData }) {
                       day.count === 1 ? "quiz" : "quizzes"
                     }`}
                   >
-                    <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                    <span className="text-[10px] font-semibold tracking-[0.1em] text-[var(--ink-soft)] uppercase">
                       {day.weekday}
                     </span>
-                    <div className="flex h-20 w-full items-end justify-center border-b border-border">
+                    <div className="flex h-20 w-full items-end justify-center border-b border-[var(--rule)]">
                       <span
                         aria-hidden="true"
                         className={cn(
-                          "w-2.5 rounded-t-md",
-                          day.count > 0 ? "bg-primary" : "bg-muted",
+                          "w-2.5",
+                          day.count > 0
+                            ? "bg-[var(--signal)]"
+                            : "bg-[var(--paper-deep)]",
                         )}
                         style={{
                           height: `${Math.max(
@@ -238,7 +216,7 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         }}
                       />
                     </div>
-                    <span className="font-mono text-[10px] tabular-nums text-muted-foreground">
+                    <span className="text-[10px] text-[var(--ink-soft)] tabular-nums">
                       {day.date.slice(-2)}
                     </span>
                   </li>
@@ -248,48 +226,42 @@ export function DashboardView({ data }: { data: DashboardData }) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm">
+        <Card className={styles.sheet}>
           <SectionHeading
             icon={TrendingDown}
             title="Topics to revisit"
             description="Topics below 70% accuracy with at least three question attempts."
             trailing={
               data.weakTopics.length > 0 ? (
-                <Badge
-                  variant="secondary"
-                  className="shrink-0 font-mono tabular-nums"
-                >
+                <span className={`${styles.tag} shrink-0`}>
                   {data.weakTopics.length}
-                </Badge>
+                </span>
               ) : null
             }
           />
-          <CardContent>
+          <CardContent className={styles.sheetBody}>
             {data.weakTopics.length > 0 ? (
-              <ul className="-mx-2 divide-y">
+              <ul className="-mx-2 divide-y divide-[var(--rule)]">
                 {data.weakTopics.map((topic) => (
                   <li key={topic.id}>
                     <Link
                       href={getQuizHref(topic.subjectId, topic.topicId)}
-                      className="group flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group flex items-center gap-3 rounded-none px-2 py-3 transition-colors hover:bg-[var(--paper-deep)] focus-visible:outline-2 focus-visible:outline-[var(--signal)]"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold group-hover:text-primary">
+                        <p className="truncate text-sm font-semibold group-hover:text-[var(--signal-ink)]">
                           {topic.name}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        <p className="mt-0.5 truncate text-xs text-[var(--ink-soft)]">
                           {topic.subjectName} · {topic.questionCount} questions
                         </p>
                       </div>
-                      <Badge
-                        variant="secondary"
-                        className="shrink-0 font-mono tabular-nums"
-                      >
+                      <span className={`${styles.tag} shrink-0`}>
                         {topic.accuracy}%
-                      </Badge>
+                      </span>
                       <ArrowRight
                         aria-hidden="true"
-                        className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
+                        className="h-4 w-4 shrink-0 text-[var(--ink-soft)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--signal-ink)]"
                       />
                     </Link>
                   </li>
@@ -316,13 +288,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <Card className="shadow-sm">
+        <Card className={styles.sheet}>
           <SectionHeading
             icon={Award}
             title="Mastery by subject"
             description="Accuracy across questions in your recent completed quizzes."
           />
-          <CardContent>
+          <CardContent className={styles.sheetBody}>
             {data.subjects.length > 0 ? (
               <ul className="space-y-5">
                 {data.subjects.map((subject) => {
@@ -334,15 +306,15 @@ export function DashboardView({ data }: { data: DashboardData }) {
                           <span
                             aria-hidden="true"
                             className={cn(
-                              "h-2 w-2 shrink-0 rounded-full",
+                              "h-2 w-2 shrink-0",
                               onTrack ? "bg-correct" : "bg-flag",
                             )}
                           />
                           {subject.name}
                         </span>
-                        <span className="flex items-baseline gap-2 font-mono text-sm tabular-nums">
+                        <span className="flex items-baseline gap-2 text-sm tabular-nums">
                           {subject.accuracy}%
-                          <span className="font-sans text-xs text-muted-foreground">
+                          <span className="text-xs text-[var(--ink-soft)]">
                             {subject.questionCount} Q
                           </span>
                         </span>
@@ -354,12 +326,12 @@ export function DashboardView({ data }: { data: DashboardData }) {
                         aria-valuemax={100}
                         aria-valuenow={subject.accuracy}
                         aria-valuetext={`${subject.accuracy}% accuracy`}
-                        className="h-2 overflow-hidden rounded-full bg-muted"
+                        className="h-2 overflow-hidden rounded-none bg-[var(--paper-deep)]"
                       >
                         <div
                           aria-hidden="true"
                           className={cn(
-                            "h-full rounded-full",
+                            "h-full rounded-none",
                             onTrack ? "bg-correct" : "bg-flag",
                           )}
                           style={{ width: `${subject.accuracy}%` }}
@@ -380,13 +352,13 @@ export function DashboardView({ data }: { data: DashboardData }) {
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm">
+        <Card className={styles.sheet}>
           <SectionHeading
             icon={Clock}
             title="Due reviews"
             description="Spaced review reminders for cards you have saved."
           />
-          <CardContent>
+          <CardContent className={styles.sheetBody}>
             <EmptyState
               icon={Clock}
               message="Spaced reviews will appear here when flashcard scheduling is available."

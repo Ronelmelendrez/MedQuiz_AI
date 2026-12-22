@@ -1,0 +1,60 @@
+/*
+ * Dashboard sheets — landing/shell tokens only (vars defined on the app
+ * shell root in shared/ui/app-shell.module.css). Square paper sheets with
+ * 2px ink header rules, matching the landing item sheet.
+ */
+.sheet {
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  box-shadow: 0 24px 48px -32px rgb(0 0 0 / 0.3);
+}
+
+.sheetHeader {
+  border-bottom: 2px solid var(--ink);
+  margin: 1.25rem 1.5rem 0;
+  padding: 0 0 0.875rem;
+}
+
+.sheetBody {
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.rubricTitle {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 1.125rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.15;
+}
+
+.rubricLabel {
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tag {
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  padding: 0.125rem 0.5rem;
+  font-family: var(--font-rubric), sans-serif;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  color: var(--ink);
+}
+
+.statValue {
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
