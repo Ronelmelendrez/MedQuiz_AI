@@ -99,6 +99,14 @@ export function MobileNav({
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Sidebar">
+          <Button
+            asChild
+            className="mb-4 w-full justify-start bg-primary/10 text-primary hover:bg-primary/15"
+          >
+            <Link href="/materials/new" onClick={() => setOpen(false)}>
+              Add material
+            </Link>
+          </Button>
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Study
           </p>

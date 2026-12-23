@@ -12,11 +12,13 @@ import { notify } from "@/shared/ui/toast";
 import type { Result } from "@/shared/lib/result";
 
 type PasteTextFormProps = {
+  subjectId: string;
   defaultTitle: string;
   resolveTopic: (title: string) => Promise<Result<string>>;
 };
 
 export function PasteTextForm({
+  subjectId,
   defaultTitle,
   resolveTopic,
 }: PasteTextFormProps) {
@@ -43,6 +45,7 @@ export function PasteTextForm({
       }
 
       const created = await createTextMaterialAction({
+        subjectId,
         topicId: topic.value,
         title,
         text,

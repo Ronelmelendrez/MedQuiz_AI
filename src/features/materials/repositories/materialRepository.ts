@@ -15,7 +15,7 @@ export async function getMaterialsRepository(
   const { data, error } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at",
+      "id,subject_id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -24,6 +24,7 @@ export async function getMaterialsRepository(
 
   return (data ?? []).map((material) => ({
     id: material.id,
+    subjectId: material.subject_id,
     topicId: material.topic_id,
     fileName: material.file_name,
     sourceType: material.source_type as Material["sourceType"],
@@ -45,7 +46,7 @@ export async function getMaterialDetailRepository(
   const { data: material, error: materialError } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at,active_chunk_set_id,active_ingestion_job_id",
+      "id,subject_id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at,active_chunk_set_id,active_ingestion_job_id",
     )
     .eq("id", materialId)
     .eq("user_id", userId)
@@ -55,12 +56,14 @@ export async function getMaterialDetailRepository(
   if (!material) return null;
 
   const [topicResult, outlineResult] = await Promise.all([
-    supabase
-      .from("topics")
-      .select("id,subject_id,name")
-      .eq("id", material.topic_id)
-      .eq("user_id", userId)
-      .maybeSingle(),
+    material.topic_id
+      ? supabase
+          .from("topics")
+          .select("id,subject_id,name")
+          .eq("id", material.topic_id)
+          .eq("user_id", userId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
     supabase
       .from("material_outlines")
       .select("id,material_id,items,status")
@@ -71,12 +74,10 @@ export async function getMaterialDetailRepository(
 
   if (topicResult.error) throw topicResult.error;
   if (outlineResult.error) throw outlineResult.error;
-  if (!topicResult.data) return null;
-
   const { data: subject, error: subjectError } = await supabase
     .from("subjects")
     .select("name")
-    .eq("id", topicResult.data.subject_id)
+    .eq("id", material.subject_id)
     .maybeSingle();
 
   if (subjectError) throw subjectError;
@@ -144,6 +145,7 @@ export async function getMaterialDetailRepository(
   return {
     material: {
       id: material.id,
+      subjectId: material.subject_id,
       topicId: material.topic_id,
       fileName: material.file_name,
       sourceType: material.source_type as Material["sourceType"],
@@ -155,11 +157,17 @@ export async function getMaterialDetailRepository(
       pageCount: material.page_count,
       createdAt: material.created_at,
     },
-    topic: {
-      id: topicResult.data.id,
-      subjectId: topicResult.data.subject_id,
-      name: topicResult.data.name,
-    },
+    topic: topicResult.data
+      ? {
+          id: topicResult.data.id,
+          subjectId: topicResult.data.subject_id,
+          name: topicResult.data.name,
+        }
+      : {
+          id: null,
+          subjectId: material.subject_id,
+          name: "No topic",
+        },
     subjectName: subject.name,
     pages,
     outline: outlineResult.data

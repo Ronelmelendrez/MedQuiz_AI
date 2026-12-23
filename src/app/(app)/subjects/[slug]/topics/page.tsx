@@ -3,11 +3,7 @@ import type { Metadata } from "next";
 import { redirect, notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Plus } from "lucide-react";
-import {
-  getMaterials,
-  getOutlines,
-  getPasteTextEnabled,
-} from "@/features/materials/server";
+import { getMaterials, getOutlines } from "@/features/materials/server";
 import {
   getSubjectWorkspaceBySlug,
   getWorkspaceTopics,
@@ -40,13 +36,11 @@ export default async function SubjectTopicsPage({
   const userId = data?.claims?.sub;
   if (typeof userId !== "string") redirect("/auth/login");
 
-  const [workspaceTopics, allMaterials, allOutlines, pasteTextEnabled] =
-    await Promise.all([
-      getWorkspaceTopics(subject.id),
-      getMaterials(userId),
-      getOutlines(userId),
-      getPasteTextEnabled(),
-    ]);
+  const [workspaceTopics, allMaterials, allOutlines] = await Promise.all([
+    getWorkspaceTopics(subject.id),
+    getMaterials(userId),
+    getOutlines(userId),
+  ]);
   const topics: TopicOverview[] = workspaceTopics.map((topic) => ({
     id: topic.id,
     subjectId: topic.subjectId,
@@ -57,8 +51,8 @@ export default async function SubjectTopicsPage({
     lastActivity: topic.lastActivity,
     lastQuizAt: topic.latestAttemptAt,
   }));
-  const materials = allMaterials.filter((material) =>
-    topics.some((topic) => topic.id === material.topicId),
+  const materials = allMaterials.filter(
+    (material) => material.subjectId === subject.id,
   );
   const outlines = allOutlines.filter((outline) =>
     materials.some((material) => material.id === outline.materialId),
@@ -68,8 +62,12 @@ export default async function SubjectTopicsPage({
     <section className="space-y-5">
       <div className="flex justify-end">
         <Button asChild>
-          <Link href="#subject-upload">
-            Upload material <Plus />
+          <Link
+            href={`/materials/new?${new URLSearchParams({
+              subject: subject.slug,
+            }).toString()}`}
+          >
+            Add material <Plus />
           </Link>
         </Button>
       </div>
@@ -78,7 +76,6 @@ export default async function SubjectTopicsPage({
         topics={topics}
         materials={materials}
         outlines={outlines}
-        pasteTextEnabled={pasteTextEnabled}
         showHeading={false}
       />
     </section>

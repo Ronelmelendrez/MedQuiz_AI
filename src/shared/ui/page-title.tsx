@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/library": "Subjects",
   "/subjects": "Subjects",
   "/generate": "Generate quiz",
+  "/materials/new": "Add material",
   "/admin/reports": "Reported questions",
 };
 

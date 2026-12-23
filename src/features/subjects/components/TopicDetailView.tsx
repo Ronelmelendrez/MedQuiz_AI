@@ -8,7 +8,6 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { PageHeader } from "@/shared/ui/page-header";
 import type { SubjectOverview, TopicOverview } from "../schemas/subject";
-import { createTopicAction } from "../actions/createTopic";
 
 function materialStatus(material: Material) {
   if (material.status === "ready" && material.reviewStatus !== "approved") {
@@ -34,18 +33,20 @@ export function TopicDetailView({
   materials,
   outlines,
   showHeading = true,
-  pasteTextEnabled = false,
 }: {
   subject: SubjectOverview;
   topic: TopicOverview;
   materials: Material[];
   outlines: MaterialOutline[];
   showHeading?: boolean;
-  pasteTextEnabled?: boolean;
 }) {
   const generateHref = `/generate?${new URLSearchParams({
     subjectId: subject.id,
     topicId: topic.id,
+  }).toString()}`;
+  const addMaterialHref = `/materials/new?${new URLSearchParams({
+    subject: subject.slug,
+    topic: topic.id,
   }).toString()}`;
 
   return (
@@ -54,12 +55,17 @@ export function TopicDetailView({
         <PageHeader
           title={topic.name}
           actions={
-            <Button asChild>
-              <Link href={generateHref}>
-                <Sparkles />
-                Generate quiz
-              </Link>
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild variant="outline">
+                <Link href={addMaterialHref}>Add material</Link>
+              </Button>
+              <Button asChild>
+                <Link href={generateHref}>
+                  <Sparkles />
+                  Generate quiz
+                </Link>
+              </Button>
+            </div>
           }
         />
       ) : (
@@ -72,12 +78,17 @@ export function TopicDetailView({
               {topic.materialCount} materials · {topic.readyCount} ready
             </p>
           </div>
-          <Button asChild>
-            <Link href={generateHref}>
-              <Sparkles />
-              Generate quiz
-            </Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={addMaterialHref}>Add material</Link>
+            </Button>
+            <Button asChild>
+              <Link href={generateHref}>
+                <Sparkles />
+                Generate quiz
+              </Link>
+            </Button>
+          </div>
         </header>
       )}
 
@@ -154,6 +165,9 @@ export function TopicDetailView({
             <p className="mt-1 text-sm text-muted-foreground">
               Upload a PDF, DOCX, or PPTX to start studying.
             </p>
+            <Button asChild size="sm" className="mt-4">
+              <Link href={addMaterialHref}>Add material</Link>
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -164,9 +178,9 @@ export function TopicDetailView({
         materials={materials}
         outlines={outlines}
         subjectId={subject.id}
+        subjectSlug={subject.slug}
         topics={[{ id: topic.id, name: topic.name }]}
-        createTopic={createTopicAction}
-        pasteTextEnabled={pasteTextEnabled}
+        linkOnly
       />
     </section>
   );

@@ -217,15 +217,12 @@ export function QuizConfigForm({
     () =>
       materials.filter((material) => {
         if (material.status !== "ready") return false;
-        const materialTopic = topics.find(
-          (topic) => topic.id === material.topicId,
-        );
         return (
-          materialTopic?.subjectId === subjectId &&
-          (topicId === null || materialTopic.id === topicId)
+          material.subjectId === subjectId &&
+          (topicId === null || material.topicId === topicId)
         );
       }),
-    [materials, topics, subjectId, topicId],
+    [materials, subjectId, topicId],
   );
   const effectiveSourceMaterialId = studyMaterials.some(
     (material) => material.id === sourceMaterialId,
@@ -439,9 +436,7 @@ export function QuizConfigForm({
             }
             onClick={saveConfig}
           >
-            {isPending
-              ? "Preparing quiz..."
-              : `Generate ${count} questions`}
+            {isPending ? "Preparing quiz..." : `Generate ${count} questions`}
             {!isPending && <ArrowRight />}
           </Button>
           <Button variant="outline" asChild>

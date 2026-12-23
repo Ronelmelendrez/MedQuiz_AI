@@ -12,7 +12,8 @@ import {
 import { normalizePastedText } from "../services/material";
 
 const createTextInputSchema = z.object({
-  topicId: z.string().uuid(),
+  subjectId: z.string().uuid(),
+  topicId: z.string().uuid().nullable(),
   title: z.string(),
   text: z.string().max(MAX_PASTED_TEXT_LENGTH),
   allowDuplicate: z.boolean().optional().default(false),
@@ -106,14 +107,24 @@ export async function createTextMaterialAction(
   }
 
   const sourceSha256 = createHash("sha256").update(text, "utf8").digest("hex");
-  const { data, error } = await supabase.rpc("create_text_material_job", {
-    p_request_id: randomUUID(),
-    p_topic_id: parsed.data.topicId,
-    p_title: parsed.data.title,
-    p_raw_text: text,
-    p_source_sha256: sourceSha256,
-    p_allow_duplicate: rawInput.data.allowDuplicate,
-  });
+  const requestId = randomUUID();
+  const { data, error } = parsed.data.topicId
+    ? await supabase.rpc("create_text_material_job", {
+        p_request_id: requestId,
+        p_topic_id: parsed.data.topicId,
+        p_title: parsed.data.title,
+        p_raw_text: text,
+        p_source_sha256: sourceSha256,
+        p_allow_duplicate: rawInput.data.allowDuplicate,
+      })
+    : await supabase.rpc("create_unassigned_text_material_job", {
+        p_request_id: requestId,
+        p_subject_id: parsed.data.subjectId,
+        p_title: parsed.data.title,
+        p_raw_text: text,
+        p_source_sha256: sourceSha256,
+        p_allow_duplicate: rawInput.data.allowDuplicate,
+      });
 
   if (error) {
     return {

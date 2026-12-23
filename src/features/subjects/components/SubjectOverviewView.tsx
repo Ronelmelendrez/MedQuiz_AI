@@ -44,6 +44,17 @@ export function SubjectOverviewView({
             } review based on your latest submitted answers.`
           : "You’re all caught up. Review topics and quiz activity for this subject here."}
       </p>
+      <div className="flex justify-end">
+        <Button asChild>
+          <Link
+            href={`/materials/new?${new URLSearchParams({
+              subject: subject.slug,
+            }).toString()}`}
+          >
+            Add material
+          </Link>
+        </Button>
+      </div>
 
       <Card>
         <CardContent className="grid divide-y p-0 sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
@@ -138,8 +149,12 @@ export function SubjectOverviewView({
                 No topics yet. Add a topic to organize materials and quizzes.
               </p>
               <Button asChild size="sm" variant="outline">
-                <Link href={`/subjects/${subject.slug}/topics`}>
-                  Open topics
+                <Link
+                  href={`/materials/new?${new URLSearchParams({
+                    subject: subject.slug,
+                  }).toString()}`}
+                >
+                  Add material
                 </Link>
               </Button>
             </CardContent>

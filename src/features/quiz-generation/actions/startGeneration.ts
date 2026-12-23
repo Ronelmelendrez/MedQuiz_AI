@@ -200,6 +200,17 @@ async function processGenerationJob(
     if (!approvedSources.ok) {
       throw new Error(approvedSources.error.message);
     }
+    if (
+      [...approvedSources.value.values()].some(
+        (material) =>
+          material.subjectId !== config.subject_id ||
+          (config.topic_id !== null && material.topicId !== config.topic_id),
+      )
+    ) {
+      throw new Error(
+        "A selected material no longer belongs to this quiz configuration.",
+      );
+    }
 
     const activeChunkSetIds = new Map(
       [...approvedSources.value.values()].map((material) => [

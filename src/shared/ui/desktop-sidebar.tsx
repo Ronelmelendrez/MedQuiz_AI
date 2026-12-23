@@ -6,8 +6,10 @@ import { SignOutButton } from "@/features/auth";
 import { BrandLink, BrandMark } from "@/shared/ui/brand";
 import { MainNav } from "@/shared/ui/main-nav";
 import { SidebarSubjects } from "@/shared/ui/sidebar-subjects";
+import { Button } from "@/shared/ui/button";
 import { UserChip } from "@/shared/ui/user-chip";
 import { cn } from "@/shared/lib/utils";
+import { Plus } from "lucide-react";
 
 export function DesktopSidebar({
   email,
@@ -59,6 +61,20 @@ export function DesktopSidebar({
         )}
         aria-label="Sidebar"
       >
+        <Button
+          asChild
+          className={cn(
+            "mb-4 w-full justify-start bg-primary/10 text-primary hover:bg-primary/15",
+            collapsed && "justify-center px-0",
+          )}
+          aria-label="Add material"
+          title={collapsed ? "Add material" : undefined}
+        >
+          <Link href="/materials/new">
+            <Plus />
+            {!collapsed && "Add material"}
+          </Link>
+        </Button>
         {!collapsed && (
           <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Study

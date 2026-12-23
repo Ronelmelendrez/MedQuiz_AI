@@ -152,6 +152,9 @@ export function DashboardView({ data }: { data: DashboardData }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" asChild>
+            <Link href="/materials/new">Add material</Link>
+          </Button>
+          <Button variant="outline" asChild>
             <Link href="/subjects">Browse subjects</Link>
           </Button>
           <Button asChild>
@@ -204,8 +207,8 @@ export function DashboardView({ data }: { data: DashboardData }) {
               <EmptyState
                 icon={Sparkles}
                 message="Your activity will show here after your first completed quiz."
-                actionHref="/generate"
-                actionLabel="Generate your first quiz"
+                actionHref="/materials/new"
+                actionLabel="Add material"
               />
             ) : (
               <ol

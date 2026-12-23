@@ -1,7 +1,6 @@
 import { cache } from "react";
 import { createClient } from "@/server/supabase/server";
 import type { SubjectOverview } from "../schemas/subject";
-import { getSubjectSummaries } from "./getSubjectWorkspace";
 
 async function getSubjectOverviewImpl(): Promise<SubjectOverview[]> {
   const supabase = await createClient();
@@ -30,7 +29,7 @@ async function getSubjectOverviewImpl(): Promise<SubjectOverview[]> {
 export const getSubjectOverview = cache(getSubjectOverviewImpl);
 
 export async function getSidebarSubjects(): Promise<SubjectOverview[]> {
-  const subjects = await getSubjectSummaries();
+  const subjects = await getSubjectOverview();
   return subjects
     .filter((subject) => subject.materialCount > 0)
     .slice(0, 6)

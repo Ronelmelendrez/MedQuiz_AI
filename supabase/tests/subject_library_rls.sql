@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap;
 
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email)
 values
@@ -32,6 +32,12 @@ values
     '33333333-3333-4333-8333-333333333334',
     'Destination topic',
     '33333333-3333-4333-8333-333333333333'
+  ),
+  (
+    '33333333-3333-4333-8333-333333333339',
+    '33333333-3333-4333-8333-333333333334',
+    'Unassigned topic',
+    '33333333-3333-4333-8333-333333333333'
   )
 on conflict (id) do nothing;
 
@@ -46,6 +52,20 @@ values (
   'application/pdf',
   1024,
   '33333333-3333-4333-8333-333333333333/preserved.pdf'
+)
+on conflict (id) do nothing;
+
+insert into public.materials (
+  id, user_id, topic_id, file_name, content_type, byte_size, storage_path
+)
+values (
+  '33333333-3333-4333-8333-333333333340',
+  '33333333-3333-4333-8333-333333333333',
+  '33333333-3333-4333-8333-333333333339',
+  'unassigned.pdf',
+  'application/pdf',
+  1024,
+  '33333333-3333-4333-8333-333333333333/unassigned.pdf'
 )
 on conflict (id) do nothing;
 
@@ -149,6 +169,26 @@ select ok(
       and topic_deleted
   ),
   'quiz history stays and is marked as a deleted-topic config'
+);
+
+select is(
+  public.delete_topic_move_materials(
+    '33333333-3333-4333-8333-333333333339',
+    null
+  ),
+  1,
+  'topic deletion can move materials to No topic'
+);
+
+select ok(
+  exists (
+    select 1
+    from public.materials
+    where id = '33333333-3333-4333-8333-333333333340'
+      and topic_id is null
+      and subject_id = '33333333-3333-4333-8333-333333333334'
+  ),
+  'unassigned materials retain their subject'
 );
 
 select set_config(

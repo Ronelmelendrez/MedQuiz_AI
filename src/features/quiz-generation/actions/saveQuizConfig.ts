@@ -74,13 +74,20 @@ export async function saveQuizConfigAction(
   const materialsById = materialSources.value;
 
   const topicIds = [
-    ...new Set([...materialsById.values()].map((material) => material.topicId)),
+    ...new Set(
+      [...materialsById.values()].flatMap((material) =>
+        material.topicId ? [material.topicId] : [],
+      ),
+    ),
   ];
-  const { data: sourceTopics, error: topicsError } = await supabase
-    .from("topics")
-    .select("id,subject_id")
-    .eq("user_id", userId)
-    .in("id", topicIds);
+  const { data: sourceTopics, error: topicsError } =
+    topicIds.length > 0
+      ? await supabase
+          .from("topics")
+          .select("id,subject_id")
+          .eq("user_id", userId)
+          .in("id", topicIds)
+      : { data: [], error: null };
 
   if (topicsError) {
     return {
@@ -105,11 +112,12 @@ export async function saveQuizConfigAction(
       };
     }
 
-    const materialTopic = topicsById.get(material.topicId);
     if (
-      !materialTopic ||
-      materialTopic.subject_id !== parsed.data.subjectId ||
-      (parsed.data.topicId && materialTopic.id !== parsed.data.topicId)
+      material.subjectId !== parsed.data.subjectId ||
+      (material.topicId !== null &&
+        topicsById.get(material.topicId)?.subject_id !==
+          parsed.data.subjectId) ||
+      (parsed.data.topicId && material.topicId !== parsed.data.topicId)
     ) {
       return {
         ok: false,

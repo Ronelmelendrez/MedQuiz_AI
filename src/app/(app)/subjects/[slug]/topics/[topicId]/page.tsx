@@ -2,11 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { z } from "zod";
-import {
-  getMaterials,
-  getOutlines,
-  getPasteTextEnabled,
-} from "@/features/materials/server";
+import { getMaterials, getOutlines } from "@/features/materials/server";
 import {
   getSubjectWorkspaceBySlug,
   getWorkspaceTopics,
@@ -39,13 +35,11 @@ export default async function SubjectTopicPage({
   const userId = data?.claims?.sub;
   if (typeof userId !== "string") redirect("/auth/login");
 
-  const [workspaceTopics, allMaterials, allOutlines, pasteTextEnabled] =
-    await Promise.all([
-      getWorkspaceTopics(subject.id),
-      getMaterials(userId),
-      getOutlines(userId),
-      getPasteTextEnabled(),
-    ]);
+  const [workspaceTopics, allMaterials, allOutlines] = await Promise.all([
+    getWorkspaceTopics(subject.id),
+    getMaterials(userId),
+    getOutlines(userId),
+  ]);
   const workspaceTopic = workspaceTopics.find((topic) => topic.id === topicId);
   if (!workspaceTopic) notFound();
 
@@ -71,7 +65,6 @@ export default async function SubjectTopicPage({
       }}
       materials={materials}
       outlines={outlines}
-      pasteTextEnabled={pasteTextEnabled}
       showHeading={false}
     />
   );

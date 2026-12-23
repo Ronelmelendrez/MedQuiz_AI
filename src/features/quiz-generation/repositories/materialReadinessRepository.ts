@@ -4,7 +4,8 @@ import { isMaterialGenerationReady } from "../services/material-readiness";
 
 export type ApprovedSourceMaterial = {
   id: string;
-  topicId: string;
+  subjectId: string;
+  topicId: string | null;
   pageCount: number | null;
   activeChunkSetId: string;
 };
@@ -21,7 +22,9 @@ export async function getApprovedMaterialSourcesRepository(
 
   const { data: materials, error: materialsError } = await supabase
     .from("materials")
-    .select("id,topic_id,status,page_count,review_status,active_chunk_set_id")
+    .select(
+      "id,subject_id,topic_id,status,page_count,review_status,active_chunk_set_id",
+    )
     .eq("user_id", userId)
     .in("id", uniqueMaterialIds);
 
@@ -100,6 +103,7 @@ export async function getApprovedMaterialSourcesRepository(
 
     approvedMaterials.set(material.id, {
       id: material.id,
+      subjectId: material.subject_id,
       topicId: material.topic_id,
       pageCount: material.page_count,
       activeChunkSetId: material.active_chunk_set_id,

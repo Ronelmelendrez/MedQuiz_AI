@@ -9,7 +9,8 @@ export const MATERIAL_CONTENT_TYPES = [
 ] as const;
 
 export const textMaterialSchema = z.object({
-  topicId: z.string().uuid(),
+  subjectId: z.string().uuid(),
+  topicId: z.string().uuid().nullable(),
   title: z.string().trim().min(1, "Enter a title.").max(120),
   text: z
     .string()
@@ -23,7 +24,8 @@ export const textMaterialSchema = z.object({
 
 export const materialUploadSchema = z
   .object({
-    topicId: z.string().uuid(),
+    subjectId: z.string().uuid(),
+    topicId: z.string().uuid().nullable(),
     fileName: z
       .string()
       .trim()
@@ -88,7 +90,8 @@ export type MaterialPage = {
 
 export type Material = {
   id: string;
-  topicId: string;
+  subjectId: string;
+  topicId: string | null;
   fileName: string;
   sourceType: "file" | "text";
   contentType: string;

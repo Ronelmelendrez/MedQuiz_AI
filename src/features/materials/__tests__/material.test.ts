@@ -278,6 +278,7 @@ describe("material upload service", () => {
 
   it("validates pasted text content and its maximum length", () => {
     const base = {
+      subjectId: "dc31698e-6019-4ec8-9d8b-1ef2cc921754",
       topicId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
       title: "Cardiac cycle notes",
     };
@@ -297,10 +298,18 @@ describe("material upload service", () => {
     expect(
       textMaterialSchema.safeParse({ ...base, text: "Valid notes" }).success,
     ).toBe(true);
+    expect(
+      textMaterialSchema.safeParse({
+        ...base,
+        topicId: null,
+        text: "Notes without a topic",
+      }).success,
+    ).toBe(true);
   });
 
   it("validates material metadata", () => {
     const result = validateMaterialInput({
+      subjectId: "dc31698e-6019-4ec8-9d8b-1ef2cc921754",
       topicId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
       fileName: "lecture.pdf",
       contentType: "application/pdf",
@@ -308,5 +317,14 @@ describe("material upload service", () => {
     });
 
     expect(result.success).toBe(true);
+    expect(
+      validateMaterialInput({
+        subjectId: "dc31698e-6019-4ec8-9d8b-1ef2cc921754",
+        topicId: null,
+        fileName: "lecture.pdf",
+        contentType: "application/pdf",
+        byteSize: 1024,
+      }).success,
+    ).toBe(true);
   });
 });

@@ -1,3 +1,4 @@
+export { AddMaterialForm } from "./components/AddMaterialForm";
 export { MaterialUploadZone } from "./components/MaterialUploadZone";
 export { MaterialDetailView } from "./components/MaterialDetailView";
 export { MaterialReader } from "./components/MaterialReader";

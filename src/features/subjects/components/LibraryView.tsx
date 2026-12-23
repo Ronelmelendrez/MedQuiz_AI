@@ -157,8 +157,11 @@ export function LibraryView({
     null;
   const selectedTopicMaterials = selectedTopic
     ? materials.filter((material) => material.topicId === selectedTopic.id)
-    : [];
-  const materialCounts = new Map<string, number>();
+    : materials.filter(
+        (material) =>
+          material.subjectId === selectedSubjectId && material.topicId === null,
+      );
+  const materialCounts = new Map<string | null, number>();
   for (const material of materials) {
     materialCounts.set(
       material.topicId,

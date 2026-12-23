@@ -19,18 +19,23 @@ export function SubjectLibraryView({
       <PageHeader
         title="Subjects"
         actions={
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() =>
-              document
-                .getElementById("add-custom-subject")
-                ?.scrollIntoView({ behavior: "smooth", block: "center" })
-            }
-          >
-            <Plus />
-            Add subject
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href="/materials/new">Add material</Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() =>
+                document
+                  .getElementById("add-custom-subject")
+                  ?.scrollIntoView({ behavior: "smooth", block: "center" })
+              }
+            >
+              <Plus />
+              Add subject
+            </Button>
+          </div>
         }
       />
       <p className="-mt-3 max-w-2xl text-muted-foreground">
@@ -47,6 +52,9 @@ export function SubjectLibraryView({
               Add a custom subject or open a subject to start organizing your
               study activity.
             </p>
+            <Button asChild size="sm">
+              <Link href="/materials/new">Add material</Link>
+            </Button>
           </CardContent>
         </Card>
       ) : (

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, FileText, Trash2, Upload } from "lucide-react";
+import { ArrowRight, FileText, Plus, Trash2, Upload } from "lucide-react";
 import { createClient } from "@/shared/lib/supabase/client";
 import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
@@ -38,8 +38,11 @@ type MaterialUploadZoneProps = {
   materials: Material[];
   outlines: MaterialOutline[];
   subjectId?: string;
+  subjectSlug?: string;
   topics?: Array<{ id: string; name: string }>;
   pasteTextEnabled?: boolean;
+  linkOnly?: boolean;
+  showTopicPicker?: boolean;
   createTopic?: (input: {
     subjectId: string;
     name: string;
@@ -52,8 +55,11 @@ export function MaterialUploadZone({
   materials,
   outlines,
   subjectId,
+  subjectSlug,
   topics,
   pasteTextEnabled = false,
+  linkOnly = false,
+  showTopicPicker = false,
   createTopic,
 }: MaterialUploadZoneProps) {
   const router = useRouter();
@@ -72,15 +78,20 @@ export function MaterialUploadZone({
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [selectedTopicId, setSelectedTopicId] = useState(
-    topicId || topics?.[0]?.id || "__new_topic__",
+    topicId || topics?.[0]?.id || (linkOnly ? "__no_topic__" : "__new_topic__"),
   );
   const [newTopicName, setNewTopicName] = useState("");
 
   const isNewTopic = selectedTopicId === "__new_topic__";
-  const effectiveTopicId = isNewTopic ? "" : selectedTopicId;
+  const isNoTopic = selectedTopicId === "__no_topic__";
+  const effectiveTopicId = isNewTopic ? "" : isNoTopic ? null : selectedTopicId;
   const selectedTopicName =
     topics?.find((topic) => topic.id === selectedTopicId)?.name ??
-    (isNewTopic ? newTopicName || "New topic" : topicName);
+    (isNewTopic
+      ? newTopicName || "New topic"
+      : isNoTopic
+        ? "No topic"
+        : topicName);
   const visibleMaterials = materials.filter(
     (material) => material.topicId === effectiveTopicId,
   );
@@ -92,11 +103,14 @@ export function MaterialUploadZone({
     if (
       topics &&
       selectedTopicId !== "__new_topic__" &&
+      selectedTopicId !== "__no_topic__" &&
       !topics.some((topic) => topic.id === selectedTopicId)
     ) {
-      setSelectedTopicId(topics[0]?.id ?? "__new_topic__");
+      setSelectedTopicId(
+        topics[0]?.id ?? (linkOnly ? "__no_topic__" : "__new_topic__"),
+      );
     }
-  }, [selectedTopicId, topics]);
+  }, [linkOnly, selectedTopicId, topics]);
 
   async function resolvePasteTopic(title: string): Promise<Result<string>> {
     if (subjectId && isNewTopic && createTopic) {
@@ -161,11 +175,21 @@ export function MaterialUploadZone({
     if (status === "ready" && reviewStatus !== "approved") {
       return "bg-flag/10 text-flag";
     }
+
     if (status === "ready") return "bg-correct/10 text-correct";
     if (status === "failed") return "bg-destructive/10 text-destructive";
     if (status === "parsing") return "bg-flag/10 text-flag";
     return "bg-muted text-muted-foreground";
   }
+
+  const addMaterialParams = new URLSearchParams();
+  if (subjectSlug) addMaterialParams.set("subject", subjectSlug);
+  if (isNoTopic) addMaterialParams.set("topic", "none");
+  else if (effectiveTopicId) addMaterialParams.set("topic", effectiveTopicId);
+  const addMaterialQuery = addMaterialParams.toString();
+  const addMaterialHref = addMaterialQuery
+    ? `/materials/new?${addMaterialQuery}`
+    : "/materials/new";
 
   async function uploadFile(file: File) {
     setError(null);
@@ -215,6 +239,7 @@ export function MaterialUploadZone({
 
     const prepared = await createSignedMaterialUploadAction({
       requestId: crypto.randomUUID(),
+      subjectId: subjectId ?? "",
       topicId: uploadTopicId,
       fileName: file.name,
       contentType,
@@ -318,12 +343,20 @@ export function MaterialUploadZone({
               </Badge>
             </div>
             <CardDescription className="mt-1">
-              Add and organize source material for this topic.
+              Add and organize materials for this selection.
             </CardDescription>
+            {linkOnly && (
+              <Button asChild size="sm" variant="outline" className="mt-3">
+                <Link href={addMaterialHref}>
+                  <Plus />
+                  Add material
+                </Link>
+              </Button>
+            )}
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          {subjectId && topics && (
+          {subjectId && topics && showTopicPicker && (
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-2">
                 <Label htmlFor="upload-topic">Topic</Label>
@@ -336,12 +369,15 @@ export function MaterialUploadZone({
                   }}
                   className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
+                  <option value="__no_topic__">No topic</option>
                   {topics.map((topic) => (
                     <option key={topic.id} value={topic.id}>
                       {topic.name}
                     </option>
                   ))}
-                  <option value="__new_topic__">Create a new topic</option>
+                  {!linkOnly && (
+                    <option value="__new_topic__">Create a new topic</option>
+                  )}
                 </select>
               </div>
               {isNewTopic && (
@@ -359,123 +395,128 @@ export function MaterialUploadZone({
               )}
             </div>
           )}
-          {pasteTextEnabled && (
-            <div
-              role="tablist"
-              aria-label="Add material"
-              className="flex border-b"
-            >
-              {(["upload", "paste"] as const).map((tab) => (
-                <button
-                  key={tab}
-                  ref={(element) => {
-                    tabRefs.current[tab] = element;
-                  }}
-                  id={`material-tab-${tab}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === tab}
-                  aria-controls={`material-panel-${tab}`}
-                  tabIndex={activeTab === tab ? 0 : -1}
-                  onClick={() => setActiveTab(tab)}
-                  onKeyDown={(event) => handleTabKeyDown(event, tab)}
-                  className={`min-h-10 border-b-2 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
-                    activeTab === tab
-                      ? "border-primary text-primary"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
-                  }`}
+          {!linkOnly && (
+            <>
+              {pasteTextEnabled && (
+                <div
+                  role="tablist"
+                  aria-label="Add material"
+                  className="flex border-b"
                 >
-                  {tab === "upload" ? "Upload file" : "Paste text"}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div
-            id="material-panel-upload"
-            role={pasteTextEnabled ? "tabpanel" : undefined}
-            aria-labelledby={
-              pasteTextEnabled ? "material-tab-upload" : undefined
-            }
-            tabIndex={pasteTextEnabled ? 0 : undefined}
-            hidden={pasteTextEnabled && activeTab !== "upload"}
-          >
-            <div
-              role="button"
-              tabIndex={0}
-              aria-label={`Upload material for ${selectedTopicName}`}
-              onClick={() => inputRef.current?.click()}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  inputRef.current?.click();
-                }
-              }}
-              onDragEnter={(event) => {
-                event.preventDefault();
-                setDragging(true);
-              }}
-              onDragOver={(event) => event.preventDefault()}
-              onDragLeave={() => setDragging(false)}
-              onDrop={(event) => {
-                event.preventDefault();
-                setDragging(false);
-                handleFiles(event.dataTransfer.files);
-              }}
-              className={cn(
-                "flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                dragging
-                  ? "border-primary bg-primary/5"
-                  : "border-border bg-muted/30 hover:border-primary hover:bg-muted/50",
+                  {(["upload", "paste"] as const).map((tab) => (
+                    <button
+                      key={tab}
+                      ref={(element) => {
+                        tabRefs.current[tab] = element;
+                      }}
+                      id={`material-tab-${tab}`}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeTab === tab}
+                      aria-controls={`material-panel-${tab}`}
+                      tabIndex={activeTab === tab ? 0 : -1}
+                      onClick={() => setActiveTab(tab)}
+                      onKeyDown={(event) => handleTabKeyDown(event, tab)}
+                      className={`min-h-10 border-b-2 px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                        activeTab === tab
+                          ? "border-primary text-primary"
+                          : "border-transparent text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {tab === "upload" ? "Upload file" : "Paste text"}
+                    </button>
+                  ))}
+                </div>
               )}
-            >
-              <span
-                aria-hidden="true"
-                className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-card text-primary shadow-sm"
+
+              <div
+                id="material-panel-upload"
+                role={pasteTextEnabled ? "tabpanel" : undefined}
+                aria-labelledby={
+                  pasteTextEnabled ? "material-tab-upload" : undefined
+                }
+                tabIndex={pasteTextEnabled ? 0 : undefined}
+                hidden={pasteTextEnabled && activeTab !== "upload"}
               >
-                <Upload className="h-4 w-4" />
-              </span>
-              <p className="font-medium">Drop a PDF, DOCX, or PPTX here</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Or select a file · Maximum 50 MB
-              </p>
-              {stage && (
-                <p
-                  className="mt-3 font-mono text-xs text-primary"
-                  role="status"
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Upload material for ${selectedTopicName}`}
+                  onClick={() => inputRef.current?.click()}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      inputRef.current?.click();
+                    }
+                  }}
+                  onDragEnter={(event) => {
+                    event.preventDefault();
+                    setDragging(true);
+                  }}
+                  onDragOver={(event) => event.preventDefault()}
+                  onDragLeave={() => setDragging(false)}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragging(false);
+                    handleFiles(event.dataTransfer.files);
+                  }}
+                  className={cn(
+                    "flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed px-6 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    dragging
+                      ? "border-primary bg-primary/5"
+                      : "border-border bg-muted/30 hover:border-primary hover:bg-muted/50",
+                  )}
                 >
-                  {stage}
+                  <span
+                    aria-hidden="true"
+                    className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-card text-primary shadow-sm"
+                  >
+                    <Upload className="h-4 w-4" />
+                  </span>
+                  <p className="font-medium">Drop a PDF, DOCX, or PPTX here</p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Or select a file · Maximum 50 MB
+                  </p>
+                  {stage && (
+                    <p
+                      className="mt-3 font-mono text-xs text-primary"
+                      role="status"
+                    >
+                      {stage}
+                    </p>
+                  )}
+                  <input
+                    ref={inputRef}
+                    type="file"
+                    accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
+                    className="hidden"
+                    onChange={(event) => handleFiles(event.target.files)}
+                  />
+                </div>
+              </div>
+
+              {pasteTextEnabled && (
+                <div
+                  id="material-panel-paste"
+                  role="tabpanel"
+                  aria-labelledby="material-tab-paste"
+                  tabIndex={0}
+                  hidden={activeTab !== "paste"}
+                >
+                  <PasteTextForm
+                    subjectId={subjectId ?? ""}
+                    defaultTitle={topicName}
+                    resolveTopic={resolvePasteTopic}
+                  />
+                </div>
+              )}
+
+              {error && (
+                <p className="text-sm text-destructive" role="alert">
+                  {error}
                 </p>
               )}
-              <input
-                ref={inputRef}
-                type="file"
-                accept=".pdf,.docx,.pptx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation"
-                className="hidden"
-                onChange={(event) => handleFiles(event.target.files)}
-              />
-            </div>
-          </div>
-
-          {pasteTextEnabled && (
-            <div
-              id="material-panel-paste"
-              role="tabpanel"
-              aria-labelledby="material-tab-paste"
-              tabIndex={0}
-              hidden={activeTab !== "paste"}
-            >
-              <PasteTextForm
-                defaultTitle={topicName}
-                resolveTopic={resolvePasteTopic}
-              />
-            </div>
-          )}
-
-          {error && (
-            <p className="text-sm text-destructive" role="alert">
-              {error}
-            </p>
+            </>
           )}
 
           {visibleMaterials.length > 0 ? (

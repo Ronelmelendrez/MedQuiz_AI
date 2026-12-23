@@ -16,6 +16,9 @@ import { HeaderSearch } from "@/features/search";
 import { RealtimeNotifications } from "./realtime-notifications";
 import { ToastViewport } from "@/shared/ui/toast-viewport";
 import { getSidebarSubjects } from "@/features/subjects";
+import { Button } from "@/shared/ui/button";
+import { Plus } from "lucide-react";
+import Link from "next/link";
 
 export const instant = false;
 
@@ -43,13 +46,9 @@ async function AuthenticatedApp({
   };
   const email = claims.email ?? null;
   const name =
-    claims.user_metadata?.full_name ??
-    claims.user_metadata?.name ??
-    null;
+    claims.user_metadata?.full_name ?? claims.user_metadata?.name ?? null;
   const avatarUrl =
-    claims.user_metadata?.avatar_url ??
-    claims.user_metadata?.picture ??
-    null;
+    claims.user_metadata?.avatar_url ?? claims.user_metadata?.picture ?? null;
   const userId = data.claims.sub;
   if (typeof userId !== "string") {
     redirect("/auth/login");
@@ -88,6 +87,12 @@ async function AuthenticatedApp({
           <BrandLink className="lg:hidden" />
           <PageTitle />
           <LibraryAppBreadcrumb />
+          <Button asChild size="sm" className="ml-auto lg:hidden">
+            <Link href="/materials/new">
+              <Plus />
+              Add material
+            </Link>
+          </Button>
           <HeaderSearch className="md:ml-auto" />
           <div className="ml-auto shrink-0 md:ml-0">
             <ThemeToggle />

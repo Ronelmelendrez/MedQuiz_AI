@@ -111,45 +111,53 @@ export async function getLibraryBreadcrumbAction(
 
   const { data: material, error: materialError } = await supabase
     .from("materials")
-    .select("id,file_name,topic_id")
+    .select("id,file_name,subject_id,topic_id")
     .eq("id", segments[1])
     .maybeSingle();
 
   if (materialError) return failure();
-  if (!material?.topic_id) return { ok: true, value: [] };
-
-  const { data: topic, error: topicError } = await supabase
-    .from("topics")
-    .select("id,name,subject_id")
-    .eq("id", material.topic_id)
-    .maybeSingle();
-
-  if (topicError) return failure();
-  if (!topic) return { ok: true, value: [] };
+  if (!material) return { ok: true, value: [] };
 
   const { data: subject, error: subjectError } = await supabase
     .from("subjects")
     .select("name,slug")
-    .eq("id", topic.subject_id)
+    .eq("id", material.subject_id)
     .maybeSingle();
 
   if (subjectError) return failure();
   if (!subject) return { ok: true, value: [] };
 
+  const items: BreadcrumbItem[] = [
+    { label: "Subjects", href: "/subjects" },
+    { label: subject.name, href: `/subjects/${subject.slug}` },
+  ];
+
+  if (material.topic_id) {
+    const { data: topic, error: topicError } = await supabase
+      .from("topics")
+      .select("id,name")
+      .eq("id", material.topic_id)
+      .eq("subject_id", material.subject_id)
+      .maybeSingle();
+
+    if (topicError) return failure();
+    if (topic) {
+      items.push(
+        { label: "Topics", href: `/subjects/${subject.slug}/topics` },
+        {
+          label: topic.name,
+          href: `/subjects/${subject.slug}/topics/${topic.id}`,
+        },
+      );
+    } else {
+      items.push({ label: "No topic" });
+    }
+  } else {
+    items.push({ label: "No topic" });
+  }
+
   return {
     ok: true,
-    value: [
-      { label: "Subjects", href: "/subjects" },
-      { label: subject.name, href: `/subjects/${subject.slug}` },
-      {
-        label: "Topics",
-        href: `/subjects/${subject.slug}/topics`,
-      },
-      {
-        label: topic.name,
-        href: `/subjects/${subject.slug}/topics/${topic.id}`,
-      },
-      { label: material.file_name, truncate: true },
-    ],
+    value: [...items, { label: material.file_name, truncate: true }],
   };
 }

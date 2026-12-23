@@ -23,7 +23,7 @@ import { MaterialReader } from "./MaterialReader";
 type MaterialDetailViewProps = {
   material: Material;
   topic: {
-    id: string;
+    id: string | null;
     subjectId: string;
     name: string;
   };
@@ -58,11 +58,12 @@ export function MaterialDetailView({
     material.status === "ready" && material.reviewStatus === "approved";
   const canGenerate =
     isApproved && outline?.status === "confirmed" && selectedSections > 0;
-  const generateHref = `/generate?${new URLSearchParams({
+  const generateParams = new URLSearchParams({
     subjectId: topic.subjectId,
-    topicId: topic.id,
     materialId: material.id,
-  }).toString()}`;
+  });
+  if (topic.id) generateParams.set("topicId", topic.id);
+  const generateHref = `/generate?${generateParams.toString()}`;
 
   return (
     <section className="space-y-6">

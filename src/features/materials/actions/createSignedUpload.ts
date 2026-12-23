@@ -59,18 +59,25 @@ export async function createSignedMaterialUploadAction(
   }
 
   const extension = parsed.data.fileName.split(".").pop()?.toLowerCase();
-  const requestedPath = `${userId}/${parsed.data.topicId}/${parsed.data.requestId}.${extension}`;
-  const { data: jobData, error: jobError } = await supabase.rpc(
-    "create_material_upload_job",
-    {
-      p_request_id: parsed.data.requestId,
-      p_topic_id: parsed.data.topicId,
-      p_file_name: parsed.data.fileName,
-      p_content_type: parsed.data.contentType,
-      p_byte_size: parsed.data.byteSize,
-      p_storage_path: requestedPath,
-    },
-  );
+  const requestedFolder = parsed.data.topicId ?? "no-topic";
+  const requestedPath = `${userId}/${requestedFolder}/${parsed.data.requestId}.${extension}`;
+  const { data: jobData, error: jobError } = parsed.data.topicId
+    ? await supabase.rpc("create_material_upload_job", {
+        p_request_id: parsed.data.requestId,
+        p_topic_id: parsed.data.topicId,
+        p_file_name: parsed.data.fileName,
+        p_content_type: parsed.data.contentType,
+        p_byte_size: parsed.data.byteSize,
+        p_storage_path: requestedPath,
+      })
+    : await supabase.rpc("create_unassigned_material_upload_job", {
+        p_request_id: parsed.data.requestId,
+        p_subject_id: parsed.data.subjectId,
+        p_file_name: parsed.data.fileName,
+        p_content_type: parsed.data.contentType,
+        p_byte_size: parsed.data.byteSize,
+        p_storage_path: requestedPath,
+      });
 
   if (jobError) {
     return {

@@ -180,34 +180,26 @@ function TopicActions({
                 ? "This removes the topic only. Your files and questions stay."
                 : `This topic has ${topic.materialCount} ${
                     topic.materialCount === 1 ? "file" : "files"
-                  }. Choose another topic in this subject to move them to. Files, questions, and exam history will be kept.`}
+                  }. Move them to another topic or leave them under No topic. Files, questions, and exam history will be kept.`}
             </p>
             {topic.materialCount > 0 && (
               <div className="mt-4 grid gap-2">
                 <Label htmlFor={`destination-${topic.id}`}>Move files to</Label>
-                {destinations.length > 0 ? (
-                  <select
-                    id={`destination-${topic.id}`}
-                    value={destinationTopicId}
-                    onChange={(event) =>
-                      setDestinationTopicId(event.target.value)
-                    }
-                    className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <option value="" disabled>
-                      Choose a topic
+                <select
+                  id={`destination-${topic.id}`}
+                  value={destinationTopicId}
+                  onChange={(event) =>
+                    setDestinationTopicId(event.target.value)
+                  }
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">No topic</option>
+                  {destinations.map((destination) => (
+                    <option key={destination.id} value={destination.id}>
+                      {destination.name}
                     </option>
-                    {destinations.map((destination) => (
-                      <option key={destination.id} value={destination.id}>
-                        {destination.name}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    Add another topic in this subject before deleting this one.
-                  </p>
-                )}
+                  ))}
+                </select>
               </div>
             )}
             {error && (
@@ -230,11 +222,7 @@ function TopicActions({
               <Button
                 type="button"
                 variant="destructive"
-                disabled={
-                  pending ||
-                  (topic.materialCount > 0 &&
-                    (!destinationTopicId || destinations.length === 0))
-                }
+                disabled={pending}
                 onClick={() => void remove()}
               >
                 {pending ? "Deleting..." : "Delete topic"}
@@ -252,14 +240,12 @@ export function SubjectDetailView({
   topics,
   materials,
   outlines,
-  pasteTextEnabled = false,
   showHeading = true,
 }: {
   subject: SubjectOverview;
   topics: TopicOverview[];
   materials: Material[];
   outlines: MaterialOutline[];
-  pasteTextEnabled?: boolean;
   showHeading?: boolean;
 }) {
   const router = useRouter();
@@ -303,16 +289,15 @@ export function SubjectDetailView({
           <PageHeader
             title={subject.name}
             actions={
-              <Button
-                type="button"
-                onClick={() =>
-                  document
-                    .getElementById("subject-upload")
-                    ?.scrollIntoView({ behavior: "smooth", block: "start" })
-                }
-              >
-                <Plus />
-                Upload material
+              <Button asChild>
+                <Link
+                  href={`/materials/new?${new URLSearchParams({
+                    subject: subject.slug,
+                  }).toString()}`}
+                >
+                  <Plus />
+                  Add material
+                </Link>
               </Button>
             }
           />
@@ -445,8 +430,18 @@ export function SubjectDetailView({
           <CardContent className="py-10 text-center">
             <p className="font-medium">No topics in {subject.name} yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Add a topic above, then upload a study material.
+              Add a topic above or add study material directly to this subject.
             </p>
+            <Button asChild size="sm" className="mt-4">
+              <Link
+                href={`/materials/new?${new URLSearchParams({
+                  subject: subject.slug,
+                }).toString()}`}
+              >
+                <Plus />
+                Add material
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -456,11 +451,12 @@ export function SubjectDetailView({
           topicId={topics[0]?.id ?? ""}
           topicName={subject.name}
           subjectId={subject.id}
+          subjectSlug={subject.slug}
           topics={topicLinks}
-          createTopic={createTopicAction}
           materials={materials}
           outlines={outlines}
-          pasteTextEnabled={pasteTextEnabled}
+          linkOnly
+          showTopicPicker
         />
       </div>
     </section>
