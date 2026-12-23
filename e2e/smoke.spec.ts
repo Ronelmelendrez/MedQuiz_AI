@@ -149,4 +149,21 @@ test("login page is accessible", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
+
+  // Desktop: the left panel shows the hero-style renal demo card.
+  if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await expect(
+      page.getByText("Plasma osmolality rises after heavy sweating.", {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("water follows the medullary gradient back into blood"),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        "The item above is a synthetic demonstration. Your items are generated from the files you upload.",
+      ),
+    ).toBeVisible();
+  }
 });
