@@ -18,11 +18,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
-import type { MaterialPage } from "../schemas/material";
+import type { Material, MaterialPage } from "../schemas/material";
 import { reviewMaterialPageAction } from "../actions/reviewMaterialPage";
 
 type MaterialReaderProps = {
   materialId: string;
+  sourceType: Material["sourceType"];
   materialReviewStatus: "pending" | "needs_correction" | "approved";
   pages: MaterialPage[];
 };
@@ -39,12 +40,15 @@ function getReviewLabel(status: MaterialPage["reviewStatus"]) {
 
 export function MaterialReader({
   materialId,
+  sourceType,
   materialReviewStatus,
   pages,
 }: MaterialReaderProps) {
   const router = useRouter();
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [draftText, setDraftText] = useState("");
+  const [draftText, setDraftText] = useState(() =>
+    pages[0] ? getEffectiveText(pages[0]) : "",
+  );
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
@@ -63,6 +67,7 @@ export function MaterialReader({
     (page?.visualAnalysisStatus === "completed" ||
       page?.visualAnalysisStatus === "not_required");
   const hasLowOcrConfidence =
+    sourceType === "file" &&
     page?.extractionMethod === "ocr" &&
     page.confidence !== null &&
     page.confidence < 0.7;
@@ -139,7 +144,9 @@ export function MaterialReader({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-lg">
-              Read and approve extracted pages
+              {sourceType === "text"
+                ? "Review and approve pasted text"
+                : "Read and approve extracted pages"}
             </CardTitle>
             <Badge
               variant={
@@ -152,8 +159,9 @@ export function MaterialReader({
             </Badge>
           </div>
           <CardDescription className="mt-1">
-            Check each extracted page, correct text when needed, and approve it
-            before its content can be used to generate quizzes.
+            {sourceType === "text"
+              ? "Check each virtual section, correct text when needed, and approve it before it can be used to generate quizzes."
+              : "Check each extracted page, correct text when needed, and approve it before its content can be used to generate quizzes."}
           </CardDescription>
         </div>
       </CardHeader>
@@ -186,7 +194,8 @@ export function MaterialReader({
                   <ChevronLeft />
                 </Button>
                 <span className="min-w-24 text-center text-sm font-medium">
-                  Page {page?.pageNumber ?? page?.sourceIndex} of {pages.length}
+                  {sourceType === "text" ? "Section" : "Page"}{" "}
+                  {page?.pageNumber ?? page?.sourceIndex} of {pages.length}
                 </span>
                 <Button
                   type="button"
@@ -201,7 +210,10 @@ export function MaterialReader({
                   <ChevronRight />
                 </Button>
                 <Badge variant="outline" className="capitalize">
-                  {page?.extractionMethod?.replace("_", " ") ?? "No extraction"}
+                  {sourceType === "text"
+                    ? "Pasted text"
+                    : (page?.extractionMethod?.replace("_", " ") ??
+                      "No extraction")}
                 </Badge>
               </div>
               {page && (
@@ -275,7 +287,9 @@ export function MaterialReader({
                   htmlFor="material-page-text"
                   className="text-sm font-medium"
                 >
-                  Extracted text
+                  {sourceType === "text"
+                    ? "Pasted text section"
+                    : "Extracted text"}
                 </label>
                 <textarea
                   id="material-page-text"
@@ -304,6 +318,16 @@ export function MaterialReader({
                   )}
               </div>
             )}
+
+            {sourceType === "text" &&
+              materialReviewStatus === "approved" &&
+              isDirty && (
+                <p className="rounded-md border border-flag/30 bg-flag/5 p-3 text-sm text-flag">
+                  Saving this edit creates a new material revision. Existing
+                  quiz questions keep their stored quoted passages; the edited
+                  text becomes active only after review and approval.
+                </p>
+              )}
 
             {error && (
               <p

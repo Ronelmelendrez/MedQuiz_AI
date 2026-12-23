@@ -22,8 +22,9 @@ import {
 } from "@/shared/ui/card";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import type { MaterialStatus } from "../schemas/material";
+import type { Material, MaterialStatus } from "../schemas/material";
 import { extractMaterialOutlineAction } from "../actions/extractOutline";
+import { processTextMaterialAction } from "../actions/processTextMaterial";
 import { saveMaterialOutlineAction } from "../actions/saveOutline";
 import type { MaterialOutline, OutlineItem } from "../schemas/outline";
 
@@ -31,6 +32,7 @@ type OutlineEditorProps = {
   materialId: string;
   materialName: string;
   materialStatus: MaterialStatus;
+  sourceType: Material["sourceType"];
   pageCount: number | null;
   initialOutline: MaterialOutline | null;
 };
@@ -39,6 +41,7 @@ export function OutlineEditor({
   materialId,
   materialName,
   materialStatus,
+  sourceType,
   pageCount,
   initialOutline,
 }: OutlineEditorProps) {
@@ -62,7 +65,10 @@ export function OutlineEditor({
   function extract() {
     setError(null);
     startTransition(async () => {
-      const result = await extractMaterialOutlineAction({ materialId });
+      const result =
+        sourceType === "text"
+          ? await processTextMaterialAction({ materialId })
+          : await extractMaterialOutlineAction({ materialId });
       if (!result.ok) {
         setError(result.error.message);
         return;
@@ -130,8 +136,9 @@ export function OutlineEditor({
             </Badge>
           </div>
           <CardDescription className="mt-1">
-            Confirm the extracted topics, adjust page ranges, and choose which
-            sections can be used for quiz questions.
+            {sourceType === "text"
+              ? "Confirm the extracted topics and choose which sections can be used for quiz questions. Citations use section names instead of page numbers."
+              : "Confirm the extracted topics, adjust page ranges, and choose which sections can be used for quiz questions."}
           </CardDescription>
         </div>
       </CardHeader>
@@ -140,23 +147,33 @@ export function OutlineEditor({
           <div>
             <p className="text-sm font-medium">{materialName}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {pageCount
-                ? `${pageCount} pages · ${selectedCount} of ${items.length} sections selected`
-                : `${selectedCount} of ${items.length} sections selected`}
+              {sourceType === "text"
+                ? `Pasted text · ${selectedCount} of ${items.length} sections selected`
+                : pageCount
+                  ? `${pageCount} pages · ${selectedCount} of ${items.length} sections selected`
+                  : `${selectedCount} of ${items.length} sections selected`}
             </p>
           </div>
           <Button
             type="button"
             variant="outline"
             onClick={extract}
-            disabled={isPending}
+            disabled={
+              isPending || (sourceType === "text" && materialStatus === "ready")
+            }
           >
             <RefreshCw className={isPending ? "animate-spin" : undefined} />
             {isPending
-              ? "Extracting outline..."
-              : materialStatus === "parsing"
-                ? "Resume extraction"
-                : "Re-extract outline"}
+              ? sourceType === "text"
+                ? "Processing text..."
+                : "Extracting outline..."
+              : sourceType === "text"
+                ? materialStatus === "ready"
+                  ? "Text processing complete"
+                  : "Resume text processing"
+                : materialStatus === "parsing"
+                  ? "Resume extraction"
+                  : "Re-extract outline"}
           </Button>
         </div>
 
@@ -241,48 +258,50 @@ export function OutlineEditor({
                       maxLength={120}
                       disabled={isPending}
                     />
-                    <div className="col-start-1 grid grid-cols-2 gap-3">
-                      <div className="grid gap-1">
-                        <Label
-                          htmlFor={`outline-start-${index}`}
-                          className="text-xs text-muted-foreground"
-                        >
-                          Start page
-                        </Label>
-                        <Input
-                          id={`outline-start-${index}`}
-                          type="number"
-                          min={1}
-                          max={pageCount ?? undefined}
-                          step={1}
-                          value={item.startPage ?? ""}
-                          onChange={(event) =>
-                            updatePage(index, "startPage", event.target.value)
-                          }
-                          disabled={isPending}
-                        />
+                    {sourceType === "file" && (
+                      <div className="col-start-1 grid grid-cols-2 gap-3">
+                        <div className="grid gap-1">
+                          <Label
+                            htmlFor={`outline-start-${index}`}
+                            className="text-xs text-muted-foreground"
+                          >
+                            Start page
+                          </Label>
+                          <Input
+                            id={`outline-start-${index}`}
+                            type="number"
+                            min={1}
+                            max={pageCount ?? undefined}
+                            step={1}
+                            value={item.startPage ?? ""}
+                            onChange={(event) =>
+                              updatePage(index, "startPage", event.target.value)
+                            }
+                            disabled={isPending}
+                          />
+                        </div>
+                        <div className="grid gap-1">
+                          <Label
+                            htmlFor={`outline-end-${index}`}
+                            className="text-xs text-muted-foreground"
+                          >
+                            End page
+                          </Label>
+                          <Input
+                            id={`outline-end-${index}`}
+                            type="number"
+                            min={1}
+                            max={pageCount ?? undefined}
+                            step={1}
+                            value={item.endPage ?? ""}
+                            onChange={(event) =>
+                              updatePage(index, "endPage", event.target.value)
+                            }
+                            disabled={isPending}
+                          />
+                        </div>
                       </div>
-                      <div className="grid gap-1">
-                        <Label
-                          htmlFor={`outline-end-${index}`}
-                          className="text-xs text-muted-foreground"
-                        >
-                          End page
-                        </Label>
-                        <Input
-                          id={`outline-end-${index}`}
-                          type="number"
-                          min={1}
-                          max={pageCount ?? undefined}
-                          step={1}
-                          value={item.endPage ?? ""}
-                          onChange={(event) =>
-                            updatePage(index, "endPage", event.target.value)
-                          }
-                          disabled={isPending}
-                        />
-                      </div>
-                    </div>
+                    )}
                   </div>
                   <Button
                     type="button"

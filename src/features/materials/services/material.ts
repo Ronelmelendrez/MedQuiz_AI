@@ -9,6 +9,44 @@ export function validateMaterialInput(input: unknown) {
   return materialUploadSchema.safeParse(input);
 }
 
+export function normalizePastedText(value: string) {
+  return value
+    .replace(/\r\n?/g, "\n")
+    .replace(/\u00a0/g, " ")
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g, "")
+    .split("\n")
+    .map((line) => line.replace(/[\t ]+/g, " ").trim())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function splitTextIntoVirtualPages(text: string, pageLength = 10_000) {
+  if (!Number.isInteger(pageLength) || pageLength < 1) {
+    throw new Error("Virtual page length must be a positive integer.");
+  }
+
+  const pages: string[] = [];
+  let remaining = text.trim();
+  while (remaining.length > 0) {
+    if (remaining.length <= pageLength) {
+      pages.push(remaining);
+      break;
+    }
+
+    const boundary = Math.max(
+      remaining.lastIndexOf("\n\n", pageLength),
+      remaining.lastIndexOf("\n", pageLength),
+      remaining.lastIndexOf(" ", pageLength),
+    );
+    const splitAt = boundary > pageLength * 0.6 ? boundary : pageLength;
+    pages.push(remaining.slice(0, splitAt).trim());
+    remaining = remaining.slice(splitAt).trim();
+  }
+
+  return pages;
+}
+
 export function inferMaterialContentType(fileName: string, mimeType: string) {
   void mimeType;
   const lowerName = fileName.toLowerCase();
@@ -56,54 +94,70 @@ export function chunkMaterialPages(
     content: string;
   }> = [];
 
-  function pushChunk(page: number | null, content: string) {
-    chunks.push({ page, chunkIndex: chunks.length, content });
-  }
-
   for (const { page, text } of pages) {
-    const lines = text
-      .split(/\r?\n/)
-      .map((line) => line.trim())
-      .filter(Boolean);
-    let content = "";
-
-    const flush = () => {
-      if (content) pushChunk(page, content);
-      content = "";
-    };
-
-    for (const line of lines) {
-      const isHeading =
-        /^(?:(?:chapter|section|unit|module)\b|\d+(?:[.)]|\s))/i.test(line);
-      if (isHeading) flush();
-
-      let remaining = line;
-      while (remaining.length > 0) {
-        const available = 6000 - content.length - (content ? 1 : 0);
-        if (available <= 0) {
-          flush();
-          continue;
-        }
-
-        if (remaining.length <= available) {
-          content = `${content}${content ? "\n" : ""}${remaining}`;
-          break;
-        }
-
-        const splitAt = remaining.lastIndexOf(" ", available);
-        const boundary = splitAt > 0 ? splitAt : available;
-        content = `${content}${content ? "\n" : ""}${remaining.slice(0, boundary)}`;
-        remaining = remaining.slice(boundary).trim();
-        flush();
-      }
-
-      if (isHeading) flush();
-    }
-
-    flush();
+    chunks.push(...chunkSingleMaterialPage(page, text, chunks.length));
   }
 
   return assignMaterialChunkSections(chunks, outlineItems);
+}
+
+function chunkSingleMaterialPage(
+  page: number | null,
+  text: string,
+  firstChunkIndex: number,
+) {
+  const chunks: Array<{
+    page: number | null;
+    chunkIndex: number;
+    content: string;
+  }> = [];
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  let content = "";
+
+  const flush = () => {
+    if (content) {
+      chunks.push({
+        page,
+        chunkIndex: firstChunkIndex + chunks.length,
+        content,
+      });
+    }
+    content = "";
+  };
+
+  for (const line of lines) {
+    const isHeading =
+      /^(?:(?:chapter|section|unit|module)\b|\d+(?:[.)]|\s))/i.test(line);
+    if (isHeading) flush();
+
+    let remaining = line;
+    while (remaining.length > 0) {
+      const available = 6000 - content.length - (content ? 1 : 0);
+      if (available <= 0) {
+        flush();
+        continue;
+      }
+
+      if (remaining.length <= available) {
+        content = `${content}${content ? "\n" : ""}${remaining}`;
+        break;
+      }
+
+      const splitAt = remaining.lastIndexOf(" ", available);
+      const boundary = splitAt > 0 ? splitAt : available;
+      content = `${content}${content ? "\n" : ""}${remaining.slice(0, boundary)}`;
+      remaining = remaining.slice(boundary).trim();
+      flush();
+    }
+
+    if (isHeading) flush();
+  }
+
+  flush();
+  return chunks;
 }
 
 export function buildMaterialIngestionPayload(
@@ -117,15 +171,14 @@ export function buildMaterialIngestionPayload(
   extractionMethod: "pdf_text" | "docx_text" | "pptx_text",
   outlineItems: OutlineItem[],
 ) {
-  const sourceIndexByPage = new Map<number | null, number>();
+  const nonNullPages = new Set<number>();
   const pageRecords = pages.map((sourcePage, index) => {
     const { page, text } = sourcePage;
-    if (sourceIndexByPage.has(page)) {
+    if (page !== null && nonNullPages.has(page)) {
       throw new Error("Source page identifiers must be unique.");
     }
-
+    if (page !== null) nonNullPages.add(page);
     const sourceIndex = index + 1;
-    sourceIndexByPage.set(page, sourceIndex);
     const hasText = text.trim().length > 0;
     const isOcrPage = sourcePage.extractionMethod === "ocr";
     const hasVisualAnalysis = Boolean(sourcePage.visualAnalysisText?.trim());
@@ -158,32 +211,40 @@ export function buildMaterialIngestionPayload(
     };
   });
 
-  const chunkPages = pages.map(({ page, text, visualAnalysisText }) => ({
-    page,
-    text: [
+  const chunks: Array<{
+    sourceIndex: number;
+    chunkIndex: number;
+    page: number | null;
+    content: string;
+  }> = [];
+  pages.forEach(({ page, text, visualAnalysisText }, index) => {
+    const pageText = [
       text,
       visualAnalysisText?.trim()
         ? `Visual analysis:\n${visualAnalysisText.trim()}`
         : "",
     ]
       .filter(Boolean)
-      .join("\n\n"),
-  }));
-  const chunkRecords = chunkMaterialPages(chunkPages, outlineItems).map(
-    (chunk) => {
-      const sourceIndex = sourceIndexByPage.get(chunk.page);
-      if (sourceIndex === undefined) {
-        throw new Error("A generated chunk has no matching source page.");
-      }
-
-      return {
-        source_index: sourceIndex,
-        chunk_index: chunk.chunkIndex,
-        page: chunk.page,
-        section_id: chunk.sectionId,
-        content: chunk.content,
-      };
-    },
+      .join("\n\n");
+    chunks.push(
+      ...chunkSingleMaterialPage(page, pageText, chunks.length).map(
+        (chunk) => ({
+          sourceIndex: index + 1,
+          chunkIndex: chunk.chunkIndex,
+          page: chunk.page,
+          content: chunk.content,
+        }),
+      ),
+    );
+  });
+  const chunkRecords = assignMaterialChunkSections(chunks, outlineItems).map(
+    (chunk) => ({
+      source_index: chunk.sourceIndex,
+      chunk_index: chunk.chunkIndex,
+      page: chunk.page,
+      section_id: chunk.sectionId,
+      content: chunk.content,
+    }),
   );
 
   return { pages: pageRecords, chunks: chunkRecords };

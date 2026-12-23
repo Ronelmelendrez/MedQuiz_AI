@@ -289,7 +289,7 @@ export async function advancePrivacyDeletionJobAction(
         const targetId = job.target_material_id;
         if (!targetId)
           throw new Error("The deletion job has no material target.");
-        await deleteMaterialRecordRepository(userId, targetId);
+        await deleteMaterialRecordRepository(targetId);
         await updatePrivacyDeletionJobRepository(userId, jobId, {
           status: "completed",
           stage: "completed",

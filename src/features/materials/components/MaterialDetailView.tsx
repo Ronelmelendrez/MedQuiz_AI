@@ -80,6 +80,7 @@ export function MaterialDetailView({
 
       <MaterialReader
         materialId={material.id}
+        sourceType={material.sourceType}
         materialReviewStatus={material.reviewStatus ?? "pending"}
         pages={pages}
       />
@@ -89,6 +90,7 @@ export function MaterialDetailView({
           materialId={material.id}
           materialName={material.fileName}
           materialStatus={material.status}
+          sourceType={material.sourceType}
           pageCount={material.pageCount}
           initialOutline={outline}
         />
@@ -105,7 +107,9 @@ export function MaterialDetailView({
               <div>
                 <CardTitle className="text-base">Material details</CardTitle>
                 <CardDescription className="mt-1">
-                  File information and library location.
+                  {material.sourceType === "text"
+                    ? "Pasted-text information and library location."
+                    : "File information and library location."}
                 </CardDescription>
               </div>
             </CardHeader>
@@ -124,15 +128,23 @@ export function MaterialDetailView({
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="text-sm text-muted-foreground">File size</dt>
+                  <dt className="text-sm text-muted-foreground">
+                    {material.sourceType === "text" ? "Text size" : "File size"}
+                  </dt>
                   <dd className="font-mono text-sm font-medium tabular-nums">
                     {formatMaterialSize(material.byteSize)}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3">
-                  <dt className="text-sm text-muted-foreground">Pages</dt>
+                  <dt className="text-sm text-muted-foreground">
+                    {material.sourceType === "text"
+                      ? "Virtual sections"
+                      : "Pages"}
+                  </dt>
                   <dd className="font-mono text-sm font-medium tabular-nums">
-                    {material.pageCount ?? "Not detected"}
+                    {material.sourceType === "text"
+                      ? pages.length || "Not processed"
+                      : (material.pageCount ?? "Not detected")}
                   </dd>
                 </div>
                 <div className="flex items-start justify-between gap-4 py-3 last:pb-0">
@@ -163,7 +175,9 @@ export function MaterialDetailView({
                   {canGenerate
                     ? `${selectedSections} confirmed sections are ready to study.`
                     : !isApproved
-                      ? "Review and approve every extracted page before generating a quiz."
+                      ? material.sourceType === "text"
+                        ? "Review and approve every virtual text section before generating a quiz."
+                        : "Review and approve every extracted page before generating a quiz."
                       : "Confirm at least one source section before generating a quiz."}
                 </CardDescription>
               </div>

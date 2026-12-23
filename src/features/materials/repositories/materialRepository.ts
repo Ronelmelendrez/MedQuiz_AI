@@ -15,7 +15,7 @@ export async function getMaterialsRepository(
   const { data, error } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,content_type,byte_size,storage_path,status,review_status,page_count,created_at",
+      "id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at",
     )
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
@@ -26,6 +26,7 @@ export async function getMaterialsRepository(
     id: material.id,
     topicId: material.topic_id,
     fileName: material.file_name,
+    sourceType: material.source_type as Material["sourceType"],
     contentType: material.content_type,
     byteSize: material.byte_size,
     storagePath: material.storage_path,
@@ -44,7 +45,7 @@ export async function getMaterialDetailRepository(
   const { data: material, error: materialError } = await supabase
     .from("materials")
     .select(
-      "id,topic_id,file_name,content_type,byte_size,storage_path,status,review_status,page_count,created_at,active_chunk_set_id,active_ingestion_job_id",
+      "id,topic_id,file_name,source_type,content_type,byte_size,storage_path,status,review_status,page_count,created_at,active_chunk_set_id,active_ingestion_job_id",
     )
     .eq("id", materialId)
     .eq("user_id", userId)
@@ -145,6 +146,7 @@ export async function getMaterialDetailRepository(
       id: material.id,
       topicId: material.topic_id,
       fileName: material.file_name,
+      sourceType: material.source_type as Material["sourceType"],
       contentType: material.content_type,
       byteSize: material.byte_size,
       storagePath: material.storage_path,

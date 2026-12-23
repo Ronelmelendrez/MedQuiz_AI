@@ -17,6 +17,7 @@ type ReviewViewProps = {
     id: string;
     page: number | null;
     content: string;
+    section: string | null;
   }>;
 };
 
@@ -177,7 +178,11 @@ export function ReviewView({
                           >
                             <p className="font-mono text-xs text-muted-foreground">
                               Supporting passage
-                              {passage.page ? ` · Page ${passage.page}` : ""}
+                              {passage.page
+                                ? ` · Page ${passage.page}`
+                                : passage.section
+                                  ? ` · Section ${passage.section}`
+                                  : ""}
                             </p>
                             <details className="mt-2">
                               <summary className="cursor-pointer text-sm font-medium text-primary">

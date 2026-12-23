@@ -14,7 +14,7 @@ type SettingsMaterialRow = {
   id: string;
   file_name: string;
   byte_size: number;
-  storage_path: string;
+  storage_path: string | null;
   created_at: string;
 };
 
@@ -402,7 +402,9 @@ export async function getDeletionPreparationRepository(
   }
   const storagePaths =
     scope === "material"
-      ? selectedMaterials.map((material) => material.storage_path)
+      ? selectedMaterials.flatMap((material) =>
+          material.storage_path ? [material.storage_path] : [],
+        )
       : await getUserStoragePaths(await createClient(), userId);
 
   const materialSummaries =
@@ -520,18 +522,21 @@ export async function redactMaterialQuestionsRepository(materialId: string) {
   return data;
 }
 
-export async function deleteMaterialRecordRepository(
-  userId: string,
-  materialId: string,
-) {
+export async function deleteMaterialRecordRepository(materialId: string) {
   const supabase = await createClient();
-  const { error } = await supabase
-    .from("materials")
-    .delete()
-    .eq("id", materialId)
-    .eq("user_id", userId);
-
+  const { data, error } = await supabase.rpc(
+    "delete_material_with_derived_questions",
+    { p_material_id: materialId },
+  );
   if (error) throw error;
+  if (
+    !data ||
+    typeof data !== "object" ||
+    !("ok" in data) ||
+    data.ok !== true
+  ) {
+    throw new Error("Could not delete the material.");
+  }
 }
 
 export async function deleteOwnedQuizConfigsRepository(userId: string) {

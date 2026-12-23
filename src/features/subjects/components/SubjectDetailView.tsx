@@ -252,12 +252,14 @@ export function SubjectDetailView({
   topics,
   materials,
   outlines,
+  pasteTextEnabled = false,
   showHeading = true,
 }: {
   subject: SubjectOverview;
   topics: TopicOverview[];
   materials: Material[];
   outlines: MaterialOutline[];
+  pasteTextEnabled?: boolean;
   showHeading?: boolean;
 }) {
   const router = useRouter();
@@ -458,6 +460,7 @@ export function SubjectDetailView({
           createTopic={createTopicAction}
           materials={materials}
           outlines={outlines}
+          pasteTextEnabled={pasteTextEnabled}
         />
       </div>
     </section>

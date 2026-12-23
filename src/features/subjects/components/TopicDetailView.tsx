@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { PageHeader } from "@/shared/ui/page-header";
 import type { SubjectOverview, TopicOverview } from "../schemas/subject";
+import { createTopicAction } from "../actions/createTopic";
 
 function materialStatus(material: Material) {
   if (material.status === "ready" && material.reviewStatus !== "approved") {
@@ -33,12 +34,14 @@ export function TopicDetailView({
   materials,
   outlines,
   showHeading = true,
+  pasteTextEnabled = false,
 }: {
   subject: SubjectOverview;
   topic: TopicOverview;
   materials: Material[];
   outlines: MaterialOutline[];
   showHeading?: boolean;
+  pasteTextEnabled?: boolean;
 }) {
   const generateHref = `/generate?${new URLSearchParams({
     subjectId: subject.id,
@@ -160,6 +163,10 @@ export function TopicDetailView({
         topicName={topic.name}
         materials={materials}
         outlines={outlines}
+        subjectId={subject.id}
+        topics={[{ id: topic.id, name: topic.name }]}
+        createTopic={createTopicAction}
+        pasteTextEnabled={pasteTextEnabled}
       />
     </section>
   );

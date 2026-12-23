@@ -1,11 +1,25 @@
 import { z } from "zod";
 
 export const MAX_MATERIAL_SIZE = 50 * 1024 * 1024;
+export const MAX_PASTED_TEXT_LENGTH = 100_000;
 export const MATERIAL_CONTENT_TYPES = [
   "application/pdf",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ] as const;
+
+export const textMaterialSchema = z.object({
+  topicId: z.string().uuid(),
+  title: z.string().trim().min(1, "Enter a title.").max(120),
+  text: z
+    .string()
+    .min(1, "Paste some text.")
+    .max(
+      MAX_PASTED_TEXT_LENGTH,
+      `Text must be ${MAX_PASTED_TEXT_LENGTH.toLocaleString()} characters or fewer.`,
+    )
+    .refine((text) => text.trim().length > 0, "Paste some text."),
+});
 
 export const materialUploadSchema = z
   .object({
@@ -76,9 +90,10 @@ export type Material = {
   id: string;
   topicId: string;
   fileName: string;
+  sourceType: "file" | "text";
   contentType: string;
   byteSize: number;
-  storagePath: string;
+  storagePath: string | null;
   status: MaterialStatus;
   reviewStatus?: MaterialReviewStatus;
   pageCount: number | null;

@@ -40,6 +40,7 @@ type ReviewPageResult = {
 };
 
 function getExtractionMethod(contentType: string) {
+  if (contentType === "text/plain") return "docx_text";
   if (contentType === "application/pdf") return "pdf_text";
   if (
     contentType ===

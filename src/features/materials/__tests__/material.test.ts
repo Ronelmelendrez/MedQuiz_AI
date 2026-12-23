@@ -5,9 +5,15 @@ import {
   chunkMaterialPages,
   formatMaterialSize,
   inferMaterialContentType,
+  normalizePastedText,
+  splitTextIntoVirtualPages,
   topicNameFromFileName,
 } from "../services/material";
 import { validateMaterialInput } from "../services/material";
+import {
+  MAX_PASTED_TEXT_LENGTH,
+  textMaterialSchema,
+} from "../schemas/material";
 
 describe("material upload service", () => {
   it("accepts PDF, DOCX, and PPTX files", () => {
@@ -221,13 +227,76 @@ describe("material upload service", () => {
     expect(() =>
       buildMaterialIngestionPayload(
         [
-          { page: null, text: "First page" },
-          { page: null, text: "Second page" },
+          { page: 1, text: "First page" },
+          { page: 1, text: "Second page" },
         ],
         "docx_text",
         [],
       ),
     ).toThrow("Source page identifiers must be unique.");
+  });
+
+  it("supports multiple virtual text pages without real page numbers", () => {
+    const staged = buildMaterialIngestionPayload(
+      [
+        { page: null, text: "Section 1: Cardiac cycle\nSystole begins." },
+        {
+          page: null,
+          text: "Section 2: Cardiac output\nStroke volume matters.",
+        },
+      ],
+      "docx_text",
+      [],
+    );
+
+    expect(staged.pages.map((page) => page.page_number)).toEqual([null, null]);
+    expect(staged.chunks.map((chunk) => chunk.source_index)).toEqual([
+      1, 1, 2, 2,
+    ]);
+    expect(staged.chunks.map((chunk) => chunk.page)).toEqual([
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it("normalizes pasted text while preserving plain-text markup", () => {
+    expect(
+      normalizePastedText(
+        "  First\u00a0line\t  \r\n\r\n\r\n<script>alert(1)</script>\u0000\u0085 ",
+      ),
+    ).toBe("First line\n\n<script>alert(1)</script>");
+  });
+
+  it("splits pasted text into virtual pages at readable boundaries", () => {
+    expect(splitTextIntoVirtualPages("alpha\n\nbeta", 7)).toEqual([
+      "alpha",
+      "beta",
+    ]);
+  });
+
+  it("validates pasted text content and its maximum length", () => {
+    const base = {
+      topicId: "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e",
+      title: "Cardiac cycle notes",
+    };
+
+    expect(textMaterialSchema.safeParse({ ...base, text: "" }).success).toBe(
+      false,
+    );
+    expect(
+      textMaterialSchema.safeParse({ ...base, text: " \n " }).success,
+    ).toBe(false);
+    expect(
+      textMaterialSchema.safeParse({
+        ...base,
+        text: "x".repeat(MAX_PASTED_TEXT_LENGTH + 1),
+      }).success,
+    ).toBe(false);
+    expect(
+      textMaterialSchema.safeParse({ ...base, text: "Valid notes" }).success,
+    ).toBe(true);
   });
 
   it("validates material metadata", () => {

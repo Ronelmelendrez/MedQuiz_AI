@@ -33,7 +33,7 @@ export async function deleteMaterialAction(
 
   const { data: material, error: lookupError } = await supabase
     .from("materials")
-    .select("storage_path")
+    .select("source_type,storage_path")
     .eq("id", parsed.data.materialId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -52,36 +52,60 @@ export async function deleteMaterialAction(
     };
   }
 
-  const { error: storageError } = await supabase.storage
-    .from("medquiz-materials")
-    .remove([material.storage_path]);
+  if (material.storage_path) {
+    const { error: storageError } = await supabase.storage
+      .from("medquiz-materials")
+      .remove([material.storage_path]);
 
-  if (storageError) {
+    if (storageError) {
+      return {
+        ok: false,
+        error: {
+          code: "INTERNAL",
+          message: "Could not delete the uploaded file. Please try again.",
+        },
+      };
+    }
+  }
+
+  const { data: deleteData, error: deleteError } = await supabase.rpc(
+    "delete_material_with_derived_questions",
+    { p_material_id: parsed.data.materialId },
+  );
+
+  const deleteResult = z
+    .discriminatedUnion("ok", [
+      z.object({ ok: z.literal(true) }),
+      z.object({
+        ok: z.literal(false),
+        code: z.string(),
+        message: z.string(),
+      }),
+    ])
+    .safeParse(deleteData);
+
+  if (deleteError || !deleteResult.success) {
     return {
       ok: false,
       error: {
         code: "INTERNAL",
-        message: "Could not delete the uploaded file. Please try again.",
+        message: material.storage_path
+          ? "The file was removed, but its material record could not be deleted. Please refresh and try again."
+          : "Could not delete the material. Please try again.",
       },
     };
   }
-
-  const { data: deleted, error: deleteError } = await supabase
-    .from("materials")
-    .delete()
-    .eq("id", parsed.data.materialId)
-    .eq("user_id", userId)
-    .select("id")
-    .maybeSingle();
-
-  if (deleteError || !deleted) {
+  if (!deleteResult.data.ok) {
     return {
       ok: false,
       error: {
-        code: deleteError ? "INTERNAL" : "NOT_FOUND",
-        message: deleteError
-          ? "The file was removed, but its library record could not be deleted. Please refresh and try again."
-          : "The material no longer exists in your library.",
+        code:
+          deleteResult.data.code === "NOT_FOUND"
+            ? "NOT_FOUND"
+            : deleteResult.data.code === "UNAUTHENTICATED"
+              ? "UNAUTHENTICATED"
+              : "INTERNAL",
+        message: deleteResult.data.message,
       },
     };
   }

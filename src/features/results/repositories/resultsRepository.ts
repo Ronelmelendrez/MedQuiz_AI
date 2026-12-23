@@ -160,11 +160,70 @@ async function getResultsRepositoryImpl(
     includeSourcePassages && sourceChunkIds.length > 0
       ? await supabase
           .from("material_chunks")
-          .select("id,page,content")
+          .select("id,page,content,material_id,section_id,material_page_id")
           .in("id", sourceChunkIds)
       : { data: [] };
 
   if (sourceChunksError) throw sourceChunksError;
+
+  const sourceMaterialIds = [
+    ...new Set((sourceChunks ?? []).map((chunk) => chunk.material_id)),
+  ];
+  const sourcePageIds = [
+    ...new Set(
+      (sourceChunks ?? [])
+        .map((chunk) => chunk.material_page_id)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+  const [outlinesResult, pagesResult, materialsResult] = await Promise.all([
+    sourceMaterialIds.length > 0
+      ? supabase
+          .from("material_outlines")
+          .select("material_id,items")
+          .in("material_id", sourceMaterialIds)
+      : Promise.resolve({ data: [], error: null }),
+    sourcePageIds.length > 0
+      ? supabase
+          .from("material_pages")
+          .select("id,source_index")
+          .in("id", sourcePageIds)
+      : Promise.resolve({ data: [], error: null }),
+    sourceMaterialIds.length > 0
+      ? supabase
+          .from("materials")
+          .select("id,source_type")
+          .in("id", sourceMaterialIds)
+      : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (outlinesResult.error) throw outlinesResult.error;
+  if (pagesResult.error) throw pagesResult.error;
+  if (materialsResult.error) throw materialsResult.error;
+
+  const sectionTitles = new Map<string, string>();
+  for (const outline of outlinesResult.data ?? []) {
+    if (!Array.isArray(outline.items)) continue;
+    for (const item of outline.items) {
+      if (
+        item &&
+        typeof item === "object" &&
+        "id" in item &&
+        typeof item.id === "string" &&
+        "title" in item &&
+        typeof item.title === "string"
+      ) {
+        sectionTitles.set(item.id, item.title);
+      }
+    }
+  }
+  const sourceIndexes = new Map(
+    (pagesResult.data ?? []).map((page) => [page.id, page.source_index]),
+  );
+  const textMaterialIds = new Set(
+    (materialsResult.data ?? [])
+      .filter((material) => material.source_type === "text")
+      .map((material) => material.id),
+  );
 
   return {
     session,
@@ -181,6 +240,12 @@ async function getResultsRepositoryImpl(
       id: chunk.id,
       page: chunk.page,
       content: chunk.content,
+      section:
+        (chunk.section_id ? sectionTitles.get(chunk.section_id) : null) ??
+        (textMaterialIds.has(chunk.material_id) &&
+        chunk.material_page_id !== null
+          ? `Section ${sourceIndexes.get(chunk.material_page_id) ?? "unknown"}`
+          : null),
     })),
   };
 }
