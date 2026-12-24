@@ -76,7 +76,7 @@ export function ReviewView({
       </p>
 
       {item ? (
-        <section className="mx-auto w-full max-w-4xl">
+        <section className="mx-auto w-full max-w-6xl">
           <h2 className="sr-only">Question review</h2>
           <div className="relative px-1 pb-1 sm:px-2">
             <div
@@ -123,7 +123,7 @@ export function ReviewView({
                       return (
                         <div
                           key={choice.id}
-                          className={`flex min-w-0 items-start gap-3 rounded-sm border px-3 py-3 transition-colors sm:gap-4 sm:px-4 ${
+                          className={`flex min-w-0 items-start gap-3 rounded-md border px-3 py-3 transition-colors sm:gap-4 sm:px-4 ${
                             isCorrect
                               ? "border-correct/50 bg-correct/10"
                               : isSelected
@@ -133,7 +133,7 @@ export function ReviewView({
                         >
                           <span
                             aria-hidden="true"
-                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border font-mono text-xs font-semibold ${
+                            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border font-mono text-xs font-semibold ${
                               isCorrect
                                 ? "border-correct/50 bg-correct/10 text-correct"
                                 : isSelected
@@ -147,20 +147,12 @@ export function ReviewView({
                             <p className="text-sm leading-6">{choice.text}</p>
                             {(isSelected || isCorrect) && (
                               <div className="mt-2 flex flex-wrap gap-1.5">
-                                {isSelected && (
-                                  <span
-                                    className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
-                                      isCorrect
-                                        ? "bg-primary/10 text-primary"
-                                        : "bg-destructive/10 text-destructive"
-                                    }`}
-                                  >
-                                    {!isCorrect && (
-                                      <AlertCircle
-                                        aria-hidden="true"
-                                        className="h-3.5 w-3.5"
-                                      />
-                                    )}
+                                {isSelected && !isCorrect && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-1 text-xs font-medium text-destructive">
+                                    <AlertCircle
+                                      aria-hidden="true"
+                                      className="h-3.5 w-3.5"
+                                    />
                                     Your answer
                                   </span>
                                 )}
@@ -170,7 +162,7 @@ export function ReviewView({
                                       aria-hidden="true"
                                       className="h-3.5 w-3.5"
                                     />
-                                    {isSelected ? "Correct" : "Correct answer"}
+                                    Correct answer
                                   </span>
                                 )}
                               </div>
