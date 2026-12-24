@@ -24,6 +24,12 @@ export type QuizHistoryItem = {
   stage: string | null;
 };
 
+export type QuizHistoryFilters = {
+  subjectId?: string;
+  topicId?: string;
+  status?: "completed" | "in_progress";
+};
+
 async function getQuestions(
   supabase: Awaited<ReturnType<typeof createClient>>,
   jobIds: string[],
@@ -80,16 +86,37 @@ export async function getQuizHistoryRepository(
     limit?: number;
     cursor?: string;
     decodedCursor?: { startedAt: string; id: string } | null;
+    filters?: QuizHistoryFilters;
   },
 ): Promise<Page<QuizHistoryItem>> {
   const supabase = await createClient();
   const limit = Math.max(1, Math.min(params?.limit ?? 20, 100));
   let sessionQuery = supabase
     .from("exam_sessions")
-    .select("id,config_id,job_id,started_at,submitted_at")
+    .select(
+      "id,config_id,job_id,started_at,submitted_at,quiz_configs!inner(subject_id,topic_id)",
+    )
     .eq("user_id", userId)
     .order("started_at", { ascending: false })
     .order("id", { ascending: false });
+
+  if (params?.filters?.subjectId) {
+    sessionQuery = sessionQuery.eq(
+      "quiz_configs.subject_id",
+      params.filters.subjectId,
+    );
+  }
+  if (params?.filters?.topicId) {
+    sessionQuery = sessionQuery.eq(
+      "quiz_configs.topic_id",
+      params.filters.topicId,
+    );
+  }
+  if (params?.filters?.status === "completed") {
+    sessionQuery = sessionQuery.not("submitted_at", "is", null);
+  } else if (params?.filters?.status === "in_progress") {
+    sessionQuery = sessionQuery.is("submitted_at", null);
+  }
 
   if (params?.decodedCursor) {
     sessionQuery = sessionQuery.or(
@@ -97,9 +124,8 @@ export async function getQuizHistoryRepository(
     );
   }
 
-  const { data: fetchedSessions, error: sessionsError } = await sessionQuery.limit(
-    limit + 1,
-  );
+  const { data: fetchedSessions, error: sessionsError } =
+    await sessionQuery.limit(limit + 1);
 
   if (sessionsError) throw sessionsError;
   if (!fetchedSessions?.length) {

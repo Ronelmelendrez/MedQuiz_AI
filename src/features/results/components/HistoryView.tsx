@@ -8,6 +8,7 @@ import {
   BadgeCheck,
   BookOpen,
   Clock3,
+  Filter,
   History,
   RotateCcw,
   Target,
@@ -65,9 +66,19 @@ function HistoryStat({
 export function HistoryView({
   items: initialItems,
   initialNextCursor,
+  subjects,
+  topics,
+  initialFilters,
 }: {
   items: QuizHistoryItem[];
   initialNextCursor: string | null;
+  subjects: Array<{ id: string; name: string }>;
+  topics: Array<{ id: string; subjectId: string; name: string }>;
+  initialFilters: {
+    subjectId: string;
+    topicId: string;
+    status: "all" | "completed" | "in_progress";
+  };
 }) {
   const router = useRouter();
   const [items, setItems] = useState(initialItems);
@@ -75,6 +86,20 @@ export function HistoryView({
   const [error, setError] = useState<string | null>(null);
   const [pendingSessionId, setPendingSessionId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const [selectedSubjectId, setSelectedSubjectId] = useState(
+    initialFilters.subjectId,
+  );
+  const [selectedTopicId, setSelectedTopicId] = useState(
+    initialFilters.topicId,
+  );
+  const [selectedStatus, setSelectedStatus] = useState(initialFilters.status);
+  const availableTopics = selectedSubjectId
+    ? topics.filter((topic) => topic.subjectId === selectedSubjectId)
+    : topics;
+  const hasFilters =
+    Boolean(initialFilters.subjectId) ||
+    Boolean(initialFilters.topicId) ||
+    initialFilters.status !== "all";
   const completed = items.filter((item) => item.submittedAt !== null);
   const scoredCompleted = completed.filter((item) => item.score !== null);
   const inProgress = items.filter((item) => item.submittedAt === null);
@@ -98,6 +123,12 @@ export function HistoryView({
     const result = await loadQuizHistoryAction({
       cursor: nextCursor,
       limit: 20,
+      filters: {
+        subjectId: initialFilters.subjectId || undefined,
+        topicId: initialFilters.topicId || undefined,
+        status:
+          initialFilters.status === "all" ? undefined : initialFilters.status,
+      },
     });
     if (!result.ok) {
       setError(result.error.message);
@@ -116,9 +147,7 @@ export function HistoryView({
     const firstNewItem = result.value.items[0];
     if (firstNewItem) {
       window.requestAnimationFrame(() => {
-        document
-          .getElementById(`history-item-${firstNewItem.id}`)
-          ?.focus();
+        document.getElementById(`history-item-${firstNewItem.id}`)?.focus();
       });
     }
     return true;
@@ -187,6 +216,94 @@ export function HistoryView({
           icon={Target}
         />
       </div>
+
+      <form
+        action="/history"
+        method="get"
+        className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+      >
+        <div className="grid gap-1.5">
+          <label
+            htmlFor="history-subject-filter"
+            className="text-sm font-medium"
+          >
+            Subject
+          </label>
+          <select
+            id="history-subject-filter"
+            name="subjectId"
+            value={selectedSubjectId}
+            onChange={(event) => {
+              setSelectedSubjectId(event.currentTarget.value);
+              setSelectedTopicId("");
+            }}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">All subjects</option>
+            {subjects.map((subject) => (
+              <option key={subject.id} value={subject.id}>
+                {subject.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="history-topic-filter" className="text-sm font-medium">
+            Topic
+          </label>
+          <select
+            id="history-topic-filter"
+            name="topicId"
+            value={selectedTopicId}
+            onChange={(event) => setSelectedTopicId(event.currentTarget.value)}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="">All topics</option>
+            {availableTopics.map((topic) => (
+              <option key={topic.id} value={topic.id}>
+                {topic.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
+          <label
+            htmlFor="history-status-filter"
+            className="text-sm font-medium"
+          >
+            Status
+          </label>
+          <select
+            id="history-status-filter"
+            name="status"
+            value={selectedStatus}
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              setSelectedStatus(
+                value === "completed" || value === "in_progress"
+                  ? value
+                  : "all",
+              );
+            }}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <option value="all">All attempts</option>
+            <option value="completed">Completed</option>
+            <option value="in_progress">In progress</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <Button type="submit">
+            <Filter aria-hidden="true" />
+            Apply filters
+          </Button>
+          {hasFilters && (
+            <Button asChild variant="outline">
+              <Link href="/history">Clear</Link>
+            </Button>
+          )}
+        </div>
+      </form>
 
       {error && (
         <p
@@ -382,6 +499,23 @@ export function HistoryView({
             {items.length} quiz attempts loaded.
           </p>
         </div>
+      ) : hasFilters ? (
+        <Card className="shadow-sm">
+          <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-muted text-primary">
+              <History className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-semibold">No matching quiz attempts</h2>
+              <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                Try changing or clearing your filters to see more attempts.
+              </p>
+            </div>
+            <Button asChild variant="outline" className="mt-1">
+              <Link href="/history">Clear filters</Link>
+            </Button>
+          </CardContent>
+        </Card>
       ) : (
         <Card className="shadow-sm">
           <CardContent className="flex flex-col items-center gap-3 px-6 py-12 text-center">

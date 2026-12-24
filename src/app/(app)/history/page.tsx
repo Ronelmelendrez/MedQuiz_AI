@@ -4,7 +4,9 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { HistoryView } from "@/features/results";
 import { getQuizHistory } from "@/features/results/server";
+import { getLibrary } from "@/features/subjects";
 import { createClient } from "@/server/supabase/server";
+import { z } from "zod";
 
 export const metadata: Metadata = {
   title: "Quiz history",
@@ -12,7 +14,17 @@ export const metadata: Metadata = {
     "View past quiz attempts, resume unfinished sessions, and review your performance.",
 };
 
-async function HistoryPageContent() {
+type HistorySearchParams = {
+  subjectId?: string | string[];
+  topicId?: string | string[];
+  status?: string | string[];
+};
+
+async function HistoryPageContent({
+  searchParams,
+}: {
+  searchParams: Promise<HistorySearchParams>;
+}) {
   await connection();
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
@@ -20,18 +32,63 @@ async function HistoryPageContent() {
 
   if (!userId) redirect("/auth/login");
 
-  const page = await getQuizHistory(userId, { limit: 20 });
+  const params = await searchParams;
+  const subjectParam =
+    typeof params.subjectId === "string" ? params.subjectId : "";
+  const topicParam = typeof params.topicId === "string" ? params.topicId : "";
+  const requestedStatus =
+    typeof params.status === "string" ? params.status : "";
+  const library = await getLibrary(userId);
+  const selectedSubject = library.subjects.find(
+    (subject) =>
+      subject.id === subjectParam &&
+      z.string().uuid().safeParse(subjectParam).success,
+  );
+  const selectedTopic = library.topics.find(
+    (topic) =>
+      topic.id === topicParam &&
+      z.string().uuid().safeParse(topicParam).success &&
+      (!selectedSubject || topic.subjectId === selectedSubject.id),
+  );
+  const status: "completed" | "in_progress" | undefined =
+    requestedStatus === "completed"
+      ? "completed"
+      : requestedStatus === "in_progress"
+        ? "in_progress"
+        : undefined;
+  const filters = {
+    subjectId: selectedSubject?.id,
+    topicId: selectedTopic?.id,
+    status,
+  };
+  const page = await getQuizHistory(userId, {
+    limit: 20,
+    filters,
+  });
+
   return (
     <HistoryView
       items={page.items}
       initialNextCursor={page.nextCursor}
+      subjects={library.subjects}
+      topics={library.topics}
+      initialFilters={{
+        subjectId: filters.subjectId ?? "",
+        topicId: filters.topicId ?? "",
+        status: status ?? "all",
+      }}
+      key={`${filters.subjectId ?? ""}:${filters.topicId ?? ""}:${status ?? ""}`}
     />
   );
 }
 
 export const instant = false;
 
-export default function HistoryPage() {
+export default function HistoryPage({
+  searchParams,
+}: {
+  searchParams: Promise<HistorySearchParams>;
+}) {
   return (
     <Suspense
       fallback={
@@ -61,7 +118,7 @@ export default function HistoryPage() {
         </div>
       }
     >
-      <HistoryPageContent />
+      <HistoryPageContent searchParams={searchParams} />
     </Suspense>
   );
 }

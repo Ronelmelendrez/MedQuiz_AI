@@ -1,4 +1,7 @@
-import { getQuizHistoryRepository } from "../repositories/historyRepository";
+import {
+  getQuizHistoryRepository,
+  type QuizHistoryFilters,
+} from "../repositories/historyRepository";
 
 export async function getQuizHistory(
   userId: string,
@@ -6,6 +9,7 @@ export async function getQuizHistory(
     limit?: number;
     cursor?: string;
     decodedCursor?: { startedAt: string; id: string } | null;
+    filters?: QuizHistoryFilters;
   },
 ) {
   return getQuizHistoryRepository(userId, params);

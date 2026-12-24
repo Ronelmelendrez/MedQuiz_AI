@@ -12,6 +12,13 @@ import type { QuizHistoryItem } from "../repositories/historyRepository";
 const inputSchema = z.object({
   cursor: z.string().min(1).nullable(),
   limit: pageSizeSchema.default(20),
+  filters: z
+    .object({
+      subjectId: z.string().uuid().optional(),
+      topicId: z.string().uuid().optional(),
+      status: z.enum(["completed", "in_progress"]).optional(),
+    })
+    .optional(),
 });
 
 export async function loadQuizHistoryAction(
@@ -35,13 +42,14 @@ export async function loadQuizHistoryAction(
     };
   }
 
-  const cursor = parsed.data.cursor
-    ? decodeCursor(parsed.data.cursor)
-    : null;
+  const cursor = parsed.data.cursor ? decodeCursor(parsed.data.cursor) : null;
   if (parsed.data.cursor && !cursor) {
     return {
       ok: true,
-      value: await getQuizHistory(userId, { limit: parsed.data.limit }),
+      value: await getQuizHistory(userId, {
+        limit: parsed.data.limit,
+        filters: parsed.data.filters,
+      }),
     };
   }
 
@@ -51,6 +59,7 @@ export async function loadQuizHistoryAction(
       limit: parsed.data.limit,
       cursor: parsed.data.cursor ?? undefined,
       decodedCursor: cursor,
+      filters: parsed.data.filters,
     }),
   };
 }
