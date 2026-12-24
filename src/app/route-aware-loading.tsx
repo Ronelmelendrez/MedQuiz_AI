@@ -5,10 +5,11 @@ import { OrbitLoader } from "@/shared/ui/orbit-loader";
 
 export function RouteAwareLoading() {
   const pathname = usePathname();
-  const isPublicEntry =
-    pathname === "/" || pathname === "/auth" || pathname.startsWith("/auth/");
+  const isLanding = pathname === "/";
+  const isAuth = pathname === "/auth" || pathname.startsWith("/auth/");
+  const isDashboard = pathname === "/dashboard";
 
-  if (isPublicEntry) {
+  if (isLanding || isAuth || isDashboard) {
     return (
       <main
         id="main-content"
@@ -18,9 +19,11 @@ export function RouteAwareLoading() {
         <OrbitLoader
           size={88}
           label={
-            pathname.startsWith("/auth/")
-              ? "Loading sign in"
-              : "Loading MedQuiz AI"
+            isDashboard
+              ? "Loading your dashboard"
+              : isAuth
+                ? "Loading sign in"
+                : "Loading MedQuiz AI"
           }
         />
       </main>
