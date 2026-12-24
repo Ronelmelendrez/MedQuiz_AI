@@ -152,7 +152,7 @@ export function DemoPracticeItem({
 
           <p aria-live="polite" className="mt-3 text-xs text-[#17201b]/70">
             {!answered
-              ? "Choose an answer to see why it fits."
+              ? "Choose an answer to see the explanation."
               : isCorrect
                 ? "Correct — the mechanism is marked in the explanation below."
                 : "Not quite — the correct mechanism is marked in the explanation below."}
@@ -162,7 +162,7 @@ export function DemoPracticeItem({
             <div className={styles.answerIn}>
               <div className="mt-4 border-t border-[#17201b]/15 pt-3">
                 <p className="font-mono text-[10px] font-semibold tracking-[0.22em] uppercase">
-                  Why this fits
+                  Explanation
                 </p>
                 <p className="mt-2.5 text-sm leading-6 text-[#17201b]/85">
                   {item.explanation.before}{" "}
