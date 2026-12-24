@@ -150,20 +150,18 @@ test("login page is accessible", async ({ page }) => {
   await expect(page.getByLabel("Email address")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();
 
-  // Desktop: the left panel shows the hero-style renal demo card.
+  // Desktop: the left panel shows the restyled practice-session card
+  // (hero card styling only — no demo question on the login page).
   if ((page.viewportSize()?.width ?? 0) >= 1024) {
+    await expect(page.getByText("Practice session")).toBeVisible();
+    await expect(page.getByText("Renal physiology")).toBeVisible();
+    await expect(
+      page.getByText("Practice at your pace. Build understanding as you go."),
+    ).toBeVisible();
     await expect(
       page.getByText("Plasma osmolality rises after heavy sweating.", {
         exact: false,
       }),
-    ).toBeVisible();
-    await expect(
-      page.getByText("water follows the medullary gradient back into blood"),
-    ).toBeVisible();
-    await expect(
-      page.getByText(
-        "The item above is a synthetic demonstration. Your items are generated from the files you upload.",
-      ),
-    ).toBeVisible();
+    ).toHaveCount(0);
   }
 });
