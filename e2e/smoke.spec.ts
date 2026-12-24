@@ -60,6 +60,9 @@ test("marketing page has primary actions", async ({ page }) => {
 });
 
 test("hero demo button loads another demo item to test", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("medquiz-cookie-consent", "essential");
+  });
   await page.goto("/");
 
   // Starts in the answered state from the design, with the source line.
