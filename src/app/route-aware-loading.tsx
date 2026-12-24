@@ -7,9 +7,8 @@ export function RouteAwareLoading() {
   const pathname = usePathname();
   const isLanding = pathname === "/";
   const isAuth = pathname === "/auth" || pathname.startsWith("/auth/");
-  const isDashboard = pathname === "/dashboard";
 
-  if (isLanding || isAuth || isDashboard) {
+  if (isLanding || isAuth) {
     return (
       <main
         id="main-content"
@@ -18,13 +17,7 @@ export function RouteAwareLoading() {
       >
         <OrbitLoader
           size={88}
-          label={
-            isDashboard
-              ? "Loading your dashboard"
-              : isAuth
-                ? "Loading sign in"
-                : "Loading MedQuiz AI"
-          }
+          label={isAuth ? "Loading sign in" : "Loading MedQuiz AI"}
         />
       </main>
     );
