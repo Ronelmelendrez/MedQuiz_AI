@@ -94,9 +94,10 @@ export async function getQuizHistoryRepository(
   let sessionQuery = supabase
     .from("exam_sessions")
     .select(
-      "id,config_id,job_id,started_at,submitted_at,quiz_configs!inner(subject_id,topic_id)",
+      "id,config_id,job_id,started_at,submitted_at,quiz_configs!inner(id,name,subject_id,topic_id,topic_deleted,count,difficulty,user_id)",
     )
     .eq("user_id", userId)
+    .eq("quiz_configs.user_id", userId)
     .order("started_at", { ascending: false })
     .order("id", { ascending: false });
 
@@ -143,22 +144,13 @@ export async function getQuizHistoryRepository(
         })
       : null;
 
-  const configIds = [...new Set(sessions.map((session) => session.config_id))];
   const jobIds = [
     ...new Set(
       sessions.flatMap((session) => (session.job_id ? [session.job_id] : [])),
     ),
   ];
 
-  const { data: configs, error: configsError } = await supabase
-    .from("quiz_configs")
-    .select("id,name,subject_id,topic_id,topic_deleted,count,difficulty")
-    .eq("user_id", userId)
-    .in("id", configIds);
-
-  if (configsError) throw configsError;
-
-  const configRows = configs ?? [];
+  const configRows = sessions.flatMap((session) => session.quiz_configs);
   const subjectIds = [
     ...new Set(configRows.map((config) => config.subject_id)),
   ];
@@ -200,13 +192,13 @@ export async function getQuizHistoryRepository(
   if (topicResult.error) throw topicResult.error;
   if (jobResult.error) throw jobResult.error;
 
-  const configById = new Map(configRows.map((config) => [config.id, config]));
   const subjectById = new Map(
     (subjectResult.data ?? []).map((subject) => [subject.id, subject.name]),
   );
   const topicById = new Map(
     (topicResult.data ?? []).map((topic) => [topic.id, topic.name]),
   );
+  const configById = new Map(configRows.map((config) => [config.id, config]));
   const stageByJobId = new Map(
     (jobResult.data ?? []).map((job) => [job.id, job.stage]),
   );

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { getExamSessionRepository } from "@/features/exam-session/server";
 import { ExamView } from "@/features/exam-session";
@@ -16,6 +17,7 @@ async function ExamPageContent({
 }: {
   params: Promise<{ sessionId: string }>;
 }) {
+  await connection();
   const { sessionId } = await params;
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
