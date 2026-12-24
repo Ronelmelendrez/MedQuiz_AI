@@ -3,6 +3,7 @@ import {
   ArrowRight,
   CheckCircle2,
   CircleAlert,
+  CircleX,
   Target,
   TrendingDown,
 } from "lucide-react";
@@ -243,7 +244,7 @@ export function ResultsView({
             </p>
           )}
           {missed.length > 0 ? (
-            <ol className="divide-y">
+            <ol className="space-y-4">
               {missed.map((item) => {
                 const selectedChoices = item.choices
                   .filter((choice) => item.selected?.includes(choice.id))
@@ -254,36 +255,51 @@ export function ResultsView({
                 return (
                   <li
                     key={item.questionId}
-                    className="grid gap-3 py-4 first:pt-0 last:pb-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start"
+                    className="rounded-xl border bg-background p-4 sm:p-5"
                   >
-                    <span className="font-mono text-xs text-muted-foreground">
-                      {String(item.questionNumber).padStart(2, "0")}
-                    </span>
-                    <div className="min-w-0">
-                      {item.topic && (
-                        <p className="mb-1 text-xs font-medium text-primary">
-                          {item.topic}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                        <span className="font-mono text-xs font-semibold tabular-nums text-muted-foreground">
+                          Question {String(item.questionNumber).padStart(2, "0")}
+                        </span>
+                        {item.topic && (
+                          <span className="text-sm font-medium text-primary">
+                            {item.topic}
+                          </span>
+                        )}
+                      </div>
+                      <Badge variant="destructive" className="shrink-0">
+                        Review
+                      </Badge>
+                    </div>
+                    <p className="mt-3 text-base font-medium leading-relaxed">
+                      {item.stem}
+                    </p>
+                    <div className="mt-4 grid gap-3 md:grid-cols-2">
+                      <div className="rounded-lg border border-[hsl(var(--incorrect))] bg-[hsl(var(--incorrect)/0.07)] p-3.5">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-[hsl(var(--incorrect))]">
+                          <CircleX aria-hidden="true" className="h-4 w-4" />
+                          Your answer
                         </p>
-                      )}
-                      <p className="line-clamp-2 text-sm font-medium leading-relaxed">
-                        {item.stem}
-                      </p>
-                      <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:gap-4">
-                        <span>
-                          Your answer:{" "}
+                        <p className="mt-1.5 text-sm leading-relaxed text-foreground">
                           {selectedChoices.length > 0
                             ? selectedChoices.join("; ")
                             : "Not answered"}
-                        </span>
-                        <span>Correct: {correctChoices.join("; ")}</span>
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.07)] p-3.5">
+                        <p className="flex items-center gap-2 text-sm font-semibold text-[hsl(var(--correct))]">
+                          <CheckCircle2
+                            aria-hidden="true"
+                            className="h-4 w-4"
+                          />
+                          Correct answer
+                        </p>
+                        <p className="mt-1.5 text-sm leading-relaxed text-foreground">
+                          {correctChoices.join("; ")}
+                        </p>
                       </div>
                     </div>
-                    <Badge
-                      variant="secondary"
-                      className="w-fit text-destructive"
-                    >
-                      Review
-                    </Badge>
                   </li>
                 );
               })}
