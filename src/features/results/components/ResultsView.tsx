@@ -30,35 +30,6 @@ type ResultsViewProps = {
   }>;
 };
 
-function AnswerChoiceCard({
-  choice,
-  correct,
-}: {
-  choice: { id: string; text: string };
-  correct: boolean;
-}) {
-  return (
-    <div
-      className={`flex min-w-0 items-start gap-3 rounded-lg border px-3 py-2.5 ${
-        correct
-          ? "border-correct/30 bg-correct/5"
-          : "border-destructive/30 bg-destructive/5"
-      }`}
-    >
-      <span
-        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
-          correct
-            ? "bg-correct/10 text-correct"
-            : "bg-destructive/10 text-destructive"
-        }`}
-      >
-        {choice.id}
-      </span>
-      <span className="min-w-0 pt-0.5 text-sm leading-5">{choice.text}</span>
-    </div>
-  );
-}
-
 export function ResultsView({
   sessionId,
   attemptLabel,
@@ -106,86 +77,31 @@ export function ResultsView({
       </p>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]">
-        <Card className="overflow-hidden border-primary/20 shadow-sm">
-          <CardContent className="flex h-full flex-col justify-between gap-6 p-5 sm:flex-row sm:items-center sm:p-8">
-            <div className="min-w-0 space-y-4">
+        <Card className="border-primary/20 shadow-sm">
+          <CardContent className="flex h-full flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
+            <div className="space-y-3">
               <Badge variant="secondary" className="gap-1.5">
                 <Target className="h-3.5 w-3.5" />
                 Performance
               </Badge>
-              <div>
-                <h2 className="font-heading text-xl leading-snug sm:text-2xl">
-                  {missedCount === 0
-                    ? "Excellent work!"
-                    : `${missedCount} ${
-                        missedCount === 1 ? "question to" : "questions to"
-                      } revisit`}
-                </h2>
-                <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-                  {missedCount === 0
-                    ? "Every question was answered correctly. Keep building on this momentum."
-                    : "Review the answers and topic breakdown below to focus your next study session."}
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <CheckCircle2 className="h-4 w-4 text-correct" />
-                  <span className="font-medium text-foreground">
-                    {correct}
-                  </span>{" "}
-                  correct
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                  <CircleAlert className="h-4 w-4 text-destructive" />
-                  <span className="font-medium text-foreground">
-                    {missedCount}
-                  </span>{" "}
-                  to review
-                </span>
-              </div>
+              <p className="max-w-xl text-lg leading-relaxed">
+                {missedCount === 0
+                  ? "Excellent work — every question was answered correctly."
+                  : `${missedCount} ${
+                      missedCount === 1 ? "question needs" : "questions need"
+                    } another look. Review available items and topics below.`}
+              </p>
             </div>
-            <div className="flex shrink-0 items-center justify-center gap-4 rounded-2xl border bg-muted/30 px-5 py-4 sm:flex-col sm:gap-2 sm:px-7 sm:py-5">
-              <div
-                role="meter"
-                aria-label="Quiz score"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={score}
-                aria-valuetext={`${score}%`}
-                className="relative h-24 w-24"
-              >
-                <svg
-                  viewBox="0 0 100 100"
-                  aria-hidden="true"
-                  className="h-full w-full -rotate-90"
-                >
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="42"
-                    fill="none"
-                    className="stroke-muted"
-                    strokeWidth="8"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="42"
-                    fill="none"
-                    className="stroke-primary"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                    strokeDasharray="263.89"
-                    strokeDashoffset={263.89 * (1 - score / 100)}
-                  />
-                </svg>
-                <span className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-semibold tabular-nums">
-                  {score}
-                  <span className="text-base text-muted-foreground">%</span>
-                </span>
-              </div>
-              <p className="text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Session score
+            <div className="shrink-0 rounded-xl bg-primary/5 px-6 py-5 text-center">
+              <p className="font-mono text-xs uppercase tracking-wide text-muted-foreground">
+                Score
+              </p>
+              <p className="mt-1 font-mono text-5xl font-semibold tabular-nums tracking-tight">
+                {score}
+                <span className="text-2xl text-muted-foreground">%</span>
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {correct} correct · {missedCount} missed
               </p>
             </div>
           </CardContent>
@@ -196,36 +112,30 @@ export function ResultsView({
             <CardTitle className="text-base">Session summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-correct/10 text-correct">
-                  <CheckCircle2 className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-medium">Correct</span>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CheckCircle2 className="h-4 w-4 text-correct" />
+                Correct
               </span>
-              <span className="font-mono text-xl font-semibold tabular-nums">
+              <span className="font-mono text-lg font-semibold tabular-nums">
                 {correct}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive">
-                  <CircleAlert className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-medium">Missed</span>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <CircleAlert className="h-4 w-4 text-destructive" />
+                Missed
               </span>
-              <span className="font-mono text-xl font-semibold tabular-nums">
+              <span className="font-mono text-lg font-semibold tabular-nums">
                 {missedCount}
               </span>
             </div>
-            <div className="flex items-center justify-between gap-3 rounded-xl border bg-card p-3">
-              <span className="flex min-w-0 items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <Target className="h-4 w-4" />
-                </span>
-                <span className="text-sm font-medium">Topics</span>
+            <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
+              <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Target className="h-4 w-4 text-primary" />
+                Topics
               </span>
-              <span className="font-mono text-xl font-semibold tabular-nums">
+              <span className="font-mono text-lg font-semibold tabular-nums">
                 {topicBreakdown.length}
               </span>
             </div>
@@ -335,12 +245,12 @@ export function ResultsView({
           {missed.length > 0 ? (
             <ol className="divide-y">
               {missed.map((item) => {
-                const selectedChoices = item.choices.filter((choice) =>
-                  item.selected?.includes(choice.id),
-                );
-                const correctChoices = item.choices.filter((choice) =>
-                  item.correct.includes(choice.id),
-                );
+                const selectedChoices = item.choices
+                  .filter((choice) => item.selected?.includes(choice.id))
+                  .map((choice) => `${choice.id} — ${choice.text}`);
+                const correctChoices = item.choices
+                  .filter((choice) => item.correct.includes(choice.id))
+                  .map((choice) => `${choice.id} — ${choice.text}`);
                 return (
                   <li
                     key={item.questionId}
@@ -358,41 +268,14 @@ export function ResultsView({
                       <p className="line-clamp-2 text-sm font-medium leading-relaxed">
                         {item.stem}
                       </p>
-                      <div className="mt-4 grid gap-3 md:grid-cols-2">
-                        <div className="min-w-0 space-y-2">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            Your answer
-                          </p>
-                          {selectedChoices.length > 0 ? (
-                            <div className="space-y-2">
-                              {selectedChoices.map((choice) => (
-                                <AnswerChoiceCard
-                                  key={choice.id}
-                                  choice={choice}
-                                  correct={item.correct.includes(choice.id)}
-                                />
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="rounded-lg border border-dashed bg-muted/30 px-3 py-2.5 text-sm text-muted-foreground">
-                              Not answered
-                            </p>
-                          )}
-                        </div>
-                        <div className="min-w-0 space-y-2">
-                          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                            Correct answer
-                          </p>
-                          <div className="space-y-2">
-                            {correctChoices.map((choice) => (
-                              <AnswerChoiceCard
-                                key={choice.id}
-                                choice={choice}
-                                correct
-                              />
-                            ))}
-                          </div>
-                        </div>
+                      <div className="mt-2 flex flex-col gap-1 text-xs text-muted-foreground sm:flex-row sm:gap-4">
+                        <span>
+                          Your answer:{" "}
+                          {selectedChoices.length > 0
+                            ? selectedChoices.join("; ")
+                            : "Not answered"}
+                        </span>
+                        <span>Correct: {correctChoices.join("; ")}</span>
                       </div>
                     </div>
                     <Badge
