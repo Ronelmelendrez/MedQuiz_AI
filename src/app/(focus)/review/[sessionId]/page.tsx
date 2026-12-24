@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { createClient } from "@/server/supabase/server";
 import { getResultsRepository } from "@/features/results/server";
 import { ReviewView } from "@/features/results";
+import { OrbitLoader } from "@/shared/ui/orbit-loader";
 
 export const metadata: Metadata = {
   title: "Question review",
@@ -49,9 +50,12 @@ export default function ReviewPage({
   return (
     <Suspense
       fallback={
-        <p aria-live="polite" className="text-muted-foreground">
-          Loading your review...
-        </p>
+        <div
+          className="flex min-h-[50vh] items-center justify-center"
+          aria-busy="true"
+        >
+          <OrbitLoader size={88} label="Loading your review" />
+        </div>
       }
     >
       <ReviewPageContent params={params} />

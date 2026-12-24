@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { ResultsView } from "@/features/results";
 import { getResultsRepository } from "@/features/results/server";
 import { createClient } from "@/server/supabase/server";
+import { OrbitLoader } from "@/shared/ui/orbit-loader";
 
 export const metadata: Metadata = {
   title: "Exam results",
@@ -56,22 +57,11 @@ export default function ResultsPage({
   return (
     <Suspense
       fallback={
-        <div className="space-y-5" aria-live="polite">
-          <span className="sr-only">Loading your results...</span>
-          <div className="space-y-3" aria-hidden="true">
-            <div className="h-3 w-36 animate-pulse rounded bg-muted" />
-            <div className="h-9 w-2/3 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-72 max-w-full animate-pulse rounded bg-muted" />
-          </div>
-          <div
-            className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(260px,0.7fr)]"
-            aria-hidden="true"
-          >
-            <div className="h-48 animate-pulse rounded-xl bg-muted" />
-            <div className="h-48 animate-pulse rounded-xl bg-muted" />
-          </div>
-          <div className="h-64 animate-pulse rounded-xl bg-muted" />
-          <div className="h-72 animate-pulse rounded-xl bg-muted" />
+        <div
+          className="flex min-h-[50vh] items-center justify-center"
+          aria-busy="true"
+        >
+          <OrbitLoader size={88} label="Loading your results" />
         </div>
       }
     >

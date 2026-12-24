@@ -8,6 +8,7 @@ import { notify } from "@/shared/ui/toast";
 import { reportQuestionAction } from "../actions/reportQuestion";
 import type { ReviewItem } from "../repositories/resultsRepository";
 import { PageHeader } from "@/shared/ui/page-header";
+import { OrbitLoader } from "@/shared/ui/orbit-loader";
 
 type ReviewViewProps = {
   sessionId: string;
@@ -83,7 +84,10 @@ export function ReviewView({
               {activeIndex + 1} / {items.length}
             </p>
           </div>
-          <article className="rounded-[10px] border bg-card p-5 sm:p-6">
+          <article
+            aria-busy={isPending}
+            className="rounded-[10px] border bg-card p-5 sm:p-6"
+          >
             {item.sourceDeleted ? (
               <div className="rounded-lg border border-dashed bg-muted/40 p-5">
                 <p className="font-semibold">Source deleted</p>
@@ -224,7 +228,7 @@ export function ReviewView({
                     disabled={isPending}
                     onClick={() => report(item.questionId)}
                   >
-                    Report question
+                    {isPending ? "Reporting..." : "Report question"}
                   </Button>
                 )}
                 {activeIndex < items.length - 1 && (
@@ -237,6 +241,18 @@ export function ReviewView({
                 )}
               </div>
             </div>
+            {isPending && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="mt-4 flex items-center gap-3 rounded-lg bg-muted/40 p-3"
+              >
+                <OrbitLoader size={40} />
+                <span className="text-sm font-medium">
+                  Reporting question...
+                </span>
+              </div>
+            )}
             {reportStatus && (
               <p className="mt-3 text-sm text-destructive" role="alert">
                 {reportStatus}
