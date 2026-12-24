@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { AlertCircle, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/shared/ui/button";
 import { notify } from "@/shared/ui/toast";
 import { reportQuestionAction } from "../actions/reportQuestion";
@@ -103,28 +103,59 @@ export function ReviewView({
                     return (
                       <div
                         key={choice.id}
-                        className={`rounded-[6px] border px-4 py-3 ${
+                        className={`flex min-w-0 items-start gap-3 rounded-xl border p-3 transition-colors sm:gap-4 sm:p-4 ${
                           isCorrect
-                            ? "border-[hsl(var(--correct))] bg-[hsl(var(--correct)/0.08)]"
+                            ? "border-correct/35 bg-correct/5"
                             : isSelected
-                              ? "border-[hsl(var(--incorrect))] bg-[hsl(var(--incorrect)/0.08)]"
-                              : "border-border"
+                              ? "border-destructive/35 bg-destructive/5"
+                              : "border-border bg-background"
                         }`}
                       >
-                        <span className="mr-3 font-mono text-xs">
+                        <span
+                          aria-hidden="true"
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold ${
+                            isCorrect
+                              ? "bg-correct/10 text-correct"
+                              : isSelected
+                                ? "bg-destructive/10 text-destructive"
+                                : "bg-muted text-muted-foreground"
+                          }`}
+                        >
                           {choice.id}
                         </span>
-                        {choice.text}
-                        {isCorrect && (
-                          <span className="ml-2 text-xs text-[hsl(var(--correct))]">
-                            Correct
-                          </span>
-                        )}
-                        {isSelected && !isCorrect && (
-                          <span className="ml-2 text-xs text-[hsl(var(--incorrect))]">
-                            Your answer
-                          </span>
-                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm leading-6">{choice.text}</p>
+                          {(isSelected || isCorrect) && (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              {isSelected && (
+                                <span
+                                  className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs font-medium ${
+                                    isCorrect
+                                      ? "bg-primary/10 text-primary"
+                                      : "bg-destructive/10 text-destructive"
+                                  }`}
+                                >
+                                  {!isCorrect && (
+                                    <AlertCircle
+                                      aria-hidden="true"
+                                      className="h-3.5 w-3.5"
+                                    />
+                                  )}
+                                  Your answer
+                                </span>
+                              )}
+                              {isCorrect && (
+                                <span className="inline-flex items-center gap-1 rounded-full bg-correct/10 px-2 py-1 text-xs font-medium text-correct">
+                                  <CheckCircle2
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5"
+                                  />
+                                  Correct
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     );
                   })}
