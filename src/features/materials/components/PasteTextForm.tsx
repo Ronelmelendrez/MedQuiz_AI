@@ -155,6 +155,13 @@ export function PasteTextForm({
         </p>
       </div>
 
+      {isSaving && progressDetail && (
+        <ProgressIndicator
+          label="Adding pasted material"
+          detail={progressDetail}
+        />
+      )}
+
       {duplicateTitle && (
         <div
           className="rounded-md border border-flag/30 bg-flag/5 p-3 text-sm"
@@ -164,13 +171,6 @@ export function PasteTextForm({
             This text matches an existing material, &ldquo;{duplicateTitle}
             &rdquo;. Save another copy anyway?
           </p>
-          {isSaving && progressDetail && (
-            <ProgressIndicator
-              label="Adding pasted material"
-              detail={progressDetail}
-            />
-          )}
-
           <Button
             type="button"
             variant="ghost"
