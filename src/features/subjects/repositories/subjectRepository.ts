@@ -1,6 +1,8 @@
 import { createClient } from "@/server/supabase/server";
 import type { Subject, Topic } from "../schemas/subject";
 
+type SubjectRepositoryClient = Awaited<ReturnType<typeof createClient>>;
+
 export type LibraryRecord = {
   subjects: Subject[];
   topics: Topic[];
@@ -82,4 +84,113 @@ export async function addTopicRepository(
     subjectId: data.subject_id,
     name: data.name,
   };
+}
+
+export async function getSubjectForMutationRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+) {
+  const { data, error } = await supabase
+    .from("subjects")
+    .select("id,name,slug,is_system,user_id")
+    .eq("id", subjectId)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function getSubjectNamesRepository(
+  supabase: SubjectRepositoryClient,
+  userId: string,
+) {
+  const [customResult, systemResult] = await Promise.all([
+    supabase
+      .from("subjects")
+      .select("id,name")
+      .eq("user_id", userId)
+      .eq("is_system", false),
+    supabase.from("subjects").select("id,name").eq("is_system", true),
+  ]);
+
+  if (customResult.error) throw customResult.error;
+  if (systemResult.error) throw systemResult.error;
+
+  return [...(customResult.data ?? []), ...(systemResult.data ?? [])];
+}
+
+export async function countSubjectMaterialsRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+) {
+  const { count, error } = await supabase
+    .from("materials")
+    .select("id", { count: "exact", head: true })
+    .eq("subject_id", subjectId);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function countSubjectQuizConfigsRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+) {
+  const { count, error } = await supabase
+    .from("quiz_configs")
+    .select("id", { count: "exact", head: true })
+    .eq("subject_id", subjectId);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function countSubjectTopicsRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+) {
+  const { count, error } = await supabase
+    .from("topics")
+    .select("id", { count: "exact", head: true })
+    .eq("subject_id", subjectId);
+
+  if (error) throw error;
+  return count ?? 0;
+}
+
+export async function renameSubjectRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+  userId: string,
+  name: string,
+) {
+  const { data, error } = await supabase
+    .from("subjects")
+    .update({ name })
+    .eq("id", subjectId)
+    .eq("user_id", userId)
+    .eq("is_system", false)
+    .select("id,name,slug,is_system")
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteSubjectRepository(
+  supabase: SubjectRepositoryClient,
+  subjectId: string,
+  userId: string,
+) {
+  const { data, error } = await supabase
+    .from("subjects")
+    .delete()
+    .eq("id", subjectId)
+    .eq("user_id", userId)
+    .eq("is_system", false)
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw error;
+  return data;
 }

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { SubjectWorkspaceSummary } from "../queries/getSubjectWorkspace";
 import { Badge } from "@/shared/ui/badge";
 import { cn } from "@/shared/lib/utils";
+import { SubjectManagementMenu } from "./SubjectManagementMenu";
 
 const TABS = [
   { id: "overview", label: "Overview", path: "" },
@@ -23,11 +24,16 @@ export function SubjectWorkspaceHeader({
 
   return (
     <header className="mb-7 space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 break-words font-heading text-3xl tracking-tight sm:text-4xl">
-          {subject.name}
-        </h1>
-        {!subject.isSystem && <Badge variant="secondary">Custom subject</Badge>}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="min-w-0 break-words font-heading text-3xl tracking-tight sm:text-4xl">
+            {subject.name}
+          </h1>
+          {!subject.isSystem && (
+            <Badge variant="secondary">Custom subject</Badge>
+          )}
+        </div>
+        <SubjectManagementMenu subject={subject} />
       </div>
       <nav aria-label="Subject sections" className="overflow-x-auto border-b">
         <ul className="flex min-w-max gap-1">

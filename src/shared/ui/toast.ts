@@ -16,6 +16,11 @@ const errorFallbacks: Record<AppError["code"], string> = {
   UNAUTHENTICATED: "Your session has expired. Please sign in again.",
   FORBIDDEN: "You do not have permission to do that.",
   NOT_FOUND: "The requested item could not be found.",
+  SUBJECT_NAME_EXISTS: "A subject with that name already exists.",
+  SUBJECT_HAS_MATERIALS: "Remove this subject's materials before deleting it.",
+  SUBJECT_HAS_HISTORY: "This subject has quiz history and cannot be deleted.",
+  SUBJECT_PROTECTED: "Predefined subjects cannot be changed.",
+  SUBJECT_CONFIRMATION_REQUIRED: "Confirm this subject deletion to continue.",
   INTERNAL: "Something went wrong. Please try again.",
 };
 
@@ -104,9 +109,13 @@ export const notify = {
       duration: action ? Number.POSITIVE_INFINITY : 4000,
     });
   },
-  error(error: AppError | string) {
+  error(
+    error: AppError | string,
+    options: { action?: ToastAction; duration?: number } = {},
+  ) {
     showToast(getErrorMessage(error), "error", {
-      duration: Number.POSITIVE_INFINITY,
+      ...options,
+      duration: options.duration ?? Number.POSITIVE_INFINITY,
     });
   },
   undoable(message: string, onUndo: () => void) {

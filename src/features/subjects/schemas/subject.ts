@@ -44,8 +44,24 @@ export const createSubjectSchema = z.object({
     .string()
     .trim()
     .min(2, "Subject name must be at least 2 characters")
-    .max(80, "Subject name must be 80 characters or fewer"),
+    .max(60, "Subject name must be 60 characters or fewer"),
 });
+
+export const renameSubjectSchema = z.object({
+  subjectId: z.string().uuid(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Subject name is required.")
+    .max(60, "Subject name must be 60 characters or fewer."),
+});
+
+export const deleteSubjectSchema = z.object({
+  subjectId: z.string().uuid(),
+  confirmed: z.boolean().default(false),
+});
+
+export type RenameSubjectInput = z.infer<typeof renameSubjectSchema>;
 
 export const renameTopicSchema = z.object({
   topicId: z.string().uuid(),

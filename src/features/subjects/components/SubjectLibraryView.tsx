@@ -8,6 +8,7 @@ import { Badge } from "@/shared/ui/badge";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent } from "@/shared/ui/card";
 import { PageHeader } from "@/shared/ui/page-header";
+import { SubjectManagementMenu } from "./SubjectManagementMenu";
 
 export function SubjectLibraryView({
   subjects,
@@ -60,7 +61,7 @@ export function SubjectLibraryView({
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left text-sm">
+            <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-5 py-3 font-medium">
@@ -76,7 +77,7 @@ export function SubjectLibraryView({
                     Needs review
                   </th>
                   <th scope="col" className="px-5 py-3">
-                    <span className="sr-only">Open subject</span>
+                    <span className="sr-only">Subject actions</span>
                   </th>
                 </tr>
               </thead>
@@ -109,13 +110,16 @@ export function SubjectLibraryView({
                     </td>
                     <td className="px-5 py-4">{subject.needsReviewCount}</td>
                     <td className="px-5 py-4 text-right">
-                      <Link
-                        href={`/subjects/${subject.slug}`}
-                        aria-label={`Open ${subject.name}`}
-                        className="inline-flex rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
+                      <div className="flex items-center justify-end gap-1">
+                        <SubjectManagementMenu subject={subject} />
+                        <Link
+                          href={`/subjects/${subject.slug}`}
+                          aria-label={`Open ${subject.name}`}
+                          className="inline-flex rounded p-1 text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

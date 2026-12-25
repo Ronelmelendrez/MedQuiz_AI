@@ -1,5 +1,7 @@
 export { createTopicAction } from "./actions/createTopic";
 export { createSubjectAction } from "./actions/createSubject";
+export { renameSubjectAction } from "./actions/renameSubject";
+export { deleteSubjectAction } from "./actions/deleteSubject";
 export { deleteTopicAction } from "./actions/deleteTopic";
 export { renameTopicAction } from "./actions/renameTopic";
 export { getLibraryBreadcrumbAction } from "./actions/getLibraryBreadcrumb";

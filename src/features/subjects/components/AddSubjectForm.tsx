@@ -50,15 +50,13 @@ export function AddSubjectForm() {
           id="custom-subject-name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          maxLength={80}
+          maxLength={60}
           placeholder="e.g. Emergency medicine"
           disabled={pending}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "custom-subject-error" : undefined}
         />
-        {error && (
-          <FormError id="custom-subject-error">{error}</FormError>
-        )}
+        {error && <FormError id="custom-subject-error">{error}</FormError>}
       </div>
       <Button type="submit" disabled={pending}>
         <Plus />
