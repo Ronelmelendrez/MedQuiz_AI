@@ -5,6 +5,7 @@ import {
   canUploadMaterial,
   chunkMaterialPages,
   formatMaterialSize,
+  getMaterialReviewSuccessToastMessage,
   inferMaterialContentType,
   normalizePastedText,
   splitTextIntoVirtualPages,
@@ -48,6 +49,27 @@ describe("pasted material job result", () => {
 });
 
 describe("material upload service", () => {
+  it("returns success toast text only when a page or revision is approved", () => {
+    expect(
+      getMaterialReviewSuccessToastMessage({
+        activated: true,
+        reviewStatus: "approved",
+      }),
+    ).toBe("All pages are approved. This material revision is now active.");
+    expect(
+      getMaterialReviewSuccessToastMessage({
+        activated: false,
+        reviewStatus: "approved",
+      }),
+    ).toBe("Page approved.");
+    expect(
+      getMaterialReviewSuccessToastMessage({
+        activated: false,
+        reviewStatus: "pending",
+      }),
+    ).toBeNull();
+  });
+
   it("marks every pasted-text section as not requiring visual analysis", () => {
     expect(buildNotRequiredVisualAnalysisResults([1, 2])).toEqual([
       {

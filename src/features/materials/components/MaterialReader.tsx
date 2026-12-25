@@ -18,8 +18,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
+import { notify } from "@/shared/ui/toast";
 import type { Material, MaterialPage } from "../schemas/material";
 import { reviewMaterialPageAction } from "../actions/reviewMaterialPage";
+import { getMaterialReviewSuccessToastMessage } from "../services/material";
 
 type MaterialReaderProps = {
   materialId: string;
@@ -102,6 +104,11 @@ export function MaterialReader({
         setError(result.error.message);
         return;
       }
+
+      const successToastMessage = getMaterialReviewSuccessToastMessage(
+        result.value,
+      );
+      if (successToastMessage) notify.success(successToastMessage);
 
       if (result.value.revisionCreated) {
         setMessage(

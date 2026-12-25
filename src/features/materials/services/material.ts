@@ -1,6 +1,7 @@
 import {
   materialUploadSchema,
   MAX_MATERIAL_SIZE,
+  type MaterialPageReviewStatus,
   type MaterialStatus,
 } from "../schemas/material";
 import type { OutlineItem } from "../schemas/outline";
@@ -57,6 +58,17 @@ export function buildNotRequiredVisualAnalysisResults(sourceIndices: number[]) {
     version: null,
     error: null,
   }));
+}
+
+export function getMaterialReviewSuccessToastMessage(result: {
+  activated: boolean;
+  reviewStatus: MaterialPageReviewStatus;
+}) {
+  if (result.activated) {
+    return "All pages are approved. This material revision is now active.";
+  }
+  if (result.reviewStatus === "approved") return "Page approved.";
+  return null;
 }
 
 export function inferMaterialContentType(fileName: string, mimeType: string) {
