@@ -1,0 +1,20 @@
+.indicator {
+  animation: material-progress 1.4s ease-in-out infinite;
+}
+
+@keyframes material-progress {
+  from {
+    transform: translateX(-120%);
+  }
+
+  to {
+    transform: translateX(320%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    animation: none;
+    transform: translateX(90%);
+  }
+}

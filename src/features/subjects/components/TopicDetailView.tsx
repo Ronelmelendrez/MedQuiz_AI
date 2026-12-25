@@ -163,7 +163,7 @@ export function TopicDetailView({
           <CardContent className="py-10 text-center">
             <p className="font-medium">No materials in this topic yet</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              Upload a PDF, DOCX, or PPTX to start studying.
+              Add a file, then review and approve it before generating a quiz.
             </p>
             <Button asChild size="sm" className="mt-4">
               <Link href={addMaterialHref}>Add material</Link>

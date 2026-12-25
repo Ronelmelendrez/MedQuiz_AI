@@ -23,6 +23,7 @@ import {
 } from "@/shared/ui/card";
 import { Label } from "@/shared/ui/label";
 import { notify } from "@/shared/ui/toast";
+import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import { createTextMaterialAction } from "../actions/createTextMaterial";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
 import { extractMaterialOutlineAction } from "../actions/extractOutline";
@@ -112,6 +113,7 @@ export function AddMaterialForm({
   const [textResult, setTextResult] = useState<TextResult | null>(null);
   const [duplicateTitle, setDuplicateTitle] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [progressDetail, setProgressDetail] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const subject = subjects.find((item) => item.id === subjectId);
@@ -182,14 +184,17 @@ export function AddMaterialForm({
     return { ok: true, value: result.value.id };
   }
 
-  async function processFile(item: FileQueueItem): Promise<boolean> {
+  async function processFile(
+    item: FileQueueItem,
+    setStage: (stage: string) => void = () => {},
+  ): Promise<string | null> {
     if (!subjectId) {
       updateFile(item.id, {
         status: "failed",
         error: "Choose a subject first.",
         retryable: true,
       });
-      return false;
+      return null;
     }
 
     updateFile(item.id, {
@@ -198,6 +203,7 @@ export function AddMaterialForm({
       retryable: true,
     });
     try {
+      setStage("Preparing material");
       const resolvedTopic = await resolveTopic(item.file.name);
       if (!resolvedTopic.ok) {
         updateFile(item.id, {
@@ -205,7 +211,7 @@ export function AddMaterialForm({
           error: resolvedTopic.error.message,
           retryable: true,
         });
-        return false;
+        return null;
       }
 
       const contentType = inferMaterialContentType(
@@ -218,7 +224,7 @@ export function AddMaterialForm({
           error: "Choose a PDF, DOCX, or PPTX file.",
           retryable: false,
         });
-        return false;
+        return null;
       }
 
       const prepared = await createSignedMaterialUploadAction({
@@ -235,7 +241,7 @@ export function AddMaterialForm({
           error: prepared.error.message,
           retryable: true,
         });
-        return false;
+        return null;
       }
       updateFile(item.id, {
         materialId: prepared.value.materialId,
@@ -243,6 +249,7 @@ export function AddMaterialForm({
       });
 
       if (!prepared.value.alreadyUploaded) {
+        setStage("Uploading file");
         const supabase = createClient();
         const { error: uploadError } = await supabase.storage
           .from("medquiz-materials")
@@ -263,10 +270,11 @@ export function AddMaterialForm({
               : `Upload failed. ${recorded.error.message}`,
             retryable: true,
           });
-          return false;
+          return null;
         }
       }
 
+      setStage("Processing material");
       updateFile(item.id, { status: "processing" });
       const extracted = await extractMaterialOutlineAction({
         materialId: prepared.value.materialId,
@@ -278,19 +286,18 @@ export function AddMaterialForm({
           error: extracted.error.message,
           retryable: true,
         });
-        return false;
+        return null;
       }
 
       updateFile(item.id, { status: "ready", error: null, retryable: false });
-      router.refresh();
-      return true;
+      return prepared.value.materialId;
     } catch {
       updateFile(item.id, {
         status: "failed",
         error: "Could not add this file. Retry it or remove it.",
         retryable: true,
       });
-      return false;
+      return null;
     }
   }
 
@@ -299,22 +306,46 @@ export function AddMaterialForm({
     if (isSaving || queuedFiles.length === 0) return;
     setIsSaving(true);
     setFormError(null);
+    setProgressDetail(null);
     window.localStorage.setItem("medquiz:lastSubjectId", subjectId);
     try {
-      let readyCount = 0;
-      for (const item of queuedFiles) {
-        if (await processFile(item)) readyCount += 1;
-      }
-      if (readyCount > 0) {
-        notify.success(
-          `${readyCount} ${
-            readyCount === 1 ? "material is" : "materials are"
-          } ready to review.`,
+      const addedMaterialIds: string[] = [];
+      for (const [index, item] of queuedFiles.entries()) {
+        setProgressDetail(
+          `${index + 1} of ${queuedFiles.length}: ${item.file.name} · Preparing material`,
         );
+        const materialId = await processFile(item, (stage) =>
+          setProgressDetail(
+            `${index + 1} of ${queuedFiles.length}: ${item.file.name} · ${stage}`,
+          ),
+        );
+        if (materialId) addedMaterialIds.push(materialId);
       }
-      router.refresh();
+      if (addedMaterialIds.length > 0) {
+        const count = addedMaterialIds.length;
+        const message = `${count} ${
+          count === 1 ? "material" : "materials"
+        } added successfully. ${
+          count === 1 ? "Review it" : "Review one"
+        } before generating a quiz.`;
+        const firstMaterialId = addedMaterialIds[0];
+
+        if (count === queuedFiles.length) {
+          notify.success(message);
+          router.push(`/library/${firstMaterialId}`);
+        } else {
+          notify.success(message, {
+            label: "Review material",
+            onClick: () => router.push(`/library/${firstMaterialId}`),
+          });
+          router.refresh();
+        }
+      } else {
+        router.refresh();
+      }
     } finally {
       setIsSaving(false);
+      setProgressDetail(null);
     }
   }
 
@@ -331,6 +362,7 @@ export function AddMaterialForm({
     }
 
     setIsSaving(true);
+    setProgressDetail("Preparing pasted material");
     window.localStorage.setItem("medquiz:lastSubjectId", subjectId);
     let resultForRetry: TextResult | null = null;
     try {
@@ -356,6 +388,7 @@ export function AddMaterialForm({
         return;
       }
 
+      setProgressDetail("Processing pasted material");
       const current: TextResult = {
         status: "processing",
         title: textTitle,
@@ -382,8 +415,10 @@ export function AddMaterialForm({
       setTextResult({ ...current, status: "ready" });
       setText("");
       setDuplicateTitle(null);
-      notify.success("Pasted material is ready to review.");
-      router.refresh();
+      notify.success(
+        "Material added successfully. Review and approve it before generating a quiz.",
+      );
+      router.push(`/library/${current.materialId}`);
     } catch {
       const errorMessage = "Could not save or process this pasted material.";
       if (resultForRetry) {
@@ -397,12 +432,14 @@ export function AddMaterialForm({
       }
     } finally {
       setIsSaving(false);
+      setProgressDetail(null);
     }
   }
 
   async function retryText() {
     if (!textResult || isSaving) return;
     setIsSaving(true);
+    setProgressDetail("Processing pasted material");
     setTextResult({ ...textResult, status: "processing", error: null });
     try {
       const processed = await processTextMaterialAction({
@@ -418,8 +455,10 @@ export function AddMaterialForm({
         return;
       }
       setTextResult({ ...textResult, status: "ready", error: null });
-      notify.success("Pasted material is ready to review.");
-      router.refresh();
+      notify.success(
+        "Material added successfully. Review and approve it before generating a quiz.",
+      );
+      router.push(`/library/${textResult.materialId}`);
     } catch {
       setTextResult({
         ...textResult,
@@ -428,6 +467,7 @@ export function AddMaterialForm({
       });
     } finally {
       setIsSaving(false);
+      setProgressDetail(null);
     }
   }
 
@@ -549,6 +589,16 @@ export function AddMaterialForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
+          {isSaving && progressDetail && (
+            <ProgressIndicator
+              label={
+                activeTab === "paste"
+                  ? "Adding pasted material"
+                  : "Adding material"
+              }
+              detail={progressDetail}
+            />
+          )}
           <div
             role="tablist"
             aria-label="Material source"
@@ -676,15 +726,20 @@ export function AddMaterialForm({
                           disabled={isSaving}
                           onClick={() => {
                             setIsSaving(true);
-                            void processFile(item)
-                              .then((ready) => {
-                                if (ready) {
+                            setProgressDetail("Retrying material processing");
+                            void processFile(item, setProgressDetail)
+                              .then((materialId) => {
+                                if (materialId) {
                                   notify.success(
-                                    "Material is ready to review.",
+                                    "Material added successfully. Review and approve it before generating a quiz.",
                                   );
+                                  router.push(`/library/${materialId}`);
                                 }
                               })
-                              .finally(() => setIsSaving(false));
+                              .finally(() => {
+                                setIsSaving(false);
+                                setProgressDetail(null);
+                              });
                           }}
                         >
                           Retry

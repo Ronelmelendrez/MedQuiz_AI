@@ -187,7 +187,7 @@ export function MaterialDetailView({
               {canGenerate ? (
                 <Button asChild className="w-full">
                   <Link href={generateHref}>
-                    Configure a quiz
+                    Generate quiz
                     <ArrowRight />
                   </Link>
                 </Button>

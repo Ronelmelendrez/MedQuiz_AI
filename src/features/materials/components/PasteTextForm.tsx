@@ -9,6 +9,7 @@ import { MAX_PASTED_TEXT_LENGTH } from "../schemas/material";
 import { Button } from "@/shared/ui/button";
 import { Label } from "@/shared/ui/label";
 import { notify } from "@/shared/ui/toast";
+import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import type { Result } from "@/shared/lib/result";
 
 type PasteTextFormProps = {
@@ -28,6 +29,7 @@ export function PasteTextForm({
   const [error, setError] = useState<string | null>(null);
   const [duplicateTitle, setDuplicateTitle] = useState<string | null>(null);
   const [savedMaterialId, setSavedMaterialId] = useState<string | null>(null);
+  const [progressDetail, setProgressDetail] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const remaining = MAX_PASTED_TEXT_LENGTH - text.length;
 
@@ -37,6 +39,7 @@ export function PasteTextForm({
 
     setError(null);
     setIsSaving(true);
+    setProgressDetail("Preparing pasted material");
     try {
       const topic = await resolveTopic(title);
       if (!topic.ok) {
@@ -61,6 +64,7 @@ export function PasteTextForm({
       }
 
       setSavedMaterialId(created.value.materialId);
+      setProgressDetail("Processing pasted material");
       const processed = await processTextMaterialAction({
         materialId: created.value.materialId,
         jobId: created.value.jobId,
@@ -74,16 +78,17 @@ export function PasteTextForm({
       }
 
       notify.success(
-        "Pasted material saved. Review its text and outline next.",
+        "Material added successfully. Review and approve it before generating a quiz.",
       );
       setText("");
       setDuplicateTitle(null);
       setSavedMaterialId(created.value.materialId);
-      router.refresh();
+      router.push(`/library/${created.value.materialId}`);
     } catch {
       setError("Could not save the pasted material. Please try again.");
     } finally {
       setIsSaving(false);
+      setProgressDetail(null);
     }
   }
 
@@ -159,6 +164,13 @@ export function PasteTextForm({
             This text matches an existing material, &ldquo;{duplicateTitle}
             &rdquo;. Save another copy anyway?
           </p>
+          {isSaving && progressDetail && (
+            <ProgressIndicator
+              label="Adding pasted material"
+              detail={progressDetail}
+            />
+          )}
+
           <Button
             type="button"
             variant="ghost"

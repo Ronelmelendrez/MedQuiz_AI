@@ -17,6 +17,7 @@ import {
 } from "@/shared/ui/card";
 import { cn } from "@/shared/lib/utils";
 import { notify } from "@/shared/ui/toast";
+import { ProgressIndicator } from "@/shared/ui/progress-indicator";
 import { createSignedMaterialUploadAction } from "../actions/createSignedUpload";
 import { deleteMaterialAction } from "../actions/deleteMaterial";
 import { extractMaterialOutlineAction } from "../actions/extractOutline";
@@ -288,9 +289,10 @@ export function MaterialUploadZone({
       return;
     }
 
-    setStage("Extracted · page review required");
-    router.refresh();
-    window.setTimeout(() => setStage(null), 2500);
+    notify.success(
+      "Material added successfully. Review and approve it before generating a quiz.",
+    );
+    router.push(`/library/${prepared.value.materialId}`);
   }
 
   function handleFiles(files: FileList | null) {
@@ -478,12 +480,11 @@ export function MaterialUploadZone({
                     Or select a file · Maximum 50 MB
                   </p>
                   {stage && (
-                    <p
-                      className="mt-3 font-mono text-xs text-primary"
-                      role="status"
-                    >
-                      {stage}
-                    </p>
+                    <ProgressIndicator
+                      label="Adding material"
+                      detail={stage}
+                      className="mt-4 w-full text-left"
+                    />
                   )}
                   <input
                     ref={inputRef}
