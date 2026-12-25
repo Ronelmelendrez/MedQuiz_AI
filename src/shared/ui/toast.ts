@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, Check, X } from "lucide-react";
+import { AlertTriangle, Check, Info, X } from "lucide-react";
 import type { AppError } from "@/shared/lib/result";
+
+type ToastType = "success" | "warning" | "error" | "info";
 
 export type ToastAction = {
   label: string;
@@ -24,6 +26,27 @@ const errorFallbacks: Record<AppError["code"], string> = {
   INTERNAL: "Something went wrong. Please try again.",
 };
 
+const toastFallbacks: Record<ToastType, string> = {
+  success: "Saved successfully.",
+  warning: "Please review this warning.",
+  error: "Something went wrong. Please try again.",
+  info: "Here is an update.",
+};
+
+const toastIcons = {
+  success: Check,
+  warning: AlertTriangle,
+  error: X,
+  info: Info,
+};
+
+const toastIconClasses: Record<ToastType, string> = {
+  success: "text-correct",
+  warning: "text-flag",
+  error: "text-destructive",
+  info: "text-primary",
+};
+
 function getErrorMessage(error: AppError | string) {
   if (typeof error === "string") {
     return error.trim() || errorFallbacks.INTERNAL;
@@ -33,28 +56,31 @@ function getErrorMessage(error: AppError | string) {
 
 function showToast(
   message: string,
-  type: "success" | "error",
+  type: ToastType,
   options: { action?: ToastAction; duration?: number } = {},
 ) {
   const action = options.action;
+  const visibleMessage = message.trim() || toastFallbacks[type];
+  const Icon = toastIcons[type];
+  const isError = type === "error";
 
   toast.custom(
     (id) =>
       createElement(
         "div",
         { className: "flex min-w-0 flex-1 items-center gap-3" },
-        createElement(type === "error" ? AlertTriangle : Check, {
+        createElement(Icon, {
           "aria-hidden": true,
-          className: `h-4 w-4 shrink-0 ${type === "error" ? "text-destructive" : "text-muted-foreground"}`,
+          className: `h-4 w-4 shrink-0 ${toastIconClasses[type]}`,
         }),
         createElement(
           "p",
           {
-            role: type === "error" ? "alert" : "status",
-            "aria-live": type === "error" ? "assertive" : "polite",
+            role: isError ? "alert" : "status",
+            "aria-live": isError ? "assertive" : "polite",
             className: "min-w-0 flex-1 text-sm",
           },
-          message,
+          visibleMessage,
         ),
         action
           ? createElement(
@@ -72,9 +98,9 @@ function showToast(
           "button",
           {
             type: "button",
-            "aria-label": "Dismiss notification",
+            "aria-label": "Dismiss",
             className:
-              "shrink-0 rounded p-1 text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             onClick: () => toast.dismiss(id),
           },
           createElement(X, { "aria-hidden": true, className: "h-4 w-4" }),
@@ -109,6 +135,15 @@ export const notify = {
       duration: action ? Number.POSITIVE_INFINITY : 4000,
     });
   },
+  warning(
+    message: string,
+    options: { action?: ToastAction; duration?: number } = {},
+  ) {
+    showToast(message, "warning", {
+      ...options,
+      duration: options.duration ?? 4000,
+    });
+  },
   error(
     error: AppError | string,
     options: { action?: ToastAction; duration?: number } = {},
@@ -116,6 +151,15 @@ export const notify = {
     showToast(getErrorMessage(error), "error", {
       ...options,
       duration: options.duration ?? Number.POSITIVE_INFINITY,
+    });
+  },
+  info(
+    message: string,
+    options: { action?: ToastAction; duration?: number } = {},
+  ) {
+    showToast(message, "info", {
+      ...options,
+      duration: options.duration ?? 4000,
     });
   },
   undoable(message: string, onUndo: () => void) {

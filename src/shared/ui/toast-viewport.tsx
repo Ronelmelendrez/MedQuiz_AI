@@ -10,7 +10,7 @@ export function ToastViewport() {
   return (
     <Toaster
       theme={resolvedTheme === "dark" ? "dark" : "light"}
-      position="bottom-right"
+      position="top-right"
       visibleToasts={1}
       closeButton={false}
       duration={4000}
@@ -18,7 +18,7 @@ export function ToastViewport() {
         className: toastClassName,
         duration: 4000,
       }}
-      mobileOffset={{ bottom: 16, left: 16, right: 16 }}
+      mobileOffset={{ top: 16, left: 16, right: 16 }}
       containerAriaLabel="Notifications"
     />
   );
