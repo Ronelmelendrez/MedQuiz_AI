@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { Result } from "@/shared/lib/result";
 import { createClient } from "@/server/supabase/server";
 import {
+  createTextMaterialJobResultSchema,
   MAX_PASTED_TEXT_LENGTH,
   textMaterialSchema,
 } from "../schemas/material";
@@ -18,25 +19,6 @@ const createTextInputSchema = z.object({
   text: z.string().max(MAX_PASTED_TEXT_LENGTH),
   allowDuplicate: z.boolean().optional().default(false),
 });
-
-const createTextJobResultSchema = z.discriminatedUnion("ok", [
-  z.object({
-    ok: z.literal(true),
-    duplicate: z.literal(false),
-    material_id: z.string().uuid(),
-    job_id: z.string().uuid(),
-  }),
-  z.object({
-    ok: z.literal(true),
-    duplicate: z.literal(true),
-    existing_title: z.string(),
-  }),
-  z.object({
-    ok: z.literal(false),
-    code: z.string(),
-    message: z.string(),
-  }),
-]);
 
 export type TextMaterialCreation =
   | { status: "created"; materialId: string; jobId: string }
@@ -136,7 +118,7 @@ export async function createTextMaterialAction(
     };
   }
 
-  const result = createTextJobResultSchema.safeParse(data);
+  const result = createTextMaterialJobResultSchema.safeParse(data);
   if (!result.success) {
     return {
       ok: false,

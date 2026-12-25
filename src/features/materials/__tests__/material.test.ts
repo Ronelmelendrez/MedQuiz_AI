@@ -11,9 +11,40 @@ import {
 } from "../services/material";
 import { validateMaterialInput } from "../services/material";
 import {
+  createTextMaterialJobResultSchema,
   MAX_PASTED_TEXT_LENGTH,
   textMaterialSchema,
 } from "../schemas/material";
+
+describe("pasted material job result", () => {
+  it("parses created, duplicate, and error RPC responses", () => {
+    const materialId = "dc31698e-6019-4ec8-9d8b-1ef2cc921754";
+    const jobId = "6aaaf7b5-bd0c-4a21-bb6a-fb9afcceec0e";
+
+    expect(
+      createTextMaterialJobResultSchema.safeParse({
+        ok: true,
+        duplicate: false,
+        material_id: materialId,
+        job_id: jobId,
+      }).success,
+    ).toBe(true);
+    expect(
+      createTextMaterialJobResultSchema.safeParse({
+        ok: true,
+        duplicate: true,
+        existing_title: "Existing notes",
+      }).success,
+    ).toBe(true);
+    expect(
+      createTextMaterialJobResultSchema.safeParse({
+        ok: false,
+        code: "VALIDATION",
+        message: "Invalid material.",
+      }).success,
+    ).toBe(true);
+  });
+});
 
 describe("material upload service", () => {
   it("accepts PDF, DOCX, and PPTX files", () => {

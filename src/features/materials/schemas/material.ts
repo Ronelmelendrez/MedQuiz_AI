@@ -22,6 +22,25 @@ export const textMaterialSchema = z.object({
     .refine((text) => text.trim().length > 0, "Paste some text."),
 });
 
+export const createTextMaterialJobResultSchema = z.union([
+  z.object({
+    ok: z.literal(true),
+    duplicate: z.literal(false),
+    material_id: z.string().uuid(),
+    job_id: z.string().uuid(),
+  }),
+  z.object({
+    ok: z.literal(true),
+    duplicate: z.literal(true),
+    existing_title: z.string(),
+  }),
+  z.object({
+    ok: z.literal(false),
+    code: z.string(),
+    message: z.string(),
+  }),
+]);
+
 export const materialUploadSchema = z
   .object({
     subjectId: z.string().uuid(),
