@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { MaterialDetailView } from "@/features/materials";
@@ -17,6 +18,7 @@ async function LibrarySegmentContent({
 }: {
   params: Promise<{ slugOrMaterialId: string }>;
 }) {
+  await connection();
   const { slugOrMaterialId } = await params;
 
   const supabase = await createClient();
