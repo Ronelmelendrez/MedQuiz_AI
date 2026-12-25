@@ -8,6 +8,7 @@ import { createClient } from "@/server/supabase/server";
 import { extractOutlineWithAi } from "@/server/ai/topic-extraction";
 import { outlineFromHeadingText } from "../services/outline";
 import {
+  buildNotRequiredVisualAnalysisResults,
   buildMaterialIngestionPayload,
   splitTextIntoVirtualPages,
 } from "../services/material";
@@ -362,6 +363,22 @@ export async function processTextMaterialAction(
       "Could not persist pasted text pages and chunks.",
     );
     if (persistMessage) throw new Error(persistMessage);
+
+    await renewLease();
+    const { data: visualAnalysisData, error: visualAnalysisError } =
+      await supabase.rpc("persist_material_visual_analysis", {
+        p_job_id: claim.data.job_id,
+        p_fencing_token: claim.data.fencing_token,
+        p_results: buildNotRequiredVisualAnalysisResults(
+          stagedContent.pages.map((page) => page.source_index),
+        ),
+      });
+    if (visualAnalysisError) throw visualAnalysisError;
+    const visualAnalysisMessage = rpcFailureMessage(
+      visualAnalysisData,
+      "Could not mark pasted-text pages as not requiring visual analysis.",
+    );
+    if (visualAnalysisMessage) throw new Error(visualAnalysisMessage);
 
     if (timer) clearInterval(timer);
     timer = null;

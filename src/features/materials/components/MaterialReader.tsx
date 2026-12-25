@@ -239,42 +239,44 @@ export function MaterialReader({
               </p>
             )}
 
-            {page && page.visualAnalysisStatus !== "not_required" && (
-              <section className="space-y-2 rounded-lg border bg-muted/20 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-medium">Visual analysis</h3>
-                  <Badge
-                    variant={
-                      page.visualAnalysisStatus === "completed"
-                        ? "secondary"
-                        : "outline"
-                    }
-                    className="capitalize"
-                  >
-                    {page.visualAnalysisStatus.replace("_", " ")}
-                  </Badge>
-                </div>
-                {page.visualAnalysisText ? (
-                  <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
-                    {page.visualAnalysisText}
-                  </p>
-                ) : page.visualAnalysisStatus === "completed" ? (
-                  <p className="text-sm text-muted-foreground">
-                    No meaningful educational visual content was identified.
-                  </p>
-                ) : (
-                  <p className="text-sm text-flag">
-                    {page.visualAnalysisError ??
-                      "Visual analysis must finish before this page can be approved."}
-                  </p>
-                )}
-                {page.visualAnalysisProvider && page.visualAnalysisModel && (
-                  <p className="font-mono text-xs text-muted-foreground">
-                    {page.visualAnalysisProvider} · {page.visualAnalysisModel}
-                  </p>
-                )}
-              </section>
-            )}
+            {sourceType === "file" &&
+              page &&
+              page.visualAnalysisStatus !== "not_required" && (
+                <section className="space-y-2 rounded-lg border bg-muted/20 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-medium">Visual analysis</h3>
+                    <Badge
+                      variant={
+                        page.visualAnalysisStatus === "completed"
+                          ? "secondary"
+                          : "outline"
+                      }
+                      className="capitalize"
+                    >
+                      {page.visualAnalysisStatus.replace("_", " ")}
+                    </Badge>
+                  </div>
+                  {page.visualAnalysisText ? (
+                    <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">
+                      {page.visualAnalysisText}
+                    </p>
+                  ) : page.visualAnalysisStatus === "completed" ? (
+                    <p className="text-sm text-muted-foreground">
+                      No meaningful educational visual content was identified.
+                    </p>
+                  ) : (
+                    <p className="text-sm text-flag">
+                      {page.visualAnalysisError ??
+                        "Visual analysis must finish before this page can be approved."}
+                    </p>
+                  )}
+                  {page.visualAnalysisProvider && page.visualAnalysisModel && (
+                    <p className="font-mono text-xs text-muted-foreground">
+                      {page.visualAnalysisProvider} · {page.visualAnalysisModel}
+                    </p>
+                  )}
+                </section>
+              )}
 
             {!isPageReviewable ? (
               <p className="rounded-md border border-flag/30 bg-flag/5 p-3 text-sm text-flag">

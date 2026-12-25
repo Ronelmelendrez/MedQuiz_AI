@@ -47,6 +47,18 @@ export function splitTextIntoVirtualPages(text: string, pageLength = 10_000) {
   return pages;
 }
 
+export function buildNotRequiredVisualAnalysisResults(sourceIndices: number[]) {
+  return sourceIndices.map((sourceIndex) => ({
+    source_index: sourceIndex,
+    status: "not_required" as const,
+    analysis_text: null,
+    provider: null,
+    model: null,
+    version: null,
+    error: null,
+  }));
+}
+
 export function inferMaterialContentType(fileName: string, mimeType: string) {
   void mimeType;
   const lowerName = fileName.toLowerCase();

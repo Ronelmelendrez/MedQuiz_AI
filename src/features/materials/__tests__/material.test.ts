@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildNotRequiredVisualAnalysisResults,
   buildMaterialIngestionPayload,
   canUploadMaterial,
   chunkMaterialPages,
@@ -47,6 +48,29 @@ describe("pasted material job result", () => {
 });
 
 describe("material upload service", () => {
+  it("marks every pasted-text section as not requiring visual analysis", () => {
+    expect(buildNotRequiredVisualAnalysisResults([1, 2])).toEqual([
+      {
+        source_index: 1,
+        status: "not_required",
+        analysis_text: null,
+        provider: null,
+        model: null,
+        version: null,
+        error: null,
+      },
+      {
+        source_index: 2,
+        status: "not_required",
+        analysis_text: null,
+        provider: null,
+        model: null,
+        version: null,
+        error: null,
+      },
+    ]);
+  });
+
   it("accepts PDF, DOCX, and PPTX files", () => {
     expect(inferMaterialContentType("lecture.pdf", "")).toBe("application/pdf");
     expect(inferMaterialContentType("lecture.docx", "")).toBe(
