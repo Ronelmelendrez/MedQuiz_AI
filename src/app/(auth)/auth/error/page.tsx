@@ -1,6 +1,15 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/ui/card";
+import { AuthPageShell } from "@/features/auth";
+import { Button } from "@/shared/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/shared/ui/card";
+import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Authentication error",
@@ -8,51 +17,56 @@ export const metadata: Metadata = {
     "Authentication could not be completed. Review the error and try again.",
 };
 
-async function ErrorContent({
+export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error: string }>;
+  searchParams: Promise<{ error?: string | string[] }>;
 }) {
   const params = await searchParams;
+  const error =
+    typeof params.error === "string" && params.error.trim()
+      ? params.error.trim()
+      : "An unspecified error occurred. Please try again.";
 
   return (
-    <>
-      {params?.error ? (
-        <p className="text-sm text-muted-foreground">
-          Code error: {params.error}
-        </p>
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          An unspecified error occurred.
-        </p>
-      )}
-    </>
-  );
-}
-
-export default function Page({
-  searchParams,
-}: {
-  searchParams: Promise<{ error: string }>;
-}) {
-  return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <div className="flex flex-col gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-2xl">
-                Sorry, something went wrong.
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <Suspense>
-                <ErrorContent searchParams={searchParams} />
-              </Suspense>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+    <AuthPageShell>
+      <Card className="rounded-lg border-border/80 shadow-sm">
+        <CardHeader className="space-y-2 p-6 pb-5 sm:p-8 sm:pb-6">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            Authentication
+          </p>
+          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+            We couldn&apos;t finish signing you in
+          </CardTitle>
+          <CardDescription className="text-sm leading-6">
+            The sign-in link may have expired or already been used. Please try
+            again.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm break-words text-destructive"
+          >
+            {error}
+          </p>
+          <Button asChild className="mt-6 h-11 w-full">
+            <Link href="/auth/login">
+              <ArrowLeft aria-hidden="true" />
+              Back to sign in
+            </Link>
+          </Button>
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            Need an account?{" "}
+            <Link
+              href="/auth/sign-up"
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Create one
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
+    </AuthPageShell>
   );
 }

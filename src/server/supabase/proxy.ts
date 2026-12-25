@@ -1,3 +1,7 @@
+import {
+  DEFAULT_AUTH_REDIRECT,
+  getSafeNextPath,
+} from "@/features/auth/lib/auth-redirect";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv, hasEnvVars } from "@/shared/config/env";
@@ -49,6 +53,19 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const user = data?.claims;
 
+  const pathname = request.nextUrl.pathname;
+  const nextParam = request.nextUrl.searchParams.get("next");
+  const safeNext = getSafeNextPath(nextParam, DEFAULT_AUTH_REDIRECT);
+
+  // Signed-in users should not see the login or sign-up pages.
+  if (user && (pathname === "/auth/login" || pathname === "/auth/sign-up")) {
+    const url = request.nextUrl.clone();
+    const destination = new URL(safeNext, request.url);
+    url.pathname = destination.pathname;
+    url.search = destination.search;
+    return NextResponse.redirect(url);
+  }
+
   if (request.nextUrl.pathname === "/" && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
@@ -56,15 +73,16 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  if (
-    request.nextUrl.pathname !== "/" &&
-    !user &&
-    !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth")
-  ) {
-    // no user, potentially respond by redirecting the user to the login page
+  if (pathname !== "/" && !user && !pathname.startsWith("/auth")) {
+    // no user, redirect to login while preserving where they wanted to go
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
+    url.search = "";
+    const requested = `${pathname}${request.nextUrl.search}`;
+    const safeRequested = getSafeNextPath(requested, "");
+    if (safeRequested) {
+      url.searchParams.set("next", safeRequested);
+    }
     return NextResponse.redirect(url);
   }
 

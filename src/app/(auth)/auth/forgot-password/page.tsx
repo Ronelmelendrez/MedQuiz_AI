@@ -1,18 +1,28 @@
-import { ForgotPasswordForm } from "@/features/auth";
+import {
+  AuthPageShell,
+  ForgotPasswordForm,
+  getSafeNextPath,
+} from "@/features/auth";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Forgot password",
-  description:
-    "Request a password reset link for your MedQuiz AI account.",
+  description: "Request a password reset link for your MedQuiz AI account.",
 };
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const next = getSafeNextPath(
+    typeof params.next === "string" ? params.next : undefined,
+  );
+
   return (
-    <div className="flex min-h-svh w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full max-w-sm">
-        <ForgotPasswordForm />
-      </div>
-    </div>
+    <AuthPageShell>
+      <ForgotPasswordForm next={next} />
+    </AuthPageShell>
   );
 }

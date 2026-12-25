@@ -23,8 +23,7 @@ export default async function ThankYouPage({
   searchParams: Promise<{ email?: string }>;
 }) {
   const params = await searchParams;
-  const email =
-    typeof params.email === "string" ? params.email.trim() : "";
+  const email = typeof params.email === "string" ? params.email.trim() : "";
 
   return (
     <AuthPageShell>
@@ -46,10 +45,7 @@ export default async function ThankYouPage({
         </CardHeader>
         <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
           <div className="rounded-lg border bg-muted/40 p-4 text-center">
-            <Mail
-              aria-hidden="true"
-              className="mx-auto h-5 w-5 text-primary"
-            />
+            <Mail aria-hidden="true" className="mx-auto h-5 w-5 text-primary" />
             <p className="mt-2 text-sm font-medium">Check your inbox</p>
             {email && (
               <p className="mt-1 break-all text-xs text-muted-foreground">

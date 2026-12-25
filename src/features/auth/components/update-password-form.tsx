@@ -10,71 +10,175 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 import { FormError } from "@/shared/ui/form-error";
+import { Label } from "@/shared/ui/label";
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { getAuthErrorMessage } from "../lib/auth-errors";
+import { getSafeNextPath } from "../lib/auth-redirect";
+import { getFirstIssue, updatePasswordSchema } from "../lib/auth-validation";
+import { PasswordInput } from "./password-input";
+
+type FieldErrors = Partial<Record<"password" | "confirmPassword", string>>;
 
 export function UpdatePasswordForm({
   className,
+  next,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: React.ComponentPropsWithoutRef<"div"> & {
+  next?: string | null;
+}) {
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
-  const handleForgotPassword = async (
+  const handleUpdatePassword = async (
     e: React.SubmitEvent<HTMLFormElement>,
   ) => {
     e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
     setError(null);
 
+    const parsed = updatePasswordSchema.safeParse({
+      password,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      const issue = getFirstIssue(parsed.error);
+      if (
+        issue &&
+        (issue.field === "password" || issue.field === "confirmPassword")
+      ) {
+        setFieldErrors({ [issue.field]: issue.message });
+      }
+      return;
+    }
+
+    setFieldErrors({});
+    setIsLoading(true);
+
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
-      // Update this route to redirect to an authenticated route. The user already has an active session.
-      router.push("/onboarding");
+      const supabase = createClient();
+      const { error: updateError } = await supabase.auth.updateUser({
+        password: parsed.data.password,
+      });
+      if (updateError) throw updateError;
+      router.replace(getSafeNextPath(next));
+      router.refresh();
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
-    } finally {
+      setError(getAuthErrorMessage(error));
       setIsLoading(false);
     }
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Reset Your Password</CardTitle>
-          <CardDescription>
-            Please enter your new password below.
+    <div className={cn("flex flex-col", className)} {...props}>
+      <Card className="rounded-lg border-border/80 shadow-sm">
+        <CardHeader className="space-y-2 p-6 pb-5 sm:p-8 sm:pb-6">
+          <p className="font-mono text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+            Account recovery
+          </p>
+          <CardTitle className="font-heading text-3xl font-medium tracking-tight">
+            Choose a new password
+          </CardTitle>
+          <CardDescription className="text-sm leading-6">
+            Make it strong and unique. You&apos;ll use it to sign in from now
+            on.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleForgotPassword}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
+        <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
+          <form onSubmit={handleUpdatePassword} noValidate>
+            <div className="flex flex-col gap-5">
+              <div className="grid gap-2.5">
                 <Label htmlFor="password">New password</Label>
-                <Input
+                <PasswordInput
                   id="password"
-                  type="password"
-                  placeholder="New password"
+                  name="password"
+                  autoComplete="new-password"
                   required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? "update-password-error" : undefined}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (fieldErrors.password) {
+                      setFieldErrors((current) => ({
+                        ...current,
+                        password: undefined,
+                      }));
+                    }
+                  }}
+                  aria-invalid={fieldErrors.password ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.password
+                      ? "update-password-error"
+                      : "update-password-hint"
+                  }
                 />
+                {fieldErrors.password ? (
+                  <p
+                    id="update-password-error"
+                    className="text-xs text-destructive"
+                  >
+                    {fieldErrors.password}
+                  </p>
+                ) : (
+                  <p
+                    id="update-password-hint"
+                    className="text-xs text-muted-foreground"
+                  >
+                    Use at least 8 characters, including a letter and a number.
+                  </p>
+                )}
               </div>
+
+              <div className="grid gap-2.5">
+                <Label htmlFor="confirm-password">Confirm new password</Label>
+                <PasswordInput
+                  id="confirm-password"
+                  name="confirm-password"
+                  autoComplete="new-password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    if (fieldErrors.confirmPassword) {
+                      setFieldErrors((current) => ({
+                        ...current,
+                        confirmPassword: undefined,
+                      }));
+                    }
+                  }}
+                  aria-invalid={fieldErrors.confirmPassword ? true : undefined}
+                  aria-describedby={
+                    fieldErrors.confirmPassword
+                      ? "update-confirm-password-error"
+                      : undefined
+                  }
+                />
+                {fieldErrors.confirmPassword && (
+                  <p
+                    id="update-confirm-password-error"
+                    className="text-xs text-destructive"
+                  >
+                    {fieldErrors.confirmPassword}
+                  </p>
+                )}
+              </div>
+
               {error && (
-                <FormError id="update-password-error">{error}</FormError>
+                <FormError id="update-password-submit-error">{error}</FormError>
               )}
-              <Button type="submit" className="w-full" disabled={isLoading}>
+
+              <Button
+                type="submit"
+                className="h-11 w-full"
+                disabled={isLoading}
+                aria-busy={isLoading || undefined}
+              >
                 {isLoading ? "Saving..." : "Save new password"}
+                {!isLoading && <ArrowRight aria-hidden="true" />}
               </Button>
             </div>
           </form>

@@ -10,65 +10,93 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/ui/card";
+import { FormError } from "@/shared/ui/form-error";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
-import { ArrowRight, LockKeyhole, Mail } from "lucide-react";
+import { ArrowRight, Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { getAuthErrorMessage } from "../lib/auth-errors";
+import { getAuthCallbackPath, getSafeNextPath } from "../lib/auth-redirect";
+import { getFirstIssue, signUpSchema } from "../lib/auth-validation";
+import { GoogleOAuthButton } from "./google-oauth-button";
+import { PasswordInput } from "./password-input";
+
+type FieldErrors = Partial<
+  Record<"email" | "password" | "confirmPassword", string>
+>;
 
 export function SignUpForm({
   className,
-  onBackToLogin,
+  next,
   ...props
 }: React.ComponentPropsWithoutRef<"div"> & {
-  onBackToLogin?: () => void;
+  next?: string | null;
 }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [repeatPassword, setRepeatPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
+  const safeNext = getSafeNextPath(next);
 
   const handleSignUp = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const supabase = createClient();
-    setIsLoading(true);
     setError(null);
 
-    if (password !== repeatPassword) {
-      setError("Passwords do not match");
-      setIsLoading(false);
+    const parsed = signUpSchema.safeParse({
+      email,
+      password,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      const issue = getFirstIssue(parsed.error);
+      if (
+        issue &&
+        (issue.field === "email" ||
+          issue.field === "password" ||
+          issue.field === "confirmPassword")
+      ) {
+        setFieldErrors({ [issue.field]: issue.message });
+      }
       return;
     }
 
+    setFieldErrors({});
+    setIsLoading(true);
+
     try {
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/onboarding`,
-        },
+      const supabase = createClient();
+      const emailRedirectTo = `${window.location.origin}${getAuthCallbackPath(safeNext)}`;
+      const { data, error: signUpError } = await supabase.auth.signUp({
+        email: parsed.data.email,
+        password: parsed.data.password,
+        options: { emailRedirectTo },
       });
-      if (error) throw error;
+      if (signUpError) throw signUpError;
+
+      if (data.session) {
+        router.replace(safeNext);
+        router.refresh();
+        return;
+      }
+
       router.replace(
-        data.session
-          ? "/onboarding"
-          : `/auth/thank-you?email=${encodeURIComponent(email)}`,
+        `/auth/thank-you?email=${encodeURIComponent(parsed.data.email)}`,
       );
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : "An error occurred";
-      setError(
-        message.toLowerCase().includes("email rate limit exceeded")
-          ? "Sign-up email limit reached. Configure custom SMTP for this hosted Supabase project, or wait for the email limit to reset before trying again."
-          : message,
-      );
-    } finally {
+      setError(getAuthErrorMessage(error));
       setIsLoading(false);
     }
   };
+
+  const loginHref =
+    safeNext === "/onboarding"
+      ? "/auth/login"
+      : `/auth/login?next=${encodeURIComponent(safeNext)}`;
 
   return (
     <div className={cn("flex flex-col", className)} {...props}>
@@ -85,118 +113,188 @@ export function SignUpForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-6 pt-0 sm:p-8 sm:pt-0">
-          <form onSubmit={handleSignUp}>
-            <div className="flex flex-col gap-5">
-              <div className="grid gap-2.5">
-                <Label htmlFor="email">Email address</Label>
-                <div className="relative">
-                  <Mail
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="h-11 bg-background pl-10"
-                  />
+          <div className="flex flex-col gap-5">
+            <GoogleOAuthButton
+              next={safeNext}
+              label="Sign up with Google"
+              disabled={isLoading}
+              onError={(message) => setError(message || null)}
+            />
+
+            <div className="flex items-center gap-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                or sign up with email
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
+            <form onSubmit={handleSignUp} noValidate>
+              <div className="flex flex-col gap-5">
+                <div className="grid gap-2.5">
+                  <Label htmlFor="email">Email address</Label>
+                  <div className="relative">
+                    <Mail
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                      id="email"
+                      name="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      placeholder="you@example.com"
+                      required
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (fieldErrors.email) {
+                          setFieldErrors((current) => ({
+                            ...current,
+                            email: undefined,
+                          }));
+                        }
+                      }}
+                      aria-invalid={fieldErrors.email ? true : undefined}
+                      aria-describedby={
+                        fieldErrors.email ? "signup-email-error" : undefined
+                      }
+                      className="h-11 bg-background pl-10"
+                    />
+                  </div>
+                  {fieldErrors.email && (
+                    <p
+                      id="signup-email-error"
+                      className="text-xs text-destructive"
+                    >
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
-              </div>
-              <div className="grid gap-2.5">
-                <Label htmlFor="password">Password</Label>
-                <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
+
+                <div className="grid gap-2.5">
+                  <Label htmlFor="password">Password</Label>
+                  <PasswordInput
                     id="password"
-                    type="password"
+                    name="password"
                     autoComplete="new-password"
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) {
+                        setFieldErrors((current) => ({
+                          ...current,
+                          password: undefined,
+                        }));
+                      }
+                    }}
+                    aria-invalid={fieldErrors.password ? true : undefined}
+                    aria-describedby={
+                      fieldErrors.password
+                        ? "signup-password-error"
+                        : "signup-password-hint"
+                    }
                   />
+                  {fieldErrors.password ? (
+                    <p
+                      id="signup-password-error"
+                      className="text-xs text-destructive"
+                    >
+                      {fieldErrors.password}
+                    </p>
+                  ) : (
+                    <p
+                      id="signup-password-hint"
+                      className="text-xs text-muted-foreground"
+                    >
+                      Use at least 8 characters, including a letter and a
+                      number.
+                    </p>
+                  )}
                 </div>
-              </div>
-              <div className="grid gap-2.5">
-                <Label htmlFor="repeat-password">Confirm password</Label>
-                <div className="relative">
-                  <LockKeyhole
-                    aria-hidden="true"
-                    className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <Input
-                    id="repeat-password"
-                    type="password"
+
+                <div className="grid gap-2.5">
+                  <Label htmlFor="confirm-password">Confirm password</Label>
+                  <PasswordInput
+                    id="confirm-password"
+                    name="confirm-password"
                     autoComplete="new-password"
                     required
-                    value={repeatPassword}
-                    onChange={(e) => setRepeatPassword(e.target.value)}
-                    className="h-11 bg-background pl-10"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      if (fieldErrors.confirmPassword) {
+                        setFieldErrors((current) => ({
+                          ...current,
+                          confirmPassword: undefined,
+                        }));
+                      }
+                    }}
+                    aria-invalid={
+                      fieldErrors.confirmPassword ? true : undefined
+                    }
+                    aria-describedby={
+                      fieldErrors.confirmPassword
+                        ? "signup-confirm-password-error"
+                        : undefined
+                    }
                   />
+                  {fieldErrors.confirmPassword && (
+                    <p
+                      id="signup-confirm-password-error"
+                      className="text-xs text-destructive"
+                    >
+                      {fieldErrors.confirmPassword}
+                    </p>
+                  )}
                 </div>
-              </div>
-              {error && (
-                <p
-                  id="signup-error"
-                  role="alert"
-                  className="rounded-md border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-sm text-destructive"
+
+                {error && <FormError id="signup-error">{error}</FormError>}
+
+                <Button
+                  type="submit"
+                  className="h-11 w-full"
+                  disabled={isLoading}
+                  aria-busy={isLoading || undefined}
                 >
-                  {error}
+                  {isLoading ? "Creating an account..." : "Create account"}
+                  {!isLoading && <ArrowRight aria-hidden="true" />}
+                </Button>
+
+                <p className="text-center text-xs leading-5 text-muted-foreground">
+                  By creating an account, you agree to the{" "}
+                  <Link
+                    href="/terms"
+                    className="underline underline-offset-4 hover:text-foreground"
+                  >
+                    Terms
+                  </Link>{" "}
+                  and acknowledge the{" "}
+                  <Link
+                    href="/privacy"
+                    className="underline underline-offset-4 hover:text-foreground"
+                  >
+                    Privacy Notice
+                  </Link>
+                  .
                 </p>
-              )}
-              <Button
-                type="submit"
-                className="h-11 w-full"
-                disabled={isLoading}
-              >
-                {isLoading ? "Creating an account..." : "Create account"}
-                {!isLoading && <ArrowRight aria-hidden="true" />}
-              </Button>
-              <p className="text-center text-xs leading-5 text-muted-foreground">
-                By creating an account, you agree to the{" "}
-                <Link
-                  href="/terms"
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  Terms
-                </Link>{" "}
-                and acknowledge the{" "}
-                <Link
-                  href="/privacy"
-                  className="underline underline-offset-4 hover:text-foreground"
-                >
-                  Privacy Notice
-                </Link>
-                .
-              </p>
-            </div>
-            <p className="mt-6 text-center text-sm text-muted-foreground">
-              Already have an account?{" "}
-              {onBackToLogin ? (
-                <button
-                  type="button"
-                  onClick={onBackToLogin}
-                  className="cursor-pointer rounded-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  Sign in
-                </button>
-              ) : (
-                <Link
-                  href="/auth/login"
-                  className="font-semibold text-primary underline-offset-4 hover:underline"
-                >
-                  Sign in
-                </Link>
-              )}
-            </p>
-          </form>
+              </div>
+            </form>
+          </div>
+
+          <p className="mt-6 text-center text-sm text-muted-foreground">
+            Already have an account?{" "}
+            <Link
+              href={loginHref}
+              className="font-semibold text-primary underline-offset-4 hover:underline"
+            >
+              Sign in
+            </Link>
+          </p>
         </CardContent>
       </Card>
     </div>
