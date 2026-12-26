@@ -46,7 +46,11 @@ import {
   processQuizGenerationJobAction,
 } from "../actions/startGeneration";
 import { startExamAction } from "@/features/exam-session";
-import { estimateQuizTime } from "../services/quiz-config";
+import {
+  estimateQuizTime,
+  getEligibleQuizMaterials,
+  toggleTopicSelection,
+} from "../services/quiz-config";
 
 type SourceSection = {
   materialId: string;
@@ -186,7 +190,9 @@ export function QuizConfigForm({
           (topic) =>
             topic.id === initialTopicId && topic.subjectId === defaultSubjectId,
         )?.id ?? null);
-  const [topicId, setTopicId] = useState<string | null>(defaultTopicId);
+  const [selectedTopicIds, setSelectedTopicIds] = useState<string[]>(
+    defaultTopicId ? [defaultTopicId] : [],
+  );
   const [sourceMaterialId, setSourceMaterialId] = useState(initialMaterialId);
   const [difficulty, setDifficulty] = useState<
     "foundational" | "intermediate" | "advanced"
@@ -214,24 +220,21 @@ export function QuizConfigForm({
 
   const subjectTopics = topics.filter((topic) => topic.subjectId === subjectId);
   const studyMaterials = useMemo(
-    () =>
-      materials.filter((material) => {
-        if (material.status !== "ready") return false;
-        return (
-          material.subjectId === subjectId &&
-          (topicId === null || material.topicId === topicId)
-        );
-      }),
-    [materials, subjectId, topicId],
+    () => getEligibleQuizMaterials(materials, subjectId, selectedTopicIds),
+    [materials, selectedTopicIds, subjectId],
   );
   const effectiveSourceMaterialId = studyMaterials.some(
     (material) => material.id === sourceMaterialId,
   )
     ? sourceMaterialId!
-    : (studyMaterials[0]?.id ?? "");
-  const selectedMaterial = studyMaterials.find(
-    (material) => material.id === effectiveSourceMaterialId,
-  );
+    : "";
+  const selectedMaterials = effectiveSourceMaterialId
+    ? studyMaterials.filter(
+        (material) => material.id === effectiveSourceMaterialId,
+      )
+    : studyMaterials;
+  const selectedMaterial =
+    selectedMaterials.length === 1 ? selectedMaterials[0] : undefined;
   const selectedOutline = outlines.find(
     (outline) =>
       outline.materialId === effectiveSourceMaterialId &&
@@ -242,7 +245,12 @@ export function QuizConfigForm({
   const subjectName =
     subjects.find((subject) => subject.id === subjectId)?.name ?? "Any subject";
   const topicName =
-    subjectTopics.find((topic) => topic.id === topicId)?.name ?? "All topics";
+    selectedTopicIds.length === 0
+      ? "All topics"
+      : subjectTopics
+          .filter((topic) => selectedTopicIds.includes(topic.id))
+          .map((topic) => topic.name)
+          .join(", ");
 
   const selectedOutlineIndex = selectedSectionIndex
     ? Number(selectedSectionIndex)
@@ -251,21 +259,30 @@ export function QuizConfigForm({
     selectedOutlineIndex === null
       ? undefined
       : outlineItems[selectedOutlineIndex];
-  const sourceSections: SourceSection[] = selectedMaterial
-    ? [
-        {
-          materialId: selectedMaterial.id,
-          title: selectedOutlineItem?.title ?? "Entire document",
-          scope: selectedOutlineItem ? "section" : "document",
-          sectionId: selectedOutlineItem?.id ?? null,
-          sectionIndex: selectedOutlineIndex,
-          pageRangeStart: pageRangeStart ? Number(pageRangeStart) : null,
-          pageRangeEnd: pageRangeEnd ? Number(pageRangeEnd) : null,
-        },
-      ]
-    : [];
+  const sourceSections: SourceSection[] = selectedMaterials.map((material) => {
+    const sectionItem =
+      selectedMaterials.length === 1 ? selectedOutlineItem : undefined;
+    return {
+      materialId: material.id,
+      title: sectionItem?.title ?? "Entire document",
+      scope: sectionItem ? "section" : "document",
+      sectionId: sectionItem?.id ?? null,
+      sectionIndex: sectionItem ? selectedOutlineIndex : null,
+      pageRangeStart:
+        selectedMaterials.length === 1 && pageRangeStart
+          ? Number(pageRangeStart)
+          : null,
+      pageRangeEnd:
+        selectedMaterials.length === 1 && pageRangeEnd
+          ? Number(pageRangeEnd)
+          : null,
+    };
+  });
   const sourcePreviewSections = sourceSections;
-  const usingEntireDocument = sourceSections[0]?.scope === "document";
+  const usingEntireDocument = sourceSections.every(
+    (section) => section.scope === "document",
+  );
+  const sourceLimitExceeded = sourceSections.length > 100;
   const activeGenerationId =
     generationProgress?.status === "queued" ||
     generationProgress?.status === "running"
@@ -314,7 +331,7 @@ export function QuizConfigForm({
       const result = await saveQuizConfigAction({
         name,
         subjectId,
-        topicId,
+        topicId: selectedTopicIds.length === 1 ? selectedTopicIds[0] : null,
         difficulty,
         cognitiveLevel,
         format,
@@ -432,7 +449,8 @@ export function QuizConfigForm({
               isPending ||
               activeGenerationId !== null ||
               !subjectId ||
-              sourcePreviewSections.length === 0
+              sourcePreviewSections.length === 0 ||
+              sourceLimitExceeded
             }
             onClick={saveConfig}
           >
@@ -486,9 +504,11 @@ export function QuizConfigForm({
                           setSelectedSectionIndex("");
                           setPageRangeStart("");
                           setPageRangeEnd("");
-                          setTopicId(
-                            topics.find((topic) => topic.subjectId === value)
-                              ?.id ?? null,
+                          const firstTopic = topics.find(
+                            (topic) => topic.subjectId === value,
+                          );
+                          setSelectedTopicIds(
+                            firstTopic ? [firstTopic.id] : [],
                           );
                         }}
                         label={subject.name}
@@ -512,12 +532,15 @@ export function QuizConfigForm({
 
               <fieldset className="space-y-3">
                 <legend className="text-sm font-semibold">Topic</legend>
+                <p className="text-xs text-muted-foreground">
+                  Choose one or more topics, or keep all topics selected.
+                </p>
                 <div className="flex flex-wrap gap-2">
                   <SegmentedOption
                     value=""
-                    selected={topicId === null}
+                    selected={selectedTopicIds.length === 0}
                     onChange={() => {
-                      setTopicId(null);
+                      setSelectedTopicIds([]);
                       setSourceMaterialId(undefined);
                       setSelectedSectionIndex("");
                       setPageRangeStart("");
@@ -529,9 +552,11 @@ export function QuizConfigForm({
                     <SegmentedOption
                       key={topic.id}
                       value={topic.id}
-                      selected={topicId === topic.id}
+                      selected={selectedTopicIds.includes(topic.id)}
                       onChange={(value) => {
-                        setTopicId(value);
+                        setSelectedTopicIds((current) =>
+                          toggleTopicSelection(current, value),
+                        );
                         setSourceMaterialId(undefined);
                         setSelectedSectionIndex("");
                         setPageRangeStart("");
@@ -673,9 +698,11 @@ export function QuizConfigForm({
                 </legend>
                 {studyMaterials.length > 0 ? (
                   <>
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    {studyMaterials.length > 1 && (
                       <div className="grid gap-2">
-                        <Label htmlFor="source-material">Study material</Label>
+                        <Label htmlFor="source-material">
+                          Study material scope
+                        </Label>
                         <select
                           id="source-material"
                           value={effectiveSourceMaterialId}
@@ -687,6 +714,10 @@ export function QuizConfigForm({
                           }}
                           className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
+                          <option value="">
+                            All {studyMaterials.length} approved materials in
+                            the selected topics
+                          </option>
                           {studyMaterials.map((material) => (
                             <option key={material.id} value={material.id}>
                               {material.fileName}
@@ -694,82 +725,106 @@ export function QuizConfigForm({
                           ))}
                         </select>
                       </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="source-section">
-                          Section or chapter
-                        </Label>
-                        <select
-                          id="source-section"
-                          value={selectedSectionIndex}
-                          onChange={(event) =>
-                            setSelectedSectionIndex(event.currentTarget.value)
-                          }
-                          className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        >
-                          <option value="">Entire document</option>
-                          {outlineItems.map((item, index) =>
-                            item.selected ? (
-                              <option
-                                key={`${item.title}-${index}`}
-                                value={index}
-                              >
-                                {item.title}
-                                {item.startPage && item.endPage
-                                  ? ` (pp. ${item.startPage}-${item.endPage})`
-                                  : ""}
-                              </option>
-                            ) : null,
-                          )}
-                        </select>
-                      </div>
-                    </div>
+                    )}
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="grid gap-2">
-                        <Label htmlFor="source-page-start">Start page</Label>
-                        <Input
-                          id="source-page-start"
-                          type="number"
-                          min={1}
-                          max={selectedMaterial?.pageCount ?? undefined}
-                          step={1}
-                          value={pageRangeStart}
-                          onChange={(event) =>
-                            setPageRangeStart(event.currentTarget.value)
-                          }
-                          disabled={!selectedMaterial?.pageCount}
-                          placeholder="Optional"
-                        />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="source-page-end">End page</Label>
-                        <Input
-                          id="source-page-end"
-                          type="number"
-                          min={1}
-                          max={selectedMaterial?.pageCount ?? undefined}
-                          step={1}
-                          value={pageRangeEnd}
-                          onChange={(event) =>
-                            setPageRangeEnd(event.currentTarget.value)
-                          }
-                          disabled={!selectedMaterial?.pageCount}
-                          placeholder="Optional"
-                        />
-                      </div>
-                    </div>
-                    <p className="text-xs leading-relaxed text-muted-foreground">
-                      Leave the section set to Entire document to use all
-                      extracted text. Select a chapter to narrow the source;
-                      page limits further restrict either choice.
-                      {!selectedMaterial?.pageCount &&
-                        " Page ranges are unavailable because this file has no page or slide metadata."}
-                    </p>
+                    {selectedMaterial && (
+                      <>
+                        <div className="grid gap-2">
+                          <Label htmlFor="source-section">
+                            Section or chapter
+                          </Label>
+                          <select
+                            id="source-section"
+                            value={selectedSectionIndex}
+                            onChange={(event) =>
+                              setSelectedSectionIndex(event.currentTarget.value)
+                            }
+                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            <option value="">Entire document</option>
+                            {outlineItems.map((item, index) =>
+                              item.selected ? (
+                                <option
+                                  key={`${item.title}-${index}`}
+                                  value={index}
+                                >
+                                  {item.title}
+                                  {item.startPage && item.endPage
+                                    ? ` (pp. ${item.startPage}-${item.endPage})`
+                                    : ""}
+                                </option>
+                              ) : null,
+                            )}
+                          </select>
+                        </div>
+
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <div className="grid gap-2">
+                            <Label htmlFor="source-page-start">
+                              Start page
+                            </Label>
+                            <Input
+                              id="source-page-start"
+                              type="number"
+                              min={1}
+                              max={selectedMaterial.pageCount ?? undefined}
+                              step={1}
+                              value={pageRangeStart}
+                              onChange={(event) =>
+                                setPageRangeStart(event.currentTarget.value)
+                              }
+                              disabled={!selectedMaterial.pageCount}
+                              placeholder="Optional"
+                            />
+                          </div>
+                          <div className="grid gap-2">
+                            <Label htmlFor="source-page-end">End page</Label>
+                            <Input
+                              id="source-page-end"
+                              type="number"
+                              min={1}
+                              max={selectedMaterial.pageCount ?? undefined}
+                              step={1}
+                              value={pageRangeEnd}
+                              onChange={(event) =>
+                                setPageRangeEnd(event.currentTarget.value)
+                              }
+                              disabled={!selectedMaterial.pageCount}
+                              placeholder="Optional"
+                            />
+                          </div>
+                        </div>
+                        <p className="text-xs leading-relaxed text-muted-foreground">
+                          Leave the section set to Entire document to use all
+                          extracted text. Select a chapter to narrow the source;
+                          page limits further restrict either choice.
+                          {!selectedMaterial.pageCount &&
+                            " Page ranges are unavailable because this file has no page or slide metadata."}
+                        </p>
+                      </>
+                    )}
+
+                    {selectedMaterials.length > 1 && (
+                      <p className="rounded-lg border bg-muted/40 p-3 text-sm text-muted-foreground">
+                        All {selectedMaterials.length} approved materials from
+                        the selected topics will be used in their entirety.
+                      </p>
+                    )}
+
+                    {sourceLimitExceeded && (
+                      <p
+                        role="alert"
+                        className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive"
+                      >
+                        A quiz can use up to 100 materials. Choose fewer topics
+                        or select a single material.
+                      </p>
+                    )}
                   </>
                 ) : (
                   <div className="rounded-lg border border-dashed bg-muted p-4 text-sm text-muted-foreground">
-                    No ready materials are available for this topic. Add and
-                    process material in your library before generating a quiz.
+                    No approved materials are available for the selected topics.
+                    Review materials in your library before generating a quiz.
                     <Button
                       asChild
                       size="sm"
@@ -815,9 +870,11 @@ export function QuizConfigForm({
               {sourcePreviewSections.length > 0 ? (
                 <>
                   <p className="text-sm font-medium">
-                    {usingEntireDocument
-                      ? "Using the entire document"
-                      : "Using the selected section"}
+                    {usingEntireDocument && sourcePreviewSections.length > 1
+                      ? `Using all ${sourcePreviewSections.length} selected materials`
+                      : usingEntireDocument
+                        ? "Using the entire document"
+                        : "Using the selected section"}
                   </p>
                   <ul className="space-y-2">
                     {sourcePreviewSections.map((section) => {
@@ -849,7 +906,9 @@ export function QuizConfigForm({
                   </ul>
                   <p className="border-t pt-3 text-xs text-muted-foreground">
                     {usingEntireDocument
-                      ? "Questions will use extracted text from this material."
+                      ? sourcePreviewSections.length > 1
+                        ? `Questions will use the full extracted text from all ${sourcePreviewSections.length} materials.`
+                        : "Questions will use extracted text from this material."
                       : "Questions will be limited to this section and any selected page range."}
                   </p>
                 </>
@@ -951,7 +1010,8 @@ export function QuizConfigForm({
                   isPending ||
                   activeGenerationId !== null ||
                   !subjectId ||
-                  sourcePreviewSections.length === 0
+                  sourcePreviewSections.length === 0 ||
+                  sourceLimitExceeded
                 }
                 onClick={saveConfig}
               >

@@ -1,11 +1,76 @@
 import { describe, expect, it } from "vitest";
 import {
   estimateQuizTime,
+  getEligibleQuizMaterials,
   parseQuizConfig,
   quizBrief,
+  toggleTopicSelection,
 } from "../services/quiz-config";
 
 describe("quiz configuration service", () => {
+  it("supports multiple topics and keeps an empty selection as all topics", () => {
+    const topicIds = toggleTopicSelection([], "topic-one");
+    const multipleTopics = toggleTopicSelection(topicIds, "topic-two");
+
+    expect(multipleTopics).toEqual(["topic-one", "topic-two"]);
+    expect(toggleTopicSelection(multipleTopics, "topic-one")).toEqual([
+      "topic-two",
+    ]);
+    expect(toggleTopicSelection(["topic-one"], "topic-one")).toEqual([]);
+  });
+
+  it("uses approved materials from every selected topic and all topics when none are selected", () => {
+    const materials = [
+      {
+        id: "one",
+        subjectId: "subject",
+        topicId: "topic-one",
+        status: "ready",
+        reviewStatus: "approved",
+      },
+      {
+        id: "two",
+        subjectId: "subject",
+        topicId: "topic-two",
+        status: "ready",
+        reviewStatus: "approved",
+      },
+      {
+        id: "pending-review",
+        subjectId: "subject",
+        topicId: "topic-one",
+        status: "ready",
+        reviewStatus: "pending",
+      },
+      {
+        id: "other-subject",
+        subjectId: "another-subject",
+        topicId: "topic-one",
+        status: "ready",
+        reviewStatus: "approved",
+      },
+      {
+        id: "no-topic",
+        subjectId: "subject",
+        topicId: null,
+        status: "ready",
+        reviewStatus: "approved",
+      },
+    ];
+
+    expect(
+      getEligibleQuizMaterials(materials, "subject", [
+        "topic-one",
+        "topic-two",
+      ]).map((material) => material.id),
+    ).toEqual(["one", "two"]);
+    expect(
+      getEligibleQuizMaterials(materials, "subject", []).map(
+        (material) => material.id,
+      ),
+    ).toEqual(["one", "two", "no-topic"]);
+  });
+
   it("accepts a complete valid configuration", () => {
     const result = parseQuizConfig({
       name: "Cardiology review",
