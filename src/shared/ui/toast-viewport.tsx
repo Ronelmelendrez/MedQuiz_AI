@@ -13,12 +13,13 @@ export function ToastViewport() {
       position="top-right"
       visibleToasts={1}
       closeButton={false}
+      offset={{ top: 80, right: 16 }}
       duration={4000}
       toastOptions={{
         className: toastClassName,
         duration: 4000,
       }}
-      mobileOffset={{ top: 16, left: 16, right: 16 }}
+      mobileOffset={{ top: 72, left: 16, right: 16 }}
       containerAriaLabel="Notifications"
     />
   );

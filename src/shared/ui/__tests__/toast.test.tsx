@@ -43,6 +43,11 @@ describe("toast notifications", () => {
     expect(actionPosition).toBeGreaterThan(messagePosition);
     expect(closePosition).toBeGreaterThan(actionPosition);
     expect(markup).toContain("h-11 w-11");
+    expect(markup).not.toContain("rounded-full");
+    expect(markup).toContain("bg-transparent");
+    expect(markup).toContain("items-center");
+    expect(markup).toContain("leading-5");
+    expect(markup).toContain("shrink-0");
   });
 
   it("keeps error messages assertive and never renders an icon-only toast", () => {

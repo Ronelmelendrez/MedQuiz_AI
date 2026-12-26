@@ -11,7 +11,7 @@ export type ToastAction = {
 };
 
 export const toastClassName =
-  "!flex !w-[min(24rem,calc(100vw-2rem))] !items-center !gap-3 !rounded-[10px] !border !border-border !bg-card !p-3 !text-card-foreground !shadow-[0_4px_12px_rgba(0,0,0,0.08)]";
+  "!box-border !flex !w-fit !max-w-[min(24rem,calc(100vw-2rem))] !items-center !rounded-xl !border !border-border !bg-card !p-2.5 !text-card-foreground !shadow-[0_8px_24px_rgba(0,0,0,0.12)]";
 
 const errorFallbacks: Record<AppError["code"], string> = {
   VALIDATION: "Please check your information and try again.",
@@ -68,17 +68,17 @@ function showToast(
     (id) =>
       createElement(
         "div",
-        { className: "flex min-w-0 flex-1 items-center gap-3" },
+        { className: "flex w-fit min-w-0 max-w-full items-center gap-2.5" },
         createElement(Icon, {
           "aria-hidden": true,
-          className: `h-4 w-4 shrink-0 ${toastIconClasses[type]}`,
+          className: `h-[18px] w-[18px] shrink-0 ${toastIconClasses[type]}`,
         }),
         createElement(
           "p",
           {
             role: isError ? "alert" : "status",
             "aria-live": isError ? "assertive" : "polite",
-            className: "min-w-0 flex-1 text-sm",
+            className: "min-w-0 flex-[0_1_auto] break-words text-sm leading-5",
           },
           visibleMessage,
         ),
@@ -88,7 +88,7 @@ function showToast(
               {
                 type: "button",
                 className:
-                  "rounded-md bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "min-h-9 shrink-0 rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 onClick: () => void runToastAction(id, action),
               },
               action.label,
@@ -100,7 +100,7 @@ function showToast(
             type: "button",
             "aria-label": "Dismiss",
             className:
-              "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-transparent text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             onClick: () => toast.dismiss(id),
           },
           createElement(X, { "aria-hidden": true, className: "h-4 w-4" }),
