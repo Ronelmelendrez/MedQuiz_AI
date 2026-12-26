@@ -289,6 +289,36 @@ export function QuizConfigForm({
       ? generationProgress.jobId
       : null;
 
+  function changeSelectedTopics(nextTopicIds: string[]) {
+    setSelectedTopicIds(nextTopicIds);
+    setSourceMaterialId(undefined);
+    setSelectedSectionIndex("");
+    setPageRangeStart("");
+    setPageRangeEnd("");
+
+    const selectedTopicNames = subjectTopics
+      .filter((topic) => nextTopicIds.includes(topic.id))
+      .map((topic) => topic.name);
+    const topicSummary =
+      selectedTopicNames.length === 0
+        ? "all topics"
+        : selectedTopicNames.length <= 2
+          ? selectedTopicNames.join(" and ")
+          : `${selectedTopicNames.slice(0, 2).join(", ")} and ${
+              selectedTopicNames.length - 2
+            } more`;
+    const materialScopeMessage =
+      selectedTopicNames.length === 0
+        ? "All approved materials for this subject will be used."
+        : `All approved materials from ${
+            selectedTopicNames.length === 1 ? "this topic" : "these topics"
+          } will be used.`;
+
+    notify.info(
+      `Quiz source updated: ${topicSummary}. ${materialScopeMessage}`,
+    );
+  }
+
   useEffect(() => {
     if (!activeGenerationId) return;
 
@@ -539,13 +569,7 @@ export function QuizConfigForm({
                   <SegmentedOption
                     value=""
                     selected={selectedTopicIds.length === 0}
-                    onChange={() => {
-                      setSelectedTopicIds([]);
-                      setSourceMaterialId(undefined);
-                      setSelectedSectionIndex("");
-                      setPageRangeStart("");
-                      setPageRangeEnd("");
-                    }}
+                    onChange={() => changeSelectedTopics([])}
                     label="All topics"
                   />
                   {subjectTopics.map((topic) => (
@@ -554,13 +578,9 @@ export function QuizConfigForm({
                       value={topic.id}
                       selected={selectedTopicIds.includes(topic.id)}
                       onChange={(value) => {
-                        setSelectedTopicIds((current) =>
-                          toggleTopicSelection(current, value),
+                        changeSelectedTopics(
+                          toggleTopicSelection(selectedTopicIds, value),
                         );
-                        setSourceMaterialId(undefined);
-                        setSelectedSectionIndex("");
-                        setPageRangeStart("");
-                        setPageRangeEnd("");
                       }}
                       label={topic.name}
                     />
