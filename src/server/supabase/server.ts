@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { getPublicEnv } from "@/shared/config/env";
+import { authCookieOptions } from "@/shared/lib/supabase/auth-cookie-options";
 
 /**
  * Especially important if using Fluid compute: Don't put this client in a
@@ -31,6 +32,7 @@ export async function createClient() {
           }
         },
       },
+      cookieOptions: authCookieOptions,
     },
   );
 }

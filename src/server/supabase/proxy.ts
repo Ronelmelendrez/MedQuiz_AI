@@ -5,6 +5,17 @@ import {
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getPublicEnv, hasEnvVars } from "@/shared/config/env";
+import { authCookieOptions } from "@/shared/lib/supabase/auth-cookie-options";
+import { isRetryableAuthError } from "@/features/auth/lib/session-security";
+
+function copySupabaseCookies(source: NextResponse, destination: NextResponse) {
+  source.cookies.getAll().forEach((cookie) => destination.cookies.set(cookie));
+  return destination;
+}
+
+function redirectWithSupabaseCookies(source: NextResponse, url: URL) {
+  return copySupabaseCookies(source, NextResponse.redirect(url));
+}
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -41,6 +52,7 @@ export async function updateSession(request: NextRequest) {
           );
         },
       },
+      cookieOptions: authCookieOptions,
     },
   );
 
@@ -50,7 +62,19 @@ export async function updateSession(request: NextRequest) {
 
   // IMPORTANT: If you remove getClaims() and you use server-side rendering
   // with the Supabase client, your users may be randomly logged out.
-  const { data } = await supabase.auth.getClaims();
+  const { data, error } = await supabase.auth.getClaims();
+  if (isRetryableAuthError(error)) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/session-unavailable";
+    url.search = "";
+    const response = copySupabaseCookies(
+      supabaseResponse,
+      NextResponse.rewrite(url),
+    );
+    response.headers.set("Retry-After", "5");
+    return response;
+  }
+
   const user = data?.claims;
 
   const pathname = request.nextUrl.pathname;
@@ -63,14 +87,14 @@ export async function updateSession(request: NextRequest) {
     const destination = new URL(safeNext, request.url);
     url.pathname = destination.pathname;
     url.search = destination.search;
-    return NextResponse.redirect(url);
+    return redirectWithSupabaseCookies(supabaseResponse, url);
   }
 
   if (request.nextUrl.pathname === "/" && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";
     url.search = "";
-    return NextResponse.redirect(url);
+    return redirectWithSupabaseCookies(supabaseResponse, url);
   }
 
   if (pathname !== "/" && !user && !pathname.startsWith("/auth")) {
@@ -83,7 +107,7 @@ export async function updateSession(request: NextRequest) {
     if (safeRequested) {
       url.searchParams.set("next", safeRequested);
     }
-    return NextResponse.redirect(url);
+    return redirectWithSupabaseCookies(supabaseResponse, url);
   }
 
   // IMPORTANT: You *must* return the supabaseResponse object as it is.

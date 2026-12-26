@@ -12,6 +12,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   Mail,
+  MonitorSmartphone,
   Save,
   Settings2,
   ShieldCheck,
@@ -31,6 +32,8 @@ import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
 import { cn } from "@/shared/lib/utils";
 import { notify } from "@/shared/ui/toast";
+import { createClient } from "@/shared/lib/supabase/client";
+import { log } from "@/shared/lib/logger";
 import {
   advancePrivacyDeletionJobAction,
   retryPrivacyDeletionJobAction,
@@ -115,6 +118,7 @@ export function SettingsView({
   const router = useRouter();
   const [sourceMode, setSourceMode] = useState(initialData.defaultSourceMode);
   const [sourceSaving, setSourceSaving] = useState(false);
+  const [revokingOtherSessions, setRevokingOtherSessions] = useState(false);
   const [activeJob, setActiveJob] = useState(initialData.deletionJob);
   const [processing, setProcessing] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -150,6 +154,35 @@ export function SettingsView({
     currentMaterialPage * MATERIALS_PER_PAGE,
     filteredMaterials.length,
   );
+
+  async function signOutOtherDevices() {
+    setRevokingOtherSessions(true);
+    try {
+      const { error } = await createClient().auth.signOut({ scope: "others" });
+      if (error) {
+        log("error", "auth.sign-out-other-sessions-failed", {
+          code: error.code ?? "UNKNOWN",
+        });
+        notify.error("Could not sign out other devices. Please try again.");
+        return;
+      }
+
+      notify.success("Signed out from other devices.");
+    } catch (error) {
+      log("error", "auth.sign-out-other-sessions-failed", {
+        code:
+          typeof error === "object" &&
+          error !== null &&
+          "code" in error &&
+          typeof error.code === "string"
+            ? error.code
+            : "UNKNOWN",
+      });
+      notify.error("Could not sign out other devices. Please try again.");
+    } finally {
+      setRevokingOtherSessions(false);
+    }
+  }
 
   const hasOpenJob = activeJob !== null && activeJob.status !== "completed";
   const blocksNewDeletion = hasOpenJob;
@@ -324,6 +357,45 @@ export function SettingsView({
               </p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card className="shadow-sm">
+        <CardHeader>
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
+              <MonitorSmartphone className="h-4 w-4" aria-hidden="true" />
+            </span>
+            <div>
+              <CardTitle className="text-base">Session controls</CardTitle>
+              <CardDescription className="mt-1">
+                Stay signed in on this device and revoke sessions on other
+                devices when needed.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">
+            This device stays signed in. Other devices will need to sign in
+            again.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void signOutOtherDevices()}
+            disabled={revokingOtherSessions}
+            aria-busy={revokingOtherSessions || undefined}
+          >
+            {revokingOtherSessions ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              <MonitorSmartphone />
+            )}
+            {revokingOtherSessions
+              ? "Signing out other devices..."
+              : "Sign out other devices"}
+          </Button>
         </CardContent>
       </Card>
 

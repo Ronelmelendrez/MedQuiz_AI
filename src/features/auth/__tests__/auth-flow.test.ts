@@ -6,6 +6,12 @@ import {
   updatePasswordSchema,
 } from "../lib/auth-validation";
 import { getAuthErrorMessage } from "../lib/auth-errors";
+import {
+  ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+  ADMIN_ACTION_REAUTH_WINDOW_SECONDS,
+  isRetryableAuthError,
+  isRecentlyAuthenticated,
+} from "../lib/session-security";
 
 describe("auth redirect safety", () => {
   it("accepts relative paths with query strings", () => {
@@ -83,6 +89,63 @@ describe("auth validation", () => {
         confirmPassword: "Different1",
       }).success,
     ).toBe(false);
+  });
+});
+
+describe("recent authentication checks", () => {
+  const nowMilliseconds = 1_000_000;
+
+  it("accepts recent auth within the allowed window", () => {
+    expect(
+      isRecentlyAuthenticated(
+        nowMilliseconds / 1000 - ADMIN_ACTION_REAUTH_WINDOW_SECONDS,
+        ADMIN_ACTION_REAUTH_WINDOW_SECONDS,
+        nowMilliseconds,
+      ),
+    ).toBe(true);
+  });
+
+  it("rejects stale, future, or missing auth times", () => {
+    expect(
+      isRecentlyAuthenticated(
+        nowMilliseconds / 1000 - ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS - 1,
+        ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+        nowMilliseconds,
+      ),
+    ).toBe(false);
+    expect(
+      isRecentlyAuthenticated(
+        nowMilliseconds / 1000 + 1,
+        ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+        nowMilliseconds,
+      ),
+    ).toBe(false);
+    expect(
+      isRecentlyAuthenticated(
+        undefined,
+        ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+        nowMilliseconds,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("retryable auth failures", () => {
+  it("recognizes transient fetch and server errors but not rejected sessions", () => {
+    const fetchError = new Error("Auth service unavailable");
+    fetchError.name = "AuthRetryableFetchError";
+    const serverError = Object.assign(new Error("Auth server error"), {
+      status: 503,
+    });
+    const rejectedSessionError = Object.assign(
+      new Error("Invalid refresh token"),
+      { status: 401 },
+    );
+
+    expect(isRetryableAuthError(fetchError)).toBe(true);
+    expect(isRetryableAuthError(serverError)).toBe(true);
+    expect(isRetryableAuthError(rejectedSessionError)).toBe(false);
+    expect(isRetryableAuthError(null)).toBe(false);
   });
 });
 

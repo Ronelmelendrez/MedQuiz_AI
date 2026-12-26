@@ -66,7 +66,21 @@ export function UpdatePasswordForm({
         password: parsed.data.password,
       });
       if (updateError) throw updateError;
-      router.replace(getSafeNextPath(next));
+
+      const { error: signOutError } = await supabase.auth.signOut({
+        scope: "global",
+      });
+      if (signOutError) {
+        setError(
+          "Your password changed, but other sessions could not be signed out. Review the session controls in Settings.",
+        );
+        setIsLoading(false);
+        return;
+      }
+
+      router.replace(
+        `/auth/login?passwordChanged=1&next=${encodeURIComponent(getSafeNextPath(next))}`,
+      );
       router.refresh();
     } catch (error: unknown) {
       setError(getAuthErrorMessage(error));

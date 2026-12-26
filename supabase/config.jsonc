@@ -327,7 +327,7 @@
       },
     },
 
-    // Configure logged in session timeouts.
+    // Leave timebox and inactivity_timeout unset to keep sessions alive until revoked.
     // "sessions": {
     //   // Force log out after the specified duration.
     //   "timebox": "24h",

@@ -1,4 +1,5 @@
 export { ForgotPasswordForm } from "./components/forgot-password-form";
+export { AuthSessionListener } from "./components/AuthSessionListener";
 export { AuthPageShell } from "./components/auth-page-shell";
 export { GoogleOAuthButton } from "./components/google-oauth-button";
 export { LoginForm } from "./components/login-form";

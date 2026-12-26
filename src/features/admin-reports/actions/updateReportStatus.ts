@@ -2,6 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/server/supabase/server";
+import {
+  ADMIN_ACTION_REAUTH_WINDOW_SECONDS,
+  isRecentlyAuthenticated,
+} from "@/features/auth/lib/session-security";
 import type { Result } from "@/shared/lib/result";
 import { log } from "@/shared/lib/logger";
 import {
@@ -46,6 +50,22 @@ export async function updateReportStatusAction(
         error: {
           code: "FORBIDDEN",
           message: "Administrator access is required.",
+        },
+      };
+    }
+
+    if (
+      !isRecentlyAuthenticated(
+        data.claims?.auth_time,
+        ADMIN_ACTION_REAUTH_WINDOW_SECONDS,
+      )
+    ) {
+      return {
+        ok: false,
+        error: {
+          code: "FORBIDDEN",
+          message:
+            "For administrator actions, sign out and sign back in before continuing.",
         },
       };
     }

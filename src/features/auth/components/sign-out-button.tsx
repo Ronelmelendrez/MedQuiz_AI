@@ -1,7 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createPortal, useFormStatus } from "react-dom";
 
 import { Button } from "@/shared/ui/button";
@@ -62,10 +62,17 @@ export function SignOutButton({
   className?: string;
   collapsed?: boolean;
 }) {
+  const [state, formAction] = useActionState(signOutAction, { error: null });
+
   return (
-    <form action={signOutAction} className={className}>
+    <form action={formAction} className={className}>
       <SignOutSubmitButton collapsed={collapsed} />
       <SignOutLoadingOverlay />
+      {state.error && (
+        <p className="px-3 text-xs text-destructive" role="alert">
+          {state.error}
+        </p>
+      )}
     </form>
   );
 }

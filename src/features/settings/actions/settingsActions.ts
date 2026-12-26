@@ -9,6 +9,10 @@ import {
 } from "@/server/supabase/admin";
 import { createClient } from "@/server/supabase/server";
 import {
+  ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+  isRecentlyAuthenticated,
+} from "@/features/auth/lib/session-security";
+import {
   createPrivacyDeletionJobRepository,
   deleteMaterialRecordRepository,
   deleteOwnedMaterialsRepository,
@@ -71,16 +75,13 @@ async function getAuthenticatedUser() {
   return { supabase, userId, claims: data.claims };
 }
 
-function hasRecentAuthentication(claims: Record<string, unknown>) {
-  const authTime = claims.auth_time;
-  if (typeof authTime !== "number" || !Number.isFinite(authTime)) return false;
-
-  const secondsSinceAuth = Date.now() / 1000 - authTime;
-  return secondsSinceAuth >= 0 && secondsSinceAuth <= 10 * 60;
-}
-
 async function requireRecentAuthentication(claims: Record<string, unknown>) {
-  if (!hasRecentAuthentication(claims)) {
+  if (
+    !isRecentlyAuthenticated(
+      claims.auth_time,
+      ACCOUNT_ACTION_REAUTH_WINDOW_SECONDS,
+    )
+  ) {
     throw new Error(
       "For your security, sign out and sign back in before deleting all study data or your account.",
     );
