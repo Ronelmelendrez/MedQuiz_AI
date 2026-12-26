@@ -89,8 +89,8 @@ export function LoginForm({
           <div className="flex flex-col gap-5">
             <GoogleOAuthButton
               next={safeNext}
-              disabled={isLoading}
-              onError={(message) => setError(message || null)}
+              label="Google sign-in is temporarily unavailable"
+              disabled
             />
 
             <div className="flex items-center gap-3" aria-hidden="true">
